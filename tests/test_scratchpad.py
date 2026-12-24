@@ -1,0 +1,331 @@
+"""Integration tests against an actual Scintilla widget (no display required)."""
+
+import os
+import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from scratchpad import (ACTIONS, Clipboard, Key, Mod, Qt, QtCore, QtGui, QtWidgets,
+                        S, Scratchpad, complement, merge_ranges, normalize)
+
+try:
+    from PyQt6.QtTest import QTest
+except ImportError:
+    from PyQt5.QtTest import QTest
+
+
+class MemoryClipboard:
+    def __init__(self):
+        self.data = b""
+        self.fail_write = False
+
+    def read(self):
+        return self.data
+
+    def write(self, data):
+        if self.fail_write:
+            return False
+        self.data = data
+        return True
+
+
+class ScratchpadTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+    def setUp(self):
+        self.clipboard = MemoryClipboard()
+        self.window = Scratchpad(self.clipboard)
+        self.window.show()
+        self.editor = self.window.editor
+        self.editor.setFocus()
+        self.app.processEvents()
+
+    def tearDown(self):
+        self.window.close()
+        self.window.deleteLater()
+        self.app.processEvents()
+
+    def document(self, data, ranges=()):
+        self.editor.replace_ranges([(0, self.editor.length())], data)
+        self.editor.set_ranges(list(ranges))
+        self.window.refresh_buttons()
+        self.app.processEvents()
+
+    def action(self, name):
+        return self.window.perform(name)
+
+    def key(self, key, mods=Mod.NoModifier):
+        QTest.keyClick(self.editor, key, mods)
+        self.app.processEvents()
+
+    def test_exactly_seven_buttons(self):
+        self.assertEqual(list(self.window.buttons),
+                         [action[0] for action in ACTIONS])
+        self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 7)
+        self.assertEqual(self.window.windowTitle(), "Scratchpad")
+        self.assertEqual(self.window.findChildren(QtWidgets.QMenuBar), [])
+        self.assertFalse(self.window.buttons["swap_selected"].isEnabled())
+
+    def test_normalization(self):
+        self.assertEqual(normalize(b" \r\n\t first \t\rsecond \n\t "), b"first\nsecond")
+        self.assertEqual(normalize(b" \t\n "), b"")
+        self.assertEqual(normalize(b"  a\n  b  "), b"a\n  b")
+        self.assertEqual(normalize(" å 🙂 ".encode()), "å 🙂".encode())
+        self.assertEqual(merge_ranges([(5, 1), (3, 7), (7, 9), (0, 0)]), [(1, 9)])
+
+    def test_exhaustive_complement_real_scintilla(self):
+        self.document(b"abcdefgh")
+        for mask in range(256):
+            ranges = merge_ranges((i, i + 1) for i in range(8) if mask & (1 << i))
+            self.editor.set_ranges(ranges)
+            self.assertEqual(self.editor.ranges(), ranges)
+            self.action("invert_selection")
+            self.assertEqual(self.editor.ranges(), complement(ranges, 8), mask)
+            self.action("invert_selection")
+            self.assertEqual(self.editor.ranges(), ranges, mask)
+            self.assertEqual(self.editor.contents(), b"abcdefgh")
+
+    def test_copy_and_cut_disconnected(self):
+        self.document(b"one two three", [(0, 4), (7, 13)])
+        self.assertTrue(self.action("copy"))
+        self.assertEqual(self.clipboard.data, b"one  three")
+        self.assertEqual(self.editor.contents(), b"one two three")
+        self.assertTrue(self.action("cut"))
+        self.assertEqual(self.editor.contents(), b"two")
+        self.assertEqual(self.editor.ranges(), [])
+
+    def test_multirange_paste_and_unicode(self):
+        data = "å中🙂 Z".encode()
+        self.document(data, [(0, 2), (5, 9)])
+        self.clipboard.data = " ö\r\n ".encode()
+        self.action("paste")
+        self.assertEqual(self.editor.contents(), "ö中 Z".encode())
+        self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 2)
+
+    def test_paste_blank_does_not_erase(self):
+        self.document(b"abc", [(0, 3)])
+        self.clipboard.data = b" \t\r\n"
+        self.assertFalse(self.action("paste"))
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.editor.ranges(), [(0, 3)])
+
+    def test_swap_whole_ignores_selection(self):
+        self.document(b"  one two  ", [(2, 5)])
+        self.clipboard.data = b"\r\n new \t\r\n"
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), b"new")
+        self.assertEqual(self.clipboard.data, b"one two")
+        self.assertEqual(self.editor.ranges(), [])
+        self.action("swap_clipboard")
+        self.assertEqual(self.editor.contents(), b"one two")
+        self.assertEqual(self.clipboard.data, b"new")
+
+    def test_swap_with_empty_clipboard_and_document(self):
+        self.document(b"abc")
+        self.clipboard.data = b""
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), b"")
+        self.assertEqual(self.clipboard.data, b"abc")
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.clipboard.data, b"")
+
+    def test_swap_selected_disconnected(self):
+        self.document(b"one two three", [(0, 4), (7, 13)])
+        self.clipboard.data = b" X "
+        self.window.buttons["swap_selected"].click()
+        self.assertEqual(self.editor.contents(), b"Xtwo")
+        self.assertEqual(self.clipboard.data, b"one  three")
+        self.assertEqual(self.editor.ranges(), [])
+        self.assertFalse(self.window.buttons["swap_selected"].isEnabled())
+
+    def test_swap_selected_empty_selection(self):
+        self.document(b"abc")
+        self.clipboard.data = b"new"
+        self.assertFalse(self.action("swap_selected"))
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.clipboard.data, b"new")
+
+    def test_nontext_and_failed_clipboard_protect_document(self):
+        self.document(b"abc", [(0, 3)])
+        self.clipboard.data = None
+        for action in ("paste", "swap_clipboard", "swap_selected"):
+            self.assertFalse(self.action(action))
+            self.assertEqual(self.editor.contents(), b"abc")
+        self.clipboard.data = b"original"
+        self.clipboard.fail_write = True
+        for action in ("cut", "swap_clipboard", "swap_selected"):
+            self.assertFalse(self.action(action))
+            self.assertEqual(self.editor.contents(), b"abc")
+            self.assertEqual(self.clipboard.data, b"original")
+
+    def test_nul_and_unicode_byte_boundaries(self):
+        data = "å🙂".encode() + b"\x00" + "中".encode()
+        self.document(data, [(2, 6), (7, 10)])
+        self.action("copy")
+        self.assertEqual(self.clipboard.data, "🙂中".encode())
+        self.action("invert_selection")
+        self.assertEqual(self.editor.ranges(), [(0, 2), (6, 7)])
+        self.action("copy")
+        self.assertEqual(self.clipboard.data, "å".encode() + b"\x00")
+        self.clipboard.data = b"A\x00B"
+        self.action("swap_clipboard")
+        self.assertEqual(self.editor.contents(), b"A\x00B")
+        self.assertEqual(self.clipboard.data, data)
+
+    def test_all_seven_shortcuts(self):
+        for name, _, key, mods, _ in ACTIONS:
+            with self.subTest(name=name):
+                self.document(b"abcdef", [(2, 4)])
+                self.clipboard.data = b"X"
+                self.key(key, mods)
+                expected = {
+                    "cut": (b"abef", b"cd", []),
+                    "copy": (b"abcdef", b"cd", [(2, 4)]),
+                    "paste": (b"abXef", b"X", []),
+                    "select_all": (b"abcdef", b"X", [(0, 6)]),
+                    "invert_selection": (b"abcdef", b"X", [(0, 2), (4, 6)]),
+                    "swap_clipboard": (b"X", b"abcdef", []),
+                    "swap_selected": (b"abXef", b"cd", []),
+                }[name]
+                self.assertEqual((self.editor.contents(), self.clipboard.data,
+                                  self.editor.ranges()), expected)
+
+    def test_disallowed_shortcuts(self):
+        self.document(b"abc", [(0, 3)])
+        self.clipboard.data = b"keep"
+        allowed = {(key, int(mods.value if hasattr(mods, "value") else mods))
+                   for _, _, key, mods, _ in ACTIONS}
+        for mod in (Mod.ControlModifier, Mod.ControlModifier | Mod.ShiftModifier):
+            for key in range(ord("A"), ord("Z") + 1):
+                if (key, int(mod.value if hasattr(mod, "value") else mod)) in allowed:
+                    continue
+                self.key(Key(key), mod)
+                self.assertEqual(self.editor.contents(), b"abc")
+                self.assertEqual(self.editor.ranges(), [(0, 3)])
+                self.assertEqual(self.clipboard.data, b"keep")
+        for key, mods in (
+            (Key.Key_Insert, Mod.ShiftModifier), (Key.Key_Delete, Mod.ShiftModifier),
+            (Key.Key_Insert, Mod.ControlModifier), (Key.Key_F1, Mod.NoModifier),
+            (Key.Key_F5, Mod.NoModifier), (Key.Key_Left, Mod.ControlModifier),
+            (Key.Key_Return, Mod.ControlModifier), (Key.Key_Tab, Mod.ControlModifier),
+            (Key.Key_Backtab, Mod.ShiftModifier), (Key.Key_Menu, Mod.NoModifier),
+        ):
+            self.key(key, mods)
+            self.assertEqual(self.editor.contents(), b"abc")
+            self.assertEqual(self.editor.ranges(), [(0, 3)])
+            self.assertEqual(self.clipboard.data, b"keep")
+        self.assertTrue(self.window.isVisible())
+
+    def test_typing_navigation_and_selection(self):
+        self.document(b"")
+        QTest.keyClicks(self.editor, "abC")
+        self.key(Key.Key_Tab)
+        self.key(Key.Key_Return)
+        QTest.keyClicks(self.editor, "de")
+        self.key(Key.Key_Left)
+        self.key(Key.Key_Left, Mod.ShiftModifier)
+        self.assertEqual(self.editor.contents(), b"abC\t\nde")
+        self.assertEqual(self.editor.ranges(), [(5, 6)])
+        self.key(Key.Key_Delete)
+        self.assertEqual(self.editor.contents(), b"abC\t\ne")
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b"abC\te")
+
+    def test_native_multiple_selection_typing(self):
+        self.document(b"one two three", [(0, 3), (8, 13)])
+        QTest.keyClicks(self.editor, "X")
+        self.assertEqual(self.editor.contents(), b"X two X")
+
+    def test_altgr_and_unicode_input(self):
+        self.document(b"")
+        for key, mods, value in ((Key.Key_2, Mod.ControlModifier | Mod.AltModifier, "@"),
+                                 (Key.Key_E, Mod.ControlModifier | Mod.AltModifier, "€"),
+                                 (Key.Key_unknown, Mod.NoModifier, "å🙂")):
+            event = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, key, mods, value)
+            self.app.sendEvent(self.editor, event)
+        self.assertEqual(self.editor.contents(), "@€å🙂".encode())
+
+    def test_input_method_commit(self):
+        self.document(b"")
+        event = QtGui.QInputMethodEvent()
+        event.setCommitString("å🙂中")
+        self.app.sendEvent(self.editor, event)
+        self.assertEqual(self.editor.contents(), "å🙂中".encode())
+
+    def test_actual_clipboard_swap_integration(self):
+        clipboard = Clipboard()
+        self.window.clipboard = clipboard
+        self.document("  å middle 中  ".encode())
+        self.editor.set_ranges([(2, 4), (12, 15)])
+        self.assertTrue(clipboard.write("🙂".encode()))
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), "🙂".encode())
+        self.assertEqual(clipboard.read(), "å middle 中".encode())
+        self.editor.set_ranges([(0, 4)])
+        self.assertTrue(self.action("swap_selected"))
+        self.assertEqual(self.editor.contents(), "å middle 中".encode())
+        self.assertEqual(clipboard.read(), "🙂".encode())
+
+    def test_text_tools_disabled_without_selection(self):
+        self.document(b"abc")
+        self.assertFalse(self.window.buttons["cut"].isEnabled())
+        self.assertFalse(self.window.buttons["copy"].isEnabled())
+        self.assertFalse(self.window.buttons["swap_selected"].isEnabled())
+        self.key(Key.Key_A, Mod.ControlModifier)
+        for action in ("cut", "copy", "swap_selected"):
+            self.assertTrue(self.window.buttons[action].isEnabled())
+        self.key(Key.Key_Left)
+        for action in ("cut", "copy", "swap_selected"):
+            self.assertFalse(self.window.buttons[action].isEnabled())
+
+    def test_auto_repeat_does_not_swap_repeatedly(self):
+        self.document(b"abc")
+        self.clipboard.data = b"X"
+        event = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, Key.Key_X,
+                               Mod.ControlModifier | Mod.ShiftModifier, "", True)
+        self.app.sendEvent(self.editor, event)
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.clipboard.data, b"X")
+
+    def test_middle_button_and_drop_do_not_paste(self):
+        self.document(b"abc")
+        self.clipboard.data = b"new"
+        QTest.mouseClick(self.editor.viewport(), Qt.MouseButton.MiddleButton)
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertFalse(self.editor.acceptDrops())
+        self.assertFalse(self.editor.viewport().acceptDrops())
+        self.assertFalse(self.window.acceptDrops())
+
+    def test_undo_not_collected_and_context_menu_disabled(self):
+        self.document(b"abc")
+        self.assertFalse(self.editor.SendScintilla(S.SCI_GETUNDOCOLLECTION))
+        self.assertFalse(self.editor.SendScintilla(S.SCI_CANUNDO))
+        self.assertEqual(self.editor.contextMenuPolicy(),
+                         Qt.ContextMenuPolicy.PreventContextMenu)
+
+    def test_fresh_window_starts_empty(self):
+        self.document(b"not persistent")
+        second = Scratchpad(self.clipboard)
+        try:
+            self.assertEqual(second.editor.contents(), b"")
+        finally:
+            second.close()
+            second.deleteLater()
+
+    def test_actual_qt_clipboard_roundtrip(self):
+        clipboard = Clipboard()
+        self.assertTrue(clipboard.write("å中🙂".encode()))
+        self.assertEqual(clipboard.read(), "å中🙂".encode())
+        self.assertTrue(clipboard.write(b""))
+        self.assertEqual(clipboard.read(), b"")
+        mime = QtCore.QMimeData()
+        mime.setData("application/octet-stream", b"binary")
+        clipboard.qt.setMimeData(mime)
+        self.assertIsNone(clipboard.read())
+
+
+if __name__ == "__main__":
+    unittest.main()

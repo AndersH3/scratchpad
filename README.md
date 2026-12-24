@@ -1,84 +1,112 @@
-# scratchpad
+# Scratchpad
 
-A minimal, button-only GUI clipboard scratchpad adapted from **Textadept**.
+A minimal, memory-only graphical clipboard scratchpad using the native Scintilla
+editing widget through QScintilla. It is not a general-purpose text editor.
 
-The standard menu bar, tabs, margins, and save prompts are removed and replaced with five clickable buttons backed by Scintilla multi-range selections:
+There is one text area and exactly seven buttons. True disconnected selections
+are supported. The application does not open or save documents, restore sessions,
+offer menus, or maintain undo history. Closing it discards the scratchpad without
+a prompt.
 
-- **Cut**
-- **Copy**
-- **Paste**
-- **Select All**
-- **Invert Selection** (creates true disconnected selections; clicking twice restores the original selection)
+## Run on Debian 13
 
-Text is copied in from and out to other editors or text fields/online editors—nothing is saved to disk. Both leading and trailing spaces, tabs, and newlines are stripped on clipboard operations, and line endings are normalized to `\n`.
-
-## Repository Contents
-
-| Path | Description |
-| :--- | :--- |
-| `init.lua` | Complete Textadept Lua configuration (`~/.textadept/init.lua`) with the 5 multi-range actions, UI stripping, shortcut overrides, quit-without-saving, and `strip_whitespace()`. |
-| `patches/gtk_toolbar.c` | C snippet to hide the GTK 3 menu bar and pack the 5-button toolbar calling `toolbar_action(name)`. |
-| `patches/qt_toolbar.cpp` | C++ snippet to hide the Qt 5/6 menu bar and add the 5-button toolbar calling `toolbar_action(name)`. |
-| `prototypes/tkinter_scratchpad.py` | Earlier single-file Python/Tkinter prototype (without whitespace stripping or shortcut overrides). |
-| `NOTES.md` | Summary of minimal GUI editor comparisons and why Textadept / Tkinter / CodeMirror 6 were shortlisted for multi-range Invert Selection. |
-
-## Setup
-
-### 1. Install the Lua script
-
-Copy `init.lua` into your Textadept user config directory:
+Qt 6 is preferred. Install the system Python binding and run the single source
+file:
 
 ```bash
-mkdir -p ~/.textadept
-cp init.lua ~/.textadept/init.lua
+sudo apt install python3-pyqt6.qsci
+/usr/bin/python3 scratchpad.py
 ```
 
-### 2. Locate the menu bar and Lua state in your Textadept source tree
-
-Run from the root of your Textadept checkout:
+If using Qt 5 instead:
 
 ```bash
-ls src/
-grep -rn "gtk_menu_bar_new\|QMenuBar\|menuBar(" src/
-grep -rn "menubar" src/
-grep -rn "lua_State" src/
+sudo apt install python3-pyqt5.qsci
+/usr/bin/python3 scratchpad.py
 ```
 
-Note the frontend source file (GTK 3 or Qt 5/6), where the menu bar is created and packed, and the exact `lua_State *` variable name (commonly `lua` or `L`).
+No Textadept/SciTE installation, source patch, compiler, web engine or extra
+Python package is needed. The Python application uses the low-level
+`QsciScintillaBase` widget rather than the full QScintilla editor interface.
+If both bindings are present, Qt 6 is selected first.
 
-### 3. Apply the toolbar patch
+## Controls
 
-- **GTK 3:** Insert the helpers from `patches/gtk_toolbar.c`, replace `LUA_STATE`, hide `menubar` with `gtk_widget_set_no_show_all(menubar, TRUE)` / `gtk_widget_hide(menubar)`, and pack `create_button_toolbar()` at the top of the main vertical `GtkBox` before the editor pane.
-- **Qt 5/6:** Insert the code from `patches/qt_toolbar.cpp` in the main window constructor (making sure `<QPushButton>`, `<QToolBar>`, and Lua C headers are included) and replace `LUA_STATE`.
+| Button | Shortcut (Linux) | Operation |
+|---|---|---|
+| Cut | Ctrl+X | Copy selected text and remove the selected ranges. |
+| Copy | Ctrl+C | Copy selected text in document order. |
+| Paste | Ctrl+V | Insert clipboard text, replacing selected ranges if present. |
+| Select All | Ctrl+A | Select the entire scratchpad. |
+| Invert Selection | Ctrl+I | Select all text not currently selected. |
+| Swap Clipboard | Ctrl+Shift+X | Exchange the entire scratchpad and clipboard, regardless of selection. |
+| Swap Selected | Ctrl+Shift+I | Exchange selected text and clipboard; leave all unselected text intact. |
 
-### 4. Rebuild Textadept
+Cut, Copy and Swap Selected are disabled when no text is selected.
+Ordinary typing, cursor movement, Shift+navigation, Tab, Enter, Backspace,
+Delete, mouse selection, scrolling and native multiple selections remain
+available. Ctrl+drag selects additional ranges. Other application keyboard
+commands are blocked; the program clears Scintilla's command-key table and
+dispatches only the seven shortcuts and basic editing/navigation keys.
+Operating-system and window-manager shortcuts are outside its control.
 
-Check whether your checkout uses CMake or Make:
+There is no File menu, open, save, printing, search, replace dialog, command
+entry, scripting interface, context menu, document drag-and-drop, middle-click
+clipboard paste, or undo/redo. Positional filenames are not opened.
+System input methods are available for entering text.
+
+## Clipboard rules
+
+Clipboard operations use plain UTF-8 text. CRLF and CR become LF; spaces and
+tabs before line endings are removed; leading and trailing spaces, tabs and
+newlines are trimmed. Internal indentation and blank lines are otherwise
+preserved, and non-ASCII whitespace is not automatically stripped.
+
+- A disconnected selection is copied in document order, with no added separator.
+  Cut removes every selected interval. Paste and Swap Selected insert clipboard
+  contents **once**, at the first selected interval, and remove all selected
+  intervals. After an edit, the caret is positioned after the inserted text.
+- Clipboard operations read the old text before overwriting it when swapping.
+  An empty clipboard is valid for a swap; a non-text-only clipboard causes paste
+  and swap to do nothing. Blank or whitespace-only paste never erases a selection.
+- A swap normalizes text in both directions. It is an exchange of normalized
+  text, not a byte-for-byte reversible transformation. Swapping whitespace-only
+  text can therefore produce an empty value.
+- Cut and swaps verify that the clipboard contains the outgoing text before
+  modifying the document. System clipboard ownership can still change
+  asynchronously; a clipboard exchange is not an OS-level atomic transaction.
+
+The scratchpad itself does not write document contents to persistent files.
+Clipboard managers, operating system memory/swap and other applications can
+retain clipboard data; this is not a secure text-destruction guarantee.
+
+## Tests
 
 ```bash
-# CMake:
-cmake -B build
-cmake --build build -j
-
-# Or Make:
-make -C src
+QT_QPA_PLATFORM=offscreen /usr/bin/python3 -m unittest discover -s tests -v
 ```
 
-If `LUA_STATE`, `lua_getglobal`, or `LUA_OK` is undeclared, check `grep -rn "LUA_OK\|extern lua_State" src/` and include the declaring header (wrapped in `extern "C"` in C++ if needed).
+The test suite uses real QScintilla widgets, tests all 256 possible selections
+of an eight-byte ASCII document, both swaps, normalized clipboard operations,
+UTF-8 offsets and input, disjoint ranges, all seven permitted shortcuts,
+disabled shortcuts, no undo history and the Qt clipboard backend.
 
-### 5. Verify
+The initial standalone implementation was exercised on Debian 13, Python
+3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
+platform. Qt 6 uses the same QScintilla API but still needs verification on
+a Qt 6 installation. Offscreen tests do not establish X11/Wayland clipboard
+persistence after exit or real desktop input-method behavior.
 
-1. Confirm menus, tabs, and line-number margins are hidden and only the 5 buttons sit above the editor.
-2. Type or paste `one two three`, select `two`, and click **Invert Selection** (`one ` and ` three` highlight). Click **Copy** and paste elsewhere to confirm leading/trailing whitespace and newlines are stripped.
-3. Click **Invert Selection** again to confirm `two` is re-selected.
-4. Test **Cut**, **Paste**, and **Select All**.
-5. Close the window with unsaved text—it should exit immediately with no save prompt.
+## Source and history
 
-Check your built binary's `--help` output for its no-session startup flag if you want it to launch empty every time.
+- `scratchpad.py`: all application code and selection/clipboard algorithms.
+- `tests/test_scratchpad.py`: automated tests.
+- `NOTES.md`: design rationale and limitations.
+- `LICENSE`: AGPL-3.0 license of this project.
 
-## Customization Notes (`init.lua`)
+The original Textadept Lua configuration, GTK/Qt patch snippets and Tkinter
+prototype are preserved in Git history, but removed from the current source
+tree because they are not used by the standalone application.
 
-- **Wrapping:** Change `view.WRAP_WORD` to `view.WRAP_NONE` if you mainly paste code or indented text.
-- **Disjoint selection separator:** Change `table.concat(parts)` in `copy()` to `table.concat(parts, '\n')` to separate disconnected chunks with a newline.
-- **Per-line leading whitespace:** Uncomment `s = s:gsub('\n[ \t]+', '\n')` inside `strip_whitespace()` to also strip leading spaces/tabs on every subsequent line.
-- **Whitespace-only clipboard:** Pasting only spaces/tabs/newlines returns early without wiping your current selection. Copying only whitespace writes an empty string to the clipboard.
+QScintilla, Qt and Scintilla remain external dependencies under their own
+licenses. The program does not fork or redistribute their library sources.

@@ -1,18 +1,50 @@
-# Editor Selection Notes
+# Design notes
 
-## Goal
-Find the smallest open-source GUI text editor (excluding library size) that can be stripped down to a menu-free clipboard scratchpad with five buttons: **Cut**, **Copy**, **Paste**, **Select All**, and **Invert Selection**.
+## Why a direct Scintilla widget?
 
-## Why Invert Selection Narrows the Field
-Inverting a selection in the middle of a document produces **two disconnected selections** (before and after).
+The scratchpad requires multiple disconnected selections and a minimal,
+single-document, clipboard-only interface. Starting from a full editor such
+as SciTE or Textadept adds file, session, scripting, configuration and other
+application code that must then be removed or disabled.
 
-- **No true multi-range selection natively:** Qt `QPlainTextEdit` (`No2Pads`), FLTK `Fl_Text_Editor`, and GTK `GtkSourceView` (`Janus`). Implementing Invert Selection there requires custom highlight overlays and custom editing handlers.
-- **Native multi-range selection:**
-  - **Textadept (Scintilla):** Small app shell (capped under ~2,000 lines of C/C++ and ~4,000 lines of Lua, MIT), built-in multiple selections once enabled, Lua API handles everything except native toolbar buttons (which require a small GTK/Qt C/C++ patch).
-  - **Tkinter / Tcl/Tk (`Text` widget):** `"sel"` is a tag supporting arbitrary disconnected ranges natively; minimal single-file Python prototype included at `prototypes/tkinter_scratchpad.py`.
-  - **CodeMirror 6 (e.g. Tauri 2 shell):** Native multi-range selection and easy HTML toolbar replacement.
+QScintilla exposes the native Scintilla editing control on Qt. The standalone
+application uses the low-level widget directly, avoiding the full editor
+shell and high-level editor API. There are no native patches, loaders, or
+legacy prototypes in the active implementation.
 
-## Clipboard Design Decisions
-- Source/destination: text fields and online editors (not general HTML web pages), so no NBSP/smart-quote/blank-line HTML scrubbing is added.
-- `ui.clipboard_text` automatically reads plain UTF-8 text and drops rich formatting.
-- `strip_whitespace()` normalizes `\r\n` / `\r` to `\n`, drops spaces/tabs before newlines, and trims leading and trailing spaces, tabs, and newlines.
+The upstream Scintilla/QScintilla library is not itself stripped: its shared
+library still has functionality beyond the subset we call. Removing internal
+code would require maintaining a new library fork, verifying its license
+notices and demonstrating that deleted code is unreachable even through text
+layout, Unicode, accessibility and platform input. That is deliberately not
+part of this first implementation.
+
+## Selection model
+
+Positions are zero-based UTF-8 byte offsets, with half-open intervals.
+Selections are sorted, normalized and merged before computing their union or
+complement. Adjacent ranges merge, empty carets are excluded from clipboard
+selection ranges, and disjoint edits delete from right to left to preserve
+offsets. The complement is computed over the whole document, including its
+last byte, with no sentinel byte included.
+
+Invert Selection preserves the selected *set*: two inversions restore the
+same text selection, not necessarily caret orientation or the main selection.
+Typing at multiple separate carets is supported. Clipboard paste and swap
+insert once at the first selected range, not once per selection.
+
+## Keyboard policy
+
+Do not rely on filtering a handful of default keys. Clear the complete native
+Scintilla command-key map and dispatch only basic navigation/editing and the
+seven declared application commands. Direct UTF-8 typing handles composed
+text from Qt key events, including supplementary-plane characters. The
+normal Qt input method continues to handle composition and committed text.
+
+## Verification
+
+The GUI integration tests use actual QScintilla, with an injectable
+clipboard for deterministic cases and real Qt clipboard operations for
+round-trip tests. The eight-byte document test exhausts all 256 selection
+masks and checks both complement and double inversion. Desktop compositor
+and input-method integration need further testing on the target machine.
