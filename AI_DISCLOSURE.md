@@ -6,7 +6,7 @@
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `043ad3db8726c9785cce19e9da859c4a953440c5f78451ad9a38a59240c7cea2`
+  `426a25065d61e6e7dde647d2e4fc48eaebbbdf474f9e71d091bad507ae5396a4`
 
 ## Scope and provenance
 
@@ -34,13 +34,25 @@ subject to human review.
 The arrow buttons use built-in Scintilla commands, and unmodified movement
 may collapse a selection. The AI chose auto-repeat, labeled accessible
 directions, and two toolbar rows. The user did not prescribe a specific
-arrangement. In the present follow-up revision, the user explicitly requested
+arrangement. In an earlier follow-up revision, the user explicitly requested
 that physical arrows stop working when shortcuts are off. The AI changed
 the keyboard-only routing policy, added a distinct Deal postcondition and
 regression tests, corrected the previous toolbar comparison test to enable
 shortcuts before each keyboard baseline, updated the toggle tooltip and
 documentation, and recomputed the file hashes. Home, End and page navigation
-retain their existing behavior.
+retain their existing behavior on the dedicated navigation keys.
+
+In this revision the user reported that keypad arrows still worked when
+shortcuts were off. The AI identified the loss of the keypad modifier
+prior to routing and added a portable keypad classification plus Linux
+XKB keysym and standard physical scan-code fallbacks. Both Num Lock modes
+of the four arrow positions (2, 4, 6, 8) are blocked while shortcuts are off,
+along with keypad Home/End/Page navigation. Dedicated Home/End/Page keys
+and ordinary number-row digits remain usable. The AI selected this broader
+keypad-navigation policy to prevent alternate navigation paths; other
+keypad digits and operators are unaffected. User confirmation of the exact
+physical event representation is still pending. Native mapping references
+are in CREDITS.md.
 
 ## External software and research
 
@@ -54,7 +66,7 @@ third-party service as part of this revision.
 
 ## Verification performed by the AI
 
-- Ran the full 57-test unittest suite using real QScintilla widgets in Qt's
+- Ran the full 59-test unittest suite using real QScintilla widgets in Qt's
   offscreen platform, Python 3.13.5, PyQt 5.15.11, Qt 5.15.15, QScintilla
   2.14.1, SIP 6.10.0, and real Deal 4.24.6.
 - Because Deal was not installed in the execution environment, the AI
@@ -64,14 +76,15 @@ third-party service as part of this revision.
   downloaded file against its Git blob SHA, and used a temporary PYTHONPATH
   for testing. This dependency copy is not part of the repository. Users
   install the version pinned in requirements.txt.
-- Result: 57 test methods passed, including the new widget test for disabled
-  physical arrows with selections, keypad modifiers and repeat, and the
-  new exhaustive arrow-routing modifier test. The user also supplied
-  computer10 output showing all 55 tests passed before this follow-up.
-- Deal introspection verified 113 actual contracts across seven functions,
-  with at least 15 each. The tests challenged every one of 99 precondition
+- Result: 59 test methods passed, including new native extended QKeyEvent
+  simulations and keypad routing tests for Num Lock aliases, missing flags,
+  repeated events, XKB symbols/scancodes, and normal number-row input.
+  Platform identification was simulated in offscreen widget tests; no
+  real Wayland keyboard event from computer10 was captured.
+- Deal introspection verified 130 actual contracts across eight functions,
+  with at least 15 each. The tests challenged every one of 114 precondition
   or postcondition predicates with deliberately invalid inputs/results and
-  verified 14 side-effect/exception declarations. The tests also include
+  verified 16 side-effect/exception declarations. The tests also include
   deterministic randomized range checks and exhaustive short normalization
   cases. See [CONTRACTS.md](CONTRACTS.md) for exact scope and exceptions.
 - Python compilation also passed. No formal verification, exhaustive large
@@ -109,14 +122,14 @@ included for context.
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
 | `.gitignore` | 73 | `42c74a266546cb735ff3aa927f8268eb74ab97dc56a9888e272278c78f012ffb` | `f22b4a9deea54f84ea0d4d2118fc954e` |
-| `CONTRACTS.md` | 6462 | `cb42e1e12178c0e72a0334df0b8ca8cd2be583f847b16aa57eb5cba07d3526c0` | `3a1d7efd32242eaa58fa227dc9189dcc` |
-| `CREDITS.md` | 3251 | `5e19819a294abcbc430475fdaa4e83b1e92f95139165b67b59e0ad131efaf6ca` | `7241de75a8bfdd27e32f00587058fa59` |
+| `CONTRACTS.md` | 6816 | `bcfc760af33fa129d3a6888a1c39e7ca3b695b79ef182bfcd7081b1a6921ba6e` | `0d87fecfd8a4460639ce794fdddd7a09` |
+| `CREDITS.md` | 3965 | `a46d1806e021e751f7553b58b32a34e04e430cbadc733b803a51fa7ceb6ba560` | `486d3e73e1b56c6fce651aec8368f60c` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 5071 | `3c6fcc38a2efb84e63922f76f84bb6d1072e5fafc88b3792d18d8ca267b7eb14` | `f8a8a51302079f3b6fb8c95772bd318f` |
-| `README.md` | 11703 | `7018935daeb70eec042807c9f1b4dce229e11cf81662023ea11023c2912c3ef5` | `d68de414ff8b182a45bd9e26a2826925` |
+| `NOTES.md` | 5443 | `1bf6108ff192515194944cfd1235e5097d6165159d07abe6f12206bc3e05f484` | `256fbd4d4edb17acb4caa154d03f6dfc` |
+| `README.md` | 11952 | `83ab2ce950da63d7cc51492092608359d4cc9ea800e9e3aa864650f220ed1c10` | `f46dcc733c11f7c02c4e11e3953e96ba` |
 | `requirements.txt` | 13 | `7d3edcadc2592b5b58c4540734e81fdbf7397f8f32ebb92a72e3c8279335c369` | `353b139017c94dfc3ffb099a33ec1bc7` |
-| `scratchpad.py` | 15142 | `daa557e96ef170d1b56515bdc7900fddb18ba79556c3833c38667abe74a269c6` | `07535b9dca5363270fc8ca4e65f8b545` |
+| `scratchpad.py` | 15693 | `934821f1d0b6b83ee0bcf554cba86653eff17ca62dfec77de75bdbf5ee9ce2bb` | `e8f310ee4da1b4bfbe70b24802b42607` |
 | `scratchpad_core.py` | 14549 | `6e4414e9e09c5b0bc6a8be56ab866d78cf14a7c42aab9c3a561a2830bb3b3588` | `4968c8753210396ead2748fa07398b2d` |
-| `scratchpad_keys.py` | 12203 | `d3155d7ec248d69179ce105fe4b3e1544dcf92b98a64122c716153592b3e3075` | `db950067977173a10eccb4c96c7f8f9d` |
-| `tests/test_contracts.py` | 13453 | `c09d4c9b78186449fed4d1b7d8464e232b1a429bc843ee3f581c81b8a89f22cb` | `4e8074264b90a3df7fc0b5e326af32b7` |
-| `tests/test_scratchpad.py` | 36955 | `f4b6fd74b408b1df7abf957e34224feb47c0702330091a2e31b94bca8171df1a` | `39b862bbdedb5bee35ac6bbb0e813212` |
+| `scratchpad_keys.py` | 17761 | `c243d8f73b15e6bfe0eec45654bd6c35f6a6b29038aa9a423b7f144d9d70bcda` | `82c3fd72c1759132e5082db595f88a51` |
+| `tests/test_contracts.py` | 17111 | `a2a0e999faf5ed2a73f4270934813fee7082b325ba52b31ebd77acbbd9d1f9a1` | `2756bbcfc9af1b1561ebc75d703db971` |
+| `tests/test_scratchpad.py` | 40132 | `cd184a0a82a6426c3c6c3280c0ebebef0178460908fbf7940e3faa9924089d5c` | `38d733daa6313bad2705d4f537f32383` |

@@ -12,7 +12,8 @@ import unittest
 import deal
 from deal.introspection import Ensure, Has, Pre, Raises, get_contracts
 
-from scratchpad_keys import ARROW_KEYS, Key, Mod, NAVIGATION, accepts_text, route_key
+from scratchpad_keys import (ARROW_KEYS, Key, Mod, NAVIGATION,
+                             accepts_text, is_keypad_navigation, route_key)
 from scratchpad_core import (complement, normalize, selection_bytes,
                              typing_carets, union_ranges)
 
@@ -73,7 +74,15 @@ PRE = {
         ("Qt key code", ("a", "A", N)),
         ("Qt modifier flags", ("a", A, "none")),
     ],
+    is_keypad_navigation: [
+        ("logical Qt key code", ("2", N, 0, 0, True)),
+        ("Qt keypad modifier representation", (int(Key.Key_2), "none", 0, 0, True)),
+        ("nonnegative native virtual key", (int(Key.Key_2), N, -1, 0, True)),
+        ("nonnegative native scan code", (int(Key.Key_2), N, 0, -1, True)),
+        ("explicit XKB platform flag", (int(Key.Key_2), N, 0, 0, 1)),
+    ],
     route_key: [
+        ("explicit keypad navigation classification", (A, N, True, False, "a", 1)),
         ("Qt key code", ("A", N, True, False, "a")),
         ("Qt modifier representation", (A, "none", True, False, "a")),
         ("explicit shortcut state", (A, N, 1, False, "a")),
@@ -150,7 +159,26 @@ POST = {
         ("Alt alone never types", ("a", A, ALT), True),
         ("other modifier combinations are not typing", ("a", A, CTRL | SHIFT), True),
     ],
+    is_keypad_navigation: [
+        ("boolean keypad navigation classification", (int(Key.Key_2), N, 0, 0, True), 1),
+        ("Qt keypad-marked arrow or navigation alias recognized",
+         (int(Key.Key_2), Mod.KeypadModifier, 0, 0, False), False),
+        ("XKB native keypad navigation symbol recognized",
+         (int(Key.Key_Home), N, 0xff95, 0, True), False),
+        ("XKB Num Lock arrow-position digit alias recognized",
+         (int(Key.Key_2), N, 0xffb2, 0, True), False),
+        ("XKB keypad arrow position scancode fallback",
+         (int(Key.Key_2), N, 0, 88, True), False),
+        ("XKB keypad corner navigation scancode fallback",
+         (int(Key.Key_Home), N, 0, 79, True), False),
+        ("non-XKB native codes do not imply keypad navigation",
+         (int(Key.Key_2), N, 0xffb2, 88, False), True),
+        ("XKB events without keypad navigation evidence stay ordinary",
+         (int(Key.Key_2), N, 0x32, 11, True), True),
+    ],
     route_key: [
+        ("disabled keypad navigation aliases consumed before text or commands",
+         (int(Key.Key_2), N, False, False, "2", True), ("text", "2")),
         ("one recognized route with payload", (A, N, True, False, "a"), ("invalid", None)),
         ("disabled commands consumed", (A, CTRL, False, False, "a"), ("text", "a")),
         ("enabled single command dispatch", (A, CTRL, True, False, "a"), ("ignore", None)),
@@ -257,3 +285,34 @@ class ContractTests(unittest.TestCase):
             for mods in (N, SHIFT):
                 self.assertEqual(route_key(int(key), mods, False, False, ""),
                                  ("native", NAVIGATION[key][mods == SHIFT]))
+
+    def test_keypad_aliases_and_native_fallback(self):
+        # The keycodes are independently specified by the XKB evdev map.
+        for digit, keysym, scancode in ((2, 0xffb2, 88), (4, 0xffb4, 83),
+                                      (6, 0xffb6, 85), (8, 0xffb8, 80)):
+            key = int(getattr(Key, f"Key_{digit}"))
+            for mods, native, scan, xkb in (
+                (Mod.KeypadModifier, 0, 0, False),
+                (N, keysym, 0, True),
+                (N, 0, scancode, True),
+                (SHIFT, keysym, scancode, True),
+            ):
+                self.assertTrue(is_keypad_navigation(key, mods, native, scan, xkb))
+                for repeat in (False, True):
+                    self.assertEqual(route_key(key, N, False, repeat, str(digit), True),
+                                     ("ignore", None))
+                    self.assertEqual(route_key(key, N, True, repeat, str(digit), True),
+                                     ("text", str(digit)))
+            self.assertFalse(is_keypad_navigation(key, N, digit + 48, digit + 9, True))
+            self.assertFalse(is_keypad_navigation(key, N, keysym, scancode, False))
+            self.assertEqual(route_key(key, N, False, False, str(digit)),
+                             ("text", str(digit)))
+        for key, keysym, scan in ((Key.Key_Home, 0xff95, 79),
+                                  (Key.Key_End, 0xff9c, 87),
+                                  (Key.Key_PageUp, 0xff9a, 81),
+                                  (Key.Key_PageDown, 0xff9b, 89)):
+            self.assertTrue(is_keypad_navigation(int(key), N, keysym, scan, True))
+            self.assertEqual(route_key(int(key), N, False, False, "", True), ("ignore", None))
+            self.assertEqual(route_key(int(key), N, False, False, ""), ("native", NAVIGATION[key][0]))
+        for key in (Key.Key_0, Key.Key_1, Key.Key_3, Key.Key_5, Key.Key_7, Key.Key_9, Key.Key_Plus):
+            self.assertFalse(is_keypad_navigation(int(key), Mod.KeypadModifier, 0, 0, True))

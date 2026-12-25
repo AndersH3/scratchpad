@@ -13,8 +13,9 @@ is enforced by the tests using the actual Deal introspection API.
 | core / `selection_bytes` | 8 | 5 | 1 | 1 | 15 |
 | core / `typing_carets` | 7 | 7 | 1 | 1 | 16 |
 | keys / `accepts_text` | 3 | 14 | 1 | 1 | 19 |
-| keys / `route_key` | 5 | 10 | 1 | 1 | 17 |
-| **Total** | **36** | **63** | **7** | **7** | **113** |
+| keys / `is_keypad_navigation` | 5 | 8 | 1 | 1 | 15 |
+| keys / `route_key` | 6 | 11 | 1 | 1 | 19 |
+| **Total** | **42** | **72** | **8** | **8** | **130** |
 
 Effects are empty `deal.has()` declarations (no allowed declared effects);
 exceptions are empty `deal.raises()` declarations (no exceptions expected for
@@ -41,10 +42,14 @@ proof of the absence of every possible side effect.
 - Keyboard input: Unicode controls and surrogate code points, modifier
   representation, ordinary/shifted typing, native and emulated AltGr,
   blocked letter combinations, and excluded modifiers.
+- Keypad identification: portable Qt keypad flags, XKB platform and native
+  input domains, Num Lock aliases, keypad navigation symbols, compatible
+  physical scan-code fallbacks, and rejection of unrelated native codes.
 - Routing: event domain; explicit single decision; separate disabled,
   enabled, repeat, native-navigation, native-edit, permitted-text and
   blocked-event cases. A separate arrow contract consumes disabled physical
-  arrow events regardless of modifiers, payload or repeat.
+  arrow events regardless of modifiers, payload or repeat. Another
+  consumes classified keypad navigation aliases before text fallback.
 
 Checks deliberately distinguish different failure modes. They are not a
 claim of formal logical independence: some constraints may imply others
@@ -81,10 +86,10 @@ substantive application logic is added.
 
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of
-the 36 preconditions rejects a deliberately invalid argument set, and
-challenges each of the 63 postconditions with a deliberately incorrect
-result via Deal's public introspection API. It also verifies the seven
-effect and seven exception declarations. Valid cases are exercised by
+the 42 preconditions rejects a deliberately invalid argument set, and
+challenges each of the 72 postconditions with a deliberately incorrect
+result via Deal's public introspection API. It also verifies the eight
+effect and eight exception declarations. Valid cases are exercised by
 deterministic randomized interval tests, exhaustive short byte-string
 normalization, modifier combinations, and real widget regressions.
 A finite test suite is not a mathematical proof of correctness.

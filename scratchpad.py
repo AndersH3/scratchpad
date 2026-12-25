@@ -7,7 +7,8 @@ from scratchpad_core import (complement, merge_ranges, normalize, selection_byte
                              typing_carets, union_ranges)
 # Keep public Qt aliases for scripts/tests using the historical entry point.
 from scratchpad_keys import (ACTIONS, ARROWS, NAVIGATION, Event, Key, Mod, Qt,
-                             QtCore, QtGui, QtWidgets, Qsci, S, route_key, sip)
+                             QtCore, QtGui, QtWidgets, Qsci, S, is_keypad_navigation,
+                             route_key, sip)
 
 
 SELECTION_REQUIRED = frozenset({"cut", "copy", "delete_selected", "swap_selected"})
@@ -183,10 +184,19 @@ class Editor(S):
         return super().event(event)
 
     def keyPressEvent(self, event):
-        # Strip the keypad marker so keypad arrows behave like other arrows.
-        mods = event.modifiers() & ~Mod.KeypadModifier
-        route, payload = route_key(event.key(), mods, self.shortcuts_enabled,
-                                   event.isAutoRepeat(), event.text())
+        # Record physical keypad identity before normalizing modifier flags.
+        # Linux Qt's native keysym and XKB scancode distinguish keypad aliases
+        # from identical digits on the ordinary keyboard.
+        key, raw_mods = event.key(), event.modifiers()
+        platform = QtGui.QGuiApplication.platformName().lower()
+        xkb = platform == "xcb" or platform.startswith("wayland")
+        keypad_navigation = is_keypad_navigation(
+            key, raw_mods, event.nativeVirtualKey(), event.nativeScanCode(), xkb
+        )
+        mods = raw_mods & ~Mod.KeypadModifier
+        route, payload = route_key(key, mods, self.shortcuts_enabled,
+                                   event.isAutoRepeat(), event.text(),
+                                   keypad_navigation)
         if route == "action":
             self.dispatch(payload)
         elif route == "native":

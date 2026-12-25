@@ -28,3 +28,14 @@ The links above are credits and references, not a blanket relicensing of
 third-party software or a legal compatibility determination.
 
 AI-assisted project work is described in [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
+
+## Native keyboard mapping references
+
+The keypad fallback uses standardized XKB keysym values from
+[libxkbcommon's keysym definitions](https://github.com/xkbcommon/libxkbcommon/blob/master/include/xkbcommon/xkbcommon-keysyms.h)
+and standard Linux evdev XKB keycodes from the system XKB configuration
+(`/usr/share/X11/xkb/keycodes/evdev`). Qt's Wayland/XCB backends use XKB
+keyboard mapping; see [Qt Wayland input handling](https://codebrowser.dev/qt6/qtbase/src/plugins/platforms/wayland/qwaylandinputdevice.cpp.html).
+Thanks to the libxkbcommon, XKeyboardConfig, Linux kernel and Qt contributors.
+Only numeric interface constants are used; no additional library dependency
+or copied implementation is included.

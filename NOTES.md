@@ -52,8 +52,12 @@ nine declared keyboard-bound editing commands. The separate mouse-only shortcut 
 gates all nine command keys (including Backspace) and the four physical arrow
 keys at the keyboard-event boundary. Disabled keys are consumed, not forwarded,
 regardless of arrow modifiers, text payload or auto-repeat. Button dispatch
-is unaffected. Typing, Home/End/Page Up/Page Down and mouse selection remain
-available. Direct UTF-8 typing handles composed
+is unaffected. Typing, dedicated Home/End/Page Up/Page Down and mouse selection
+remain available. Keypad 2/4/6/8 are blocked with either Num Lock state; keypad
+Home/End/Page navigation is also blocked. Qt's keypad modifier is examined
+before stripping it. Linux XCB/Wayland native XKB symbols and standard evdev
+XKB scancodes provide fallback identification when the modifier is absent.
+The fallback is limited to XKB backends and compatible logical keycodes. Direct UTF-8 typing handles composed
 text from Qt key events, including supplementary-plane characters. The
 normal Qt input method continues to handle composition and committed text.
 

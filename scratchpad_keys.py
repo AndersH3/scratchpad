@@ -66,6 +66,21 @@ ARROWS = (
 )
 # Derive the blocked physical key set from the actual arrow buttons.
 ARROW_KEYS = frozenset(key for _, _, key in ARROWS)
+# Num Lock changes the four keypad arrow positions into digit keys.
+KEYPAD_ARROW_DIGITS = frozenset((Key.Key_2, Key.Key_4, Key.Key_6, Key.Key_8))
+_KEYPAD_NAVIGATION_KEYS = frozenset(NAVIGATION) | KEYPAD_ARROW_DIGITS
+_XKB_ARROW_CANDIDATES = _KEYPAD_NAVIGATION_KEYS | {Key.Key_unknown}
+# Qt's XCB and Wayland backends provide XKB keysyms in nativeVirtualKey().
+# Values are from xkbcommon-keysyms.h; KP_Home through KP_End are navigation,
+# and KP_2/4/6/8 are the Num-Lock-on aliases. Do not use these on other backends.
+_XKB_KEYPAD_NAVIGATION = frozenset(range(0xff95, 0xff9d))
+_XKB_KEYPAD_ARROW_DIGITS = frozenset((0xffb2, 0xffb4, 0xffb6, 0xffb8))
+# Standard Linux evdev XKB keycodes (evdev hardware keycode + 8).
+# Require a compatible logical key as well; do not classify arbitrary letters
+# or top-row digits using native scancodes from unrelated platforms.
+_XKB_ARROW_SCANCODES = frozenset((80, 83, 85, 88))  # KP8, KP4, KP6, KP2
+_XKB_CORNER_SCANCODES = frozenset((79, 81, 87, 89))  # KP7, KP9, KP1, KP3
+
 EDIT_KEYS = {
     Key.Key_Return: S.SCI_NEWLINE,
     Key.Key_Enter: S.SCI_NEWLINE,
@@ -207,6 +222,86 @@ def accepts_text(value, key, modifiers):
     return False
 
 
+@deal.pre(lambda key, modifiers, keysym, scancode, xkb: type(xkb) is bool,
+          message="explicit XKB platform flag")
+@deal.pre(lambda key, modifiers, keysym, scancode, xkb: isinstance(scancode, int) and scancode >= 0,
+          message="nonnegative native scan code")
+@deal.pre(lambda key, modifiers, keysym, scancode, xkb: isinstance(keysym, int) and keysym >= 0,
+          message="nonnegative native virtual key")
+@deal.pre(lambda key, modifiers, keysym, scancode, xkb: isinstance(modifiers, (Mod, type(Mod.NoModifier | Mod.ShiftModifier))),
+          message="Qt keypad modifier representation")
+@deal.pre(lambda key, modifiers, keysym, scancode, xkb: isinstance(key, int),
+          message="logical Qt key code")
+@deal.has()
+@deal.raises()
+@deal.ensure(
+    lambda key, modifiers, keysym, scancode, xkb, result: (
+        not (xkb and not (modifiers & Mod.KeypadModifier and key in _KEYPAD_NAVIGATION_KEYS)
+             and keysym not in _XKB_KEYPAD_NAVIGATION | _XKB_KEYPAD_ARROW_DIGITS
+             and not (key in _XKB_ARROW_CANDIDATES and scancode in _XKB_ARROW_SCANCODES)
+             and not (key in NAVIGATION and scancode in _XKB_CORNER_SCANCODES))
+        or not result
+    ),
+    message="XKB events without keypad navigation evidence stay ordinary",
+)
+@deal.ensure(
+    lambda key, modifiers, keysym, scancode, xkb, result: (
+        xkb or bool(modifiers & Mod.KeypadModifier and key in _KEYPAD_NAVIGATION_KEYS)
+        or not result
+    ),
+    message="non-XKB native codes do not imply keypad navigation",
+)
+@deal.ensure(
+    lambda key, modifiers, keysym, scancode, xkb, result: (
+        not (xkb and key in NAVIGATION and scancode in _XKB_CORNER_SCANCODES)
+        or result
+    ),
+    message="XKB keypad corner navigation scancode fallback",
+)
+@deal.ensure(
+    lambda key, modifiers, keysym, scancode, xkb, result: (
+        not (xkb and key in _XKB_ARROW_CANDIDATES and scancode in _XKB_ARROW_SCANCODES)
+        or result
+    ),
+    message="XKB keypad arrow position scancode fallback",
+)
+@deal.ensure(
+    lambda key, modifiers, keysym, scancode, xkb, result: (
+        not (xkb and keysym in _XKB_KEYPAD_ARROW_DIGITS) or result
+    ),
+    message="XKB Num Lock arrow-position digit alias recognized",
+)
+@deal.ensure(
+    lambda key, modifiers, keysym, scancode, xkb, result: (
+        not (xkb and keysym in _XKB_KEYPAD_NAVIGATION) or result
+    ),
+    message="XKB native keypad navigation symbol recognized",
+)
+@deal.ensure(
+    lambda key, modifiers, keysym, scancode, xkb, result: (
+        not (modifiers & Mod.KeypadModifier and key in _KEYPAD_NAVIGATION_KEYS)
+        or result
+    ),
+    message="Qt keypad-marked arrow or navigation alias recognized",
+)
+@deal.ensure(lambda key, modifiers, keysym, scancode, xkb, result: type(result) is bool,
+             message="boolean keypad navigation classification")
+def is_keypad_navigation(key, modifiers, keysym, scancode, xkb):
+    """Identify keypad navigation even when Qt's logical key is a digit.
+
+    Prefer the portable Qt modifier and XKB keysym; standard XKB physical
+    positions are a fallback for a missing or generic keysym. Other backends
+    must not interpret XKB integer values as native keyboard codes.
+    """
+    if modifiers & Mod.KeypadModifier and key in _KEYPAD_NAVIGATION_KEYS:
+        return True
+    return bool(xkb and (
+        keysym in _XKB_KEYPAD_NAVIGATION | _XKB_KEYPAD_ARROW_DIGITS
+        or key in _XKB_ARROW_CANDIDATES and scancode in _XKB_ARROW_SCANCODES
+        or key in NAVIGATION and scancode in _XKB_CORNER_SCANCODES
+    ))
+
+
 def _shortcut(key, modifiers):
     return SHORTCUTS.get((enum_value(key), enum_value(modifiers)))
 
@@ -226,35 +321,39 @@ def _valid_route(result):
 
 
 @deal.pre(
-    lambda key, modifiers, enabled, repeat, value: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False: (
         isinstance(value, str)
     ),
     message="Unicode event payload",
 )
 @deal.pre(
-    lambda key, modifiers, enabled, repeat, value: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False: (
         type(repeat) is bool
     ),
     message="explicit auto-repeat state",
 )
 @deal.pre(
-    lambda key, modifiers, enabled, repeat, value: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False: (
         type(enabled) is bool
     ),
     message="explicit shortcut state",
 )
 @deal.pre(
-    lambda key, modifiers, enabled, repeat, value: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False: (
         isinstance(modifiers, (Mod, type(Mod.NoModifier | Mod.ShiftModifier)))
     ),
     message="Qt modifier representation",
 )
-@deal.pre(lambda key, modifiers, enabled, repeat, value: isinstance(key, int), message="Qt key code")
+@deal.pre(lambda key, modifiers, enabled, repeat, value, keypad_navigation=False: isinstance(key, int), message="Qt key code")
+@deal.pre(
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False: type(keypad_navigation) is bool,
+    message="explicit keypad navigation classification",
+)
 @deal.has()
 @deal.raises()
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
-        not (_shortcut(key, modifiers) is None and (enabled or key not in ARROW_KEYS)
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
+        not (_shortcut(key, modifiers) is None and (enabled or key not in ARROW_KEYS and not keypad_navigation)
         and not _native_navigation(key, modifiers)
         and not _native_edit(key, modifiers) and not accepts_text(value, key, modifiers))
         or result == ("ignore", None)
@@ -262,8 +361,8 @@ def _valid_route(result):
     message="all other events consumed",
 )
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
-        not (_shortcut(key, modifiers) is None and (enabled or key not in ARROW_KEYS)
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
+        not (_shortcut(key, modifiers) is None and (enabled or key not in ARROW_KEYS and not keypad_navigation)
         and not _native_navigation(key, modifiers)
         and not _native_edit(key, modifiers) and accepts_text(value, key, modifiers))
         or result == ("text", value)
@@ -271,69 +370,74 @@ def _valid_route(result):
     message="permitted Unicode input unchanged",
 )
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
-        not _native_edit(key, modifiers) or result == ("native", EDIT_KEYS[key])
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
+        not (_native_edit(key, modifiers) and (enabled or not keypad_navigation)) or result == ("native", EDIT_KEYS[key])
     ),
     message="Return and Tab always available",
 )
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
-        not (_native_navigation(key, modifiers) and (enabled or key not in ARROW_KEYS))
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
+        not (_native_navigation(key, modifiers) and (enabled or key not in ARROW_KEYS and not keypad_navigation))
         or result == ("native", NAVIGATION[key][modifiers == Mod.ShiftModifier])
     ),
     message="permitted ordinary and extended navigation preserved",
 )
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
         enabled or key not in ARROW_KEYS or result == ("ignore", None)
     ),
     message="disabled physical arrows consumed regardless of modifiers or repeat",
 )
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
+        enabled or not keypad_navigation or key in ARROW_KEYS or result == ("ignore", None)
+    ),
+    message="disabled keypad navigation aliases consumed before text or commands",
+)
+@deal.ensure(
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
         not (_shortcut(key, modifiers) not in (None, "backspace") and enabled and repeat)
         or result == ("ignore", None)
     ),
     message="other commands never auto-repeat",
 )
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
         not (_shortcut(key, modifiers) == "backspace" and enabled and repeat)
         or result == ("action", "backspace")
     ),
     message="backwards deletion may auto-repeat",
 )
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
         not (_shortcut(key, modifiers) is not None and enabled and not repeat)
         or result == ("action", _shortcut(key, modifiers))
     ),
     message="enabled single command dispatch",
 )
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
         not (_shortcut(key, modifiers) is not None and not enabled) or result == ("ignore", None)
     ),
     message="disabled commands consumed",
 )
 @deal.ensure(
-    lambda key, modifiers, enabled, repeat, value, result: (
+    lambda key, modifiers, enabled, repeat, value, keypad_navigation=False, *, result: (
         _valid_route(result)
     ),
     message="one recognized route with payload",
 )
-def route_key(key, modifiers, enabled, repeat, value):
+def route_key(key, modifiers, enabled, repeat, value, keypad_navigation=False):
     """Select exactly one route without modifying a widget or the clipboard."""
+    if not enabled and (key in ARROW_KEYS or keypad_navigation):
+        # Consume physical arrows and native keypad aliases before dispatch
+        # or text fallback: Num Lock and modifiers cannot bypass the toggle.
+        return "ignore", None
     action = _shortcut(key, modifiers)
     if action is not None:
         # Disabled commands must not fall through to text or native editing.
         if enabled and (action == "backspace" or not repeat):
             return "action", action
-    elif not enabled and key in ARROW_KEYS:
-        # Consume every physical arrow event before native dispatch or text
-        # fallback, including Shift-selection and auto-repeat. Toolbar
-        # arrows bypass this keyboard-only decision.
-        return "ignore", None
     elif _native_navigation(key, modifiers):
         return "native", NAVIGATION[key][modifiers == Mod.ShiftModifier]
     elif _native_edit(key, modifiers):

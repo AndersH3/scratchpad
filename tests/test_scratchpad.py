@@ -2,6 +2,7 @@
 
 import os
 import unittest
+from unittest.mock import patch
 from importlib import import_module
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -172,6 +173,60 @@ class ScratchpadTests(unittest.TestCase):
                                    Mod.NoModifier, "", True)
             self.app.sendEvent(self.editor, event)
             self.assertEqual(send(S.SCI_GETCURRENTPOS), position)
+
+    def test_keypad_native_aliases_blocked_without_disabling_regular_digits(self):
+        self.document(b"abc\ndef\nghi", [(5, 5)])
+        self.clipboard.data = b"untouched"
+        self.window.shortcut_toggle.click()
+        send = self.editor.SendScintilla
+
+        def post(key, mods, scan, sym, value, repeat=False):
+            event = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, key, mods,
+                                    scan, sym, 0, value, repeat)
+            self.app.sendEvent(self.editor, event)
+            self.app.processEvents()
+
+        # Simulate the actual extended QKeyEvent fields passed by XCB/Wayland
+        # while running real editor widgets using the offscreen backend.
+        with patch.object(QtGui.QGuiApplication, "platformName", return_value="wayland"):
+            for digit, arrow, digit_sym, arrow_sym, scan in (
+                (2, Key.Key_Down, 0xffb2, 0xff99, 88),
+                (4, Key.Key_Left, 0xffb4, 0xff96, 83),
+                (6, Key.Key_Right, 0xffb6, 0xff98, 85),
+                (8, Key.Key_Up, 0xffb8, 0xff97, 80),
+            ):
+                key = getattr(Key, f"Key_{digit}")
+                for repeat in (False, True):
+                    for args in (
+                        (key, Mod.KeypadModifier, 0, 0, str(digit)),
+                        (key, Mod.NoModifier, scan, digit_sym, str(digit)),
+                        (key, Mod.NoModifier, scan, 0, str(digit)),
+                        (Key.Key_unknown, Mod.NoModifier, scan, arrow_sym, ""),
+                        (arrow, Mod.KeypadModifier, scan, arrow_sym, ""),
+                        (arrow, Mod.ShiftModifier, scan, arrow_sym, ""),
+                    ):
+                        with self.subTest(digit=digit, args=args, repeat=repeat):
+                            post(*args, repeat=repeat)
+                            self.assertEqual(self.editor.contents(), b"abc\ndef\nghi")
+                            self.assertEqual(send(S.SCI_GETCURRENTPOS), 5)
+                            self.assertEqual(self.editor.raw_ranges(), [(5, 5)])
+                            self.assertEqual(self.clipboard.data, b"untouched")
+            # Distinguish keypad navigation from normal dedicated Home.
+            post(Key.Key_Home, Mod.NoModifier, 79, 0xff95, "")
+            self.assertEqual(send(S.SCI_GETCURRENTPOS), 5)
+            post(Key.Key_Home, Mod.NoModifier, 110, 0xff50, "")
+            self.assertEqual(send(S.SCI_GETCURRENTPOS), 4)
+            # Top-row digits continue to type even when shortcuts are off.
+            for digit in (2, 4, 6, 8):
+                post(getattr(Key, f"Key_{digit}"), Mod.NoModifier,
+                     digit + 9, ord(str(digit)), str(digit))
+            self.assertEqual(self.editor.contents(), b"abc\n2468def\nghi")
+            # Restore keypad input in enabled mode.
+            self.window.shortcut_toggle.click()
+            post(Key.Key_2, Mod.KeypadModifier, 88, 0xffb2, "2")
+            self.assertEqual(self.editor.contents(), b"abc\n24682def\nghi")
+            post(Key.Key_Left, Mod.KeypadModifier, 83, 0xff96, "")
+            self.assertEqual(send(S.SCI_GETCURRENTPOS), 8)
 
     def test_arrow_button_repeats_with_shortcuts_off(self):
         self.document(b"abcdefgh", [(8, 8)])

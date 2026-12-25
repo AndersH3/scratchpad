@@ -116,7 +116,10 @@ The physical Delete key remains assigned to Delete Selected.
 disable all nine keyboard command keys (including Delete and Backspace)
 and the four physical arrow keys. Those keys are consumed without modifying
 the document, selection, caret or clipboard, including Shift+arrow selection,
-keypad arrows and held-key auto-repeat. Click again to re-enable them. All ten editing buttons remain
+keypad arrows and held-key auto-repeat. The four keypad arrow positions
+(2, 4, 6, 8) are blocked even in Num Lock digit mode; keypad Home, End,
+Page Up and Page Down in navigation mode are also blocked. Ordinary number-row
+digits still type. Click again to re-enable them. All ten editing buttons remain
 usable with the mouse according to their usual selection requirements. The
 toggle has no keyboard shortcut, and its state is not saved to disk.
 
@@ -128,7 +131,7 @@ arrows, they may collapse an existing selection. Only the toolbar arrows
 remain available when shortcuts are off; turning shortcuts back on restores
 physical arrow navigation and Shift+arrow selection.
 
-Ordinary typing, Home, End, Page Up/Down (including Shift), Tab, Enter,
+Ordinary typing, dedicated Home, End, Page Up/Down (including Shift), Tab, Enter,
 mouse selection, scrolling and native multiple selections remain available. Ctrl+drag selects additional ranges. Other application keyboard
 commands are blocked; the program clears Scintilla's command-key table and
 dispatches only the nine shortcuts and basic editing/navigation keys.
@@ -170,8 +173,8 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 57 test methods, including 52 GUI integration tests and five
-contract/property tests. The Deal audit exercises all 99 precondition/postcondition predicates with
+There are 59 test methods, including 53 GUI integration tests and six
+contract/property tests. The Deal audit exercises all 114 precondition/postcondition predicates with
 deliberately invalid inputs or hypothetical incorrect outputs. The full
 contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
 not formal proofs.
@@ -183,7 +186,8 @@ of an eight-byte ASCII document, both swaps, normalized clipboard operations,
 UTF-8 offsets and input, disjoint ranges, all nine permitted command keys,
 disabled shortcuts, no undo history and the Qt clipboard backend.
 The toggle tests cover every command shortcut, Backspace, all four physical
-arrows (including Shift, keypad and repeat), every toolbar command, ordinary
+arrows (including Shift, keypad, native XKB aliases, Num Lock digits and
+repeat), every toolbar command, ordinary
 typing and remaining navigation, and restoring the default
 enabled state in a new window. Delete Backwards button tests cover repeated clicks
 and holding the button with keyboard shortcuts turned off. Both Delete Backwards
