@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A nine-button, memory-only scratchpad using the native Scintilla widget."""
+"""A ten-button, memory-only scratchpad using the native Scintilla widget."""
 
 import sys
 import unicodedata
@@ -17,12 +17,13 @@ Mod = Qt.KeyboardModifier
 Event = QtCore.QEvent.Type
 S = Qsci.QsciScintillaBase
 
-# The eight editing commands share their buttons and keyboard dispatch.
+# The nine editing commands share their buttons and keyboard dispatch.
 ACTIONS = (
     ("cut", "Cut", Key.Key_X, Mod.ControlModifier, "Ctrl+X"),
     ("copy", "Copy", Key.Key_C, Mod.ControlModifier, "Ctrl+C"),
     ("paste", "Paste", Key.Key_V, Mod.ControlModifier, "Ctrl+V"),
     ("delete_selected", "Delete Selected", Key.Key_Delete, Mod.NoModifier, "Delete"),
+    ("backspace", "Backspace", Key.Key_Backspace, Mod.NoModifier, "Backspace"),
     ("select_all", "Select All", Key.Key_A, Mod.ControlModifier, "Ctrl+A"),
     ("invert_selection", "Invert Selection", Key.Key_I, Mod.ControlModifier, "Ctrl+I"),
     ("swap_clipboard", "Swap Clipboard", Key.Key_X,
@@ -233,7 +234,7 @@ class Editor(S):
         send = self.SendScintilla
         end = send(S.SCI_GETCURRENTPOS)
         if end == 0:
-            return
+            return False
         start = send(S.SCI_POSITIONBEFORE, end)
         if 0 <= start < end:
             # Unlike SCI_DELETEBACK (which deletes selected ranges),
@@ -242,6 +243,8 @@ class Editor(S):
             send(S.SCI_DELETERANGE, start, end - start)
             send(S.SCI_CHOOSECARETX)
             send(S.SCI_SCROLLCARET)
+            return True
+        return False
 
     def type_text(self, text):
         """Insert UTF-8 directly at each selection or caret, including non-BMP text."""
@@ -283,13 +286,10 @@ class Editor(S):
         if action is not None:
             # Consume recognized commands even while disabled so they
             # never fall through to Scintilla or ordinary text insertion.
-            if self.shortcuts_enabled and not event.isAutoRepeat():
+            if self.shortcuts_enabled and (action == "backspace" or not event.isAutoRepeat()):
                 self.dispatch(action)
         elif mods in (Mod.NoModifier, Mod.ShiftModifier) and key in NAVIGATION:
             self.SendScintilla(NAVIGATION[key][mods == Mod.ShiftModifier])
-        elif mods == Mod.NoModifier and key == Key.Key_Backspace:
-            if self.shortcuts_enabled:
-                self.backspace()
         elif mods == Mod.NoModifier and key in EDIT_KEYS:
             self.SendScintilla(EDIT_KEYS[key])
         elif text_input(event, mods):
@@ -324,7 +324,7 @@ class Editor(S):
 
 
 class Scratchpad(QtWidgets.QWidget):
-    """One editor, eight commands, a shortcut toggle and no persistent state."""
+    """One editor, nine commands, a shortcut toggle and no persistent state."""
 
     def __init__(self, clipboard=None):
         super().__init__()
@@ -340,6 +340,8 @@ class Scratchpad(QtWidgets.QWidget):
             button = QtWidgets.QPushButton(label)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.setToolTip(shortcut)
+            if name == "backspace":
+                button.setAutoRepeat(True)
             button.clicked.connect(lambda checked=False, action=name: self.perform(action))
             self.buttons[name] = button
             toolbar.addWidget(button)
@@ -355,7 +357,7 @@ class Scratchpad(QtWidgets.QWidget):
         layout.addWidget(self.editor)
         self.editor.SCN_UPDATEUI.connect(self.refresh_buttons)
         self.refresh_buttons()
-        self.resize(1140, 400)
+        self.resize(1240, 400)
         self.editor.setFocus()
 
     def set_shortcuts_enabled(self, enabled):
@@ -369,7 +371,7 @@ class Scratchpad(QtWidgets.QWidget):
             self.buttons[name].setEnabled(selected)
 
     def perform(self, action):
-        """Dispatch the same eight actions from buttons and keyboard."""
+        """Dispatch the same nine actions from buttons and keyboard."""
         try:
             return self._perform(action)
         finally:
@@ -377,6 +379,8 @@ class Scratchpad(QtWidgets.QWidget):
 
     def _perform(self, action):
         editor = self.editor
+        if action == "backspace":
+            return editor.backspace()
         if action == "select_all":
             editor.SendScintilla(S.SCI_SELECTALL)
             return True

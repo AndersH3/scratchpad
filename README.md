@@ -3,7 +3,7 @@
 A minimal, memory-only graphical clipboard scratchpad using the native Scintilla
 editing widget through QScintilla. It is not a general-purpose text editor.
 
-There is one text area and exactly nine buttons (eight editing commands and a shortcut toggle). True disconnected selections
+There is one text area and exactly ten buttons (nine editing commands and a shortcut toggle). True disconnected selections
 are supported. The application does not open or save documents, restore sessions,
 offer menus, or maintain undo history. Closing it discards the scratchpad without
 a prompt.
@@ -71,11 +71,12 @@ display is not cured by reinstalling the editor.
 | Copy | Ctrl+C | Copy selected text in document order. |
 | Paste | Ctrl+V | Insert clipboard text, replacing selected ranges if present. |
 | Delete Selected | Delete | Remove selected text without changing the clipboard. |
+| Backspace | Backspace | Delete one Unicode code point before the main caret, preserving surviving selections. |
 | Select All | Ctrl+A | Select the entire scratchpad. |
 | Invert Selection | Ctrl+I | Select all text not currently selected. |
 | Swap Clipboard | Ctrl+Shift+X | Exchange the entire scratchpad and clipboard, regardless of selection. |
 | Swap Selected | Ctrl+Shift+I | Exchange selected text and clipboard; leave all unselected text intact. |
-| Shortcuts: On/Off | Mouse only | Toggle the eight command shortcuts and Backspace. |
+| Shortcuts: On/Off | Mouse only | Toggle all nine command keys, including Backspace. |
 
 Cut, Copy, Delete Selected and Swap Selected are disabled when no text is
 selected. Delete does nothing if no selected text exists.
@@ -84,19 +85,20 @@ caret, even when one or more selection ranges exist. It leaves all surviving
 selected characters selected, preserves selection directions and the main
 caret, and does not change the clipboard. If the main caret is at the start
 of the document, Backspace does nothing. Holding Backspace repeats one
-character deletion per key event when shortcuts are enabled.
+character deletion per key event when shortcuts are enabled. The Backspace
+button is always available, including when shortcuts are off; holding the
+button repeats deletion one character at a time.
 
 **Shortcuts: On/Off** starts enabled on every launch. Click the button to
-disable all eight keyboard command shortcuts (including Delete) and
-Backspace; those keys are consumed without modifying the document, selection
-or clipboard. Click again to re-enable them. All eight editing buttons remain
+disable all nine keyboard command keys (including Delete and Backspace); those keys are consumed without modifying the document, selection
+or clipboard. Click again to re-enable them. All nine editing buttons remain
 usable with the mouse according to their usual selection requirements. The
 toggle has no keyboard shortcut, and its state is not saved to disk.
 
 Ordinary typing, cursor movement, Shift+navigation, Tab, Enter, mouse
 selection, scrolling and native multiple selections remain available. Ctrl+drag selects additional ranges. Other application keyboard
 commands are blocked; the program clears Scintilla's command-key table and
-dispatches only the eight shortcuts and basic editing/navigation keys.
+dispatches only the nine shortcuts and basic editing/navigation keys.
 Operating-system and window-manager shortcuts are outside its control.
 
 There is no File menu, open, save, printing, search, replace dialog, command
@@ -139,11 +141,12 @@ The tests load QtTest from the exact PyQt binding used by the application,
 including systems with only the Qt5 QScintilla binding and an installed Qt6
 QtTest module. The test suite uses real QScintilla widgets and tests all 256 possible selections
 of an eight-byte ASCII document, both swaps, normalized clipboard operations,
-UTF-8 offsets and input, disjoint ranges, all eight permitted shortcuts,
+UTF-8 offsets and input, disjoint ranges, all nine permitted command keys,
 disabled shortcuts, no undo history and the Qt clipboard backend.
 The toggle tests cover every command shortcut, Backspace (including repeat),
 every toolbar command, ordinary typing/navigation and restoring the default
-enabled state in a new window. Backspace
+enabled state in a new window. Backspace button tests cover repeated clicks
+and holding the button with keyboard shortcuts turned off. Backspace
 is checked against every possible selection mask in an eight-byte document,
 for every possible main selection in those masks, and tested on multibyte
 Unicode characters, reversed selections and empty carets. Delete Selected is

@@ -64,10 +64,10 @@ class ScratchpadTests(unittest.TestCase):
     def test_qt_test_uses_application_binding(self):
         self.assertEqual(QTest.__module__.split(".")[0], QtCore.__package__)
 
-    def test_exactly_nine_buttons(self):
+    def test_exactly_ten_buttons(self):
         self.assertEqual(list(self.window.buttons),
                          [action[0] for action in ACTIONS])
-        self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 9)
+        self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 10)
         self.assertEqual(self.window.windowTitle(), "Scratchpad")
         self.assertEqual(self.window.findChildren(QtWidgets.QMenuBar), [])
         self.assertFalse(self.window.buttons["swap_selected"].isEnabled())
@@ -182,7 +182,7 @@ class ScratchpadTests(unittest.TestCase):
         self.assertEqual(self.editor.contents(), b"A\x00B")
         self.assertEqual(self.clipboard.data, data)
 
-    def test_all_eight_shortcuts(self):
+    def test_all_nine_shortcuts(self):
         for name, _, key, mods, _ in ACTIONS:
             with self.subTest(name=name):
                 self.document(b"abcdef", [(2, 4)])
@@ -193,6 +193,7 @@ class ScratchpadTests(unittest.TestCase):
                     "copy": (b"abcdef", b"cd", [(2, 4)]),
                     "paste": (b"abXef", b"X", []),
                     "delete_selected": (b"abef", b"X", []),
+                    "backspace": (b"abcef", b"X", [(2, 3)]),
                     "select_all": (b"abcdef", b"X", [(0, 6)]),
                     "invert_selection": (b"abcdef", b"X", [(0, 2), (4, 6)]),
                     "swap_clipboard": (b"X", b"abcdef", []),
@@ -240,6 +241,7 @@ class ScratchpadTests(unittest.TestCase):
             "copy": (b"abcdef", b"cd", [(2, 4)]),
             "paste": (b"abXef", b"X", []),
             "delete_selected": (b"abef", b"X", []),
+            "backspace": (b"abcef", b"X", [(2, 3)]),
             "select_all": (b"abcdef", b"X", [(0, 6)]),
             "invert_selection": (b"abcdef", b"X", [(0, 2), (4, 6)]),
             "swap_clipboard": (b"X", b"abcdef", []),
@@ -340,6 +342,51 @@ class ScratchpadTests(unittest.TestCase):
         self.assertEqual(self.editor.contents(), b"abc")
         self.assertEqual(self.clipboard.data, b"keep")
         self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 1)
+
+    def test_backspace_button_works_with_shortcuts_disabled(self):
+        self.document("å中🙂 xy".encode(), [(0, 2), (5, 9)])
+        self.clipboard.data = b"keep"
+        self.window.shortcut_toggle.click()
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), "å中🙂 xy".encode())
+        button = self.window.buttons["backspace"]
+        self.assertTrue(button.isEnabled())
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.editor.contents(), "å中 xy".encode())
+        self.assertEqual(self.editor.ranges(), [(0, 2)])
+        self.assertEqual(self.clipboard.data, b"keep")
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.editor.contents(), "å xy".encode())
+        self.assertEqual(self.editor.ranges(), [(0, 2)])
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.editor.contents(), b" xy")
+        self.assertEqual(self.editor.ranges(), [])
+        self.assertFalse(self.action("backspace"))
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.editor.contents(), b" xy")
+        self.assertFalse(self.editor.shortcuts_enabled)
+
+    def test_backspace_button_repeat_when_shortcuts_disabled(self):
+        self.document(b"abcdefgh", [(0, 2), (4, 8)])
+        self.window.shortcut_toggle.click()
+        button = self.window.buttons["backspace"]
+        self.assertTrue(button.autoRepeat())
+        button.setAutoRepeatDelay(30)
+        button.setAutoRepeatInterval(30)
+        QTest.mousePress(button, Qt.MouseButton.LeftButton)
+        QTest.qWait(115)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton)
+        self.assertLessEqual(self.editor.length(), 6)
+        self.assertTrue(self.editor.contents().startswith(b"ab"))
+        self.assertEqual(self.editor.ranges()[0], (0, 2))
+
+    def test_backspace_keyboard_repeat_when_shortcuts_enabled(self):
+        self.document(b"abcdefgh", [(0, 2), (4, 7)])
+        event = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, Key.Key_Backspace,
+                               Mod.NoModifier, "", True)
+        self.app.sendEvent(self.editor, event)
+        self.assertEqual(self.editor.contents(), b"abcdefh")
+        self.assertEqual(self.editor.ranges(), [(0, 2), (4, 6)])
 
     def test_backspace_preserves_other_selected_characters(self):
         self.document(b"abcdefgh", [(0, 2), (4, 7)])

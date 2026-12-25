@@ -39,14 +39,16 @@ identifies the preceding UTF-8 character at the main caret, and SCI_DELETERANGE
 deletes only that character. Scintilla adjusts the original selection anchors
 and carets after deletion. This avoids the ordinary SCI_DELETEBACK behavior
 of deleting the selected text or editing every caret. Direction, main
-selection and surviving highlighted text remain intact.
+selection and surviving highlighted text remain intact. The Backspace toolbar button
+uses the identical operation even when keyboard shortcuts are disabled, and
+supports auto-repeat when held down.
 
 ## Keyboard policy
 
 Do not rely on filtering a handful of default keys. Clear the complete native
 Scintilla command-key map and dispatch only basic navigation/editing and the
-eight declared editing commands. The separate mouse-only shortcut toggle
-gates command dispatch and Backspace at the keyboard-event boundary. Disabled
+nine declared editing commands. The separate mouse-only shortcut toggle
+gates all nine command keys (including Backspace) at the keyboard-event boundary. Disabled
 keys are consumed, not forwarded, and button dispatch is unaffected. Typing,
 cursor movement and mouse selection remain available. Direct UTF-8 typing handles composed
 text from Qt key events, including supplementary-plane characters. The
