@@ -45,8 +45,8 @@ def enum_value(value):
 SHORTCUTS = {(enum_value(key), enum_value(mod)): name
              for name, _, key, mod, _ in ACTIONS if key is not None}
 
-# Ordinary text navigation, including Shift+arrow selection, is not an
-# application shortcut. All native Scintilla command bindings are cleared.
+# Clear native bindings; route physical arrows through the shortcut toggle.
+# Home, End and page navigation retain their existing basic-input behavior.
 NAVIGATION = {
     Key.Key_Left: (S.SCI_CHARLEFT, S.SCI_CHARLEFTEXTEND),
     Key.Key_Right: (S.SCI_CHARRIGHT, S.SCI_CHARRIGHTEXTEND),
@@ -64,6 +64,8 @@ ARROWS = (
     ("↓", "Down", Key.Key_Down),
     ("→", "Right", Key.Key_Right),
 )
+# Derive the blocked physical key set from the actual arrow buttons.
+ARROW_KEYS = frozenset(key for _, _, key in ARROWS)
 EDIT_KEYS = {
     Key.Key_Return: S.SCI_NEWLINE,
     Key.Key_Enter: S.SCI_NEWLINE,
@@ -252,7 +254,8 @@ def _valid_route(result):
 @deal.raises()
 @deal.ensure(
     lambda key, modifiers, enabled, repeat, value, result: (
-        not (_shortcut(key, modifiers) is None and not _native_navigation(key, modifiers)
+        not (_shortcut(key, modifiers) is None and (enabled or key not in ARROW_KEYS)
+        and not _native_navigation(key, modifiers)
         and not _native_edit(key, modifiers) and not accepts_text(value, key, modifiers))
         or result == ("ignore", None)
     ),
@@ -260,7 +263,8 @@ def _valid_route(result):
 )
 @deal.ensure(
     lambda key, modifiers, enabled, repeat, value, result: (
-        not (_shortcut(key, modifiers) is None and not _native_navigation(key, modifiers)
+        not (_shortcut(key, modifiers) is None and (enabled or key not in ARROW_KEYS)
+        and not _native_navigation(key, modifiers)
         and not _native_edit(key, modifiers) and accepts_text(value, key, modifiers))
         or result == ("text", value)
     ),
@@ -274,10 +278,16 @@ def _valid_route(result):
 )
 @deal.ensure(
     lambda key, modifiers, enabled, repeat, value, result: (
-        not _native_navigation(key, modifiers)
+        not (_native_navigation(key, modifiers) and (enabled or key not in ARROW_KEYS))
         or result == ("native", NAVIGATION[key][modifiers == Mod.ShiftModifier])
     ),
-    message="ordinary and extended navigation always available",
+    message="permitted ordinary and extended navigation preserved",
+)
+@deal.ensure(
+    lambda key, modifiers, enabled, repeat, value, result: (
+        enabled or key not in ARROW_KEYS or result == ("ignore", None)
+    ),
+    message="disabled physical arrows consumed regardless of modifiers or repeat",
 )
 @deal.ensure(
     lambda key, modifiers, enabled, repeat, value, result: (
@@ -319,6 +329,11 @@ def route_key(key, modifiers, enabled, repeat, value):
         # Disabled commands must not fall through to text or native editing.
         if enabled and (action == "backspace" or not repeat):
             return "action", action
+    elif not enabled and key in ARROW_KEYS:
+        # Consume every physical arrow event before native dispatch or text
+        # fallback, including Shift-selection and auto-repeat. Toolbar
+        # arrows bypass this keyboard-only decision.
+        return "ignore", None
     elif _native_navigation(key, modifiers):
         return "native", NAVIGATION[key][modifiers == Mod.ShiftModifier]
     elif _native_edit(key, modifiers):

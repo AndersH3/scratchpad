@@ -89,7 +89,7 @@ display is not cured by reinstalling the editor.
 | Invert Selection | Ctrl+I | Select all text not currently selected. |
 | Swap Clipboard | Ctrl+Shift+X | Exchange the entire scratchpad and clipboard, regardless of selection. |
 | Swap Selected | Ctrl+Shift+I | Exchange selected text and clipboard; leave all unselected text intact. |
-| Shortcuts: On/Off | Mouse only | Toggle all nine command keys, including Backspace. |
+| Shortcuts: On/Off | Mouse only | Toggle all nine command keys and the four physical arrow keys. |
 | ← | Left | Move the caret left. |
 | ↑ | Up | Move the caret up, using native visual-line navigation. |
 | ↓ | Down | Move the caret down, using native visual-line navigation. |
@@ -113,8 +113,10 @@ the button repeats deletion. At the end of the document it does nothing.
 The physical Delete key remains assigned to Delete Selected.
 
 **Shortcuts: On/Off** starts enabled on every launch. Click the button to
-disable all nine keyboard command keys (including Delete and Backspace); those keys are consumed without modifying the document, selection
-or clipboard. Click again to re-enable them. All ten editing buttons remain
+disable all nine keyboard command keys (including Delete and Backspace)
+and the four physical arrow keys. Those keys are consumed without modifying
+the document, selection, caret or clipboard, including Shift+arrow selection,
+keypad arrows and held-key auto-repeat. Click again to re-enable them. All ten editing buttons remain
 usable with the mouse according to their usual selection requirements. The
 toggle has no keyboard shortcut, and its state is not saved to disk.
 
@@ -122,11 +124,12 @@ The four arrow buttons work in either shortcut mode, retain the editor's
 focus, support holding the button to repeat, and use exactly the same
 native Scintilla navigation operations as the physical arrow keys. They
 do not edit document contents or the clipboard. Like unmodified physical
-arrows, they may collapse an existing selection. Physical arrow keys remain
-available because basic navigation is not treated as an editing shortcut.
+arrows, they may collapse an existing selection. Only the toolbar arrows
+remain available when shortcuts are off; turning shortcuts back on restores
+physical arrow navigation and Shift+arrow selection.
 
-Ordinary typing, cursor movement, Shift+navigation, Tab, Enter, mouse
-selection, scrolling and native multiple selections remain available. Ctrl+drag selects additional ranges. Other application keyboard
+Ordinary typing, Home, End, Page Up/Down (including Shift), Tab, Enter,
+mouse selection, scrolling and native multiple selections remain available. Ctrl+drag selects additional ranges. Other application keyboard
 commands are blocked; the program clears Scintilla's command-key table and
 dispatches only the nine shortcuts and basic editing/navigation keys.
 Operating-system and window-manager shortcuts are outside its control.
@@ -167,9 +170,8 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 55 test methods, including the previous 47 GUI regressions,
-four new arrow-button integration tests and four contract/property tests.
-The Deal audit exercises all 98 precondition/postcondition predicates with
+There are 57 test methods, including 52 GUI integration tests and five
+contract/property tests. The Deal audit exercises all 99 precondition/postcondition predicates with
 deliberately invalid inputs or hypothetical incorrect outputs. The full
 contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
 not formal proofs.
@@ -180,8 +182,9 @@ QtTest module. The test suite uses real QScintilla widgets and tests all 256 pos
 of an eight-byte ASCII document, both swaps, normalized clipboard operations,
 UTF-8 offsets and input, disjoint ranges, all nine permitted command keys,
 disabled shortcuts, no undo history and the Qt clipboard backend.
-The toggle tests cover every command shortcut, Backspace (including repeat),
-every toolbar command, ordinary typing/navigation and restoring the default
+The toggle tests cover every command shortcut, Backspace, all four physical
+arrows (including Shift, keypad and repeat), every toolbar command, ordinary
+typing and remaining navigation, and restoring the default
 enabled state in a new window. Delete Backwards button tests cover repeated clicks
 and holding the button with keyboard shortcuts turned off. Both Delete Backwards
 and Delete Forward are checked against every possible selection mask in an eight-byte document,

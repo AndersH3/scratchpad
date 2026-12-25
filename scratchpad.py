@@ -251,7 +251,7 @@ class Scratchpad(QtWidgets.QWidget):
         self.shortcut_toggle.setCheckable(True)
         self.shortcut_toggle.setChecked(True)
         self.shortcut_toggle.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.shortcut_toggle.setToolTip("Toggle keyboard shortcuts and Backspace")
+        self.shortcut_toggle.setToolTip("Toggle keyboard shortcuts, Backspace and physical arrow keys")
         self.shortcut_toggle.toggled.connect(self.set_shortcuts_enabled)
         second_row.addWidget(self.shortcut_toggle)
         # No keyboard accelerators: native arrow keys already navigate.

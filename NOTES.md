@@ -49,9 +49,11 @@ the physical Delete key still invokes Delete Selected, and Backspace invokes Del
 Do not rely on filtering a handful of default keys. Clear the complete native
 Scintilla command-key map and dispatch only basic navigation/editing and the
 nine declared keyboard-bound editing commands. The separate mouse-only shortcut toggle
-gates all nine command keys (including Backspace) at the keyboard-event boundary. Disabled
-keys are consumed, not forwarded, and button dispatch is unaffected. Typing,
-cursor movement and mouse selection remain available. Direct UTF-8 typing handles composed
+gates all nine command keys (including Backspace) and the four physical arrow
+keys at the keyboard-event boundary. Disabled keys are consumed, not forwarded,
+regardless of arrow modifiers, text payload or auto-repeat. Button dispatch
+is unaffected. Typing, Home/End/Page Up/Page Down and mouse selection remain
+available. Direct UTF-8 typing handles composed
 text from Qt key events, including supplementary-plane characters. The
 normal Qt input method continues to handle composition and committed text.
 
@@ -76,7 +78,8 @@ The two-row toolbar includes four independently clickable auto-repeat arrow
 buttons. They invoke the same Scintilla messages as ordinary arrows.
 Vertical motion follows Scintilla's wrapped visual lines and desired column;
 the application does not implement its own Unicode cursor or layout engine.
-They operate with shortcuts enabled or disabled.
+They operate with shortcuts enabled or disabled; physical arrow keys do not
+operate when shortcuts are off.
 
 Deal checks the seven substantive policy functions at runtime. Contract
 predicates use independent properties or case-specific expectations rather

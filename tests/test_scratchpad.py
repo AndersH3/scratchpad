@@ -111,17 +111,67 @@ class ScratchpadTests(unittest.TestCase):
                                ("up", Key.Key_Up), ("down", Key.Key_Down)):
             for ranges in ([(0, 2), (9, 12)], [(2, 2)], [(0, 0)], [(len(data), len(data))]):
                 with self.subTest(direction=direction, ranges=ranges):
+                    self.window.shortcut_toggle.setChecked(True)
                     self.document(data, ranges)
                     self.key(key)
                     expected = (self.editor.raw_ranges(),
                                 self.editor.SendScintilla(S.SCI_GETCURRENTPOS))
                     self.document(data, ranges)
-                    self.window.set_shortcuts_enabled(False)
+                    self.window.shortcut_toggle.setChecked(False)
                     self.window.arrow_buttons[direction].click()
                     self.app.processEvents()
                     self.assertEqual((self.editor.raw_ranges(),
                                       self.editor.SendScintilla(S.SCI_GETCURRENTPOS)), expected)
                     self.assertEqual(self.editor.contents(), data)
+
+    def test_physical_arrows_blocked_with_shortcuts_off(self):
+        data = "åbc\ndef\nghi".encode()
+        self.window.shortcut_toggle.click()
+        self.clipboard.data = b"untouched"
+        send = self.editor.SendScintilla
+
+        def state():
+            return (
+                self.editor.contents(), self.clipboard.data,
+                send(S.SCI_GETCURRENTPOS), send(S.SCI_GETMAINSELECTION),
+                tuple((send(S.SCI_GETSELECTIONNANCHOR, i),
+                       send(S.SCI_GETSELECTIONNCARET, i))
+                      for i in range(send(S.SCI_GETSELECTIONS))),
+            )
+
+        for ranges in ([(5, 5)], [(0, 2), (5, 7)]):
+            self.document(data, ranges)
+            expected = state()
+            for key in (Key.Key_Left, Key.Key_Right, Key.Key_Up, Key.Key_Down):
+                for mods in (Mod.NoModifier, Mod.ShiftModifier, Mod.KeypadModifier,
+                             Mod.ShiftModifier | Mod.KeypadModifier, Mod.ControlModifier):
+                    with self.subTest(key=key, mods=mods, ranges=ranges):
+                        self.key(key, mods)
+                        self.assertEqual(state(), expected)
+                        event = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress,
+                                               key, mods, "", True)
+                        self.app.sendEvent(self.editor, event)
+                        self.app.processEvents()
+                        self.assertEqual(state(), expected)
+
+        # Re-enabling restores ordinary arrows, Shift-selection and repeat.
+        self.window.shortcut_toggle.click()
+        for key, position in ((Key.Key_Left, 4), (Key.Key_Right, 6),
+                              (Key.Key_Up, 1), (Key.Key_Down, 9)):
+            self.document(b"abc\ndef\nghi", [(5, 5)])
+            send(S.SCI_CHOOSECARETX)
+            self.key(key)
+            self.assertEqual(send(S.SCI_GETCURRENTPOS), position)
+            self.document(b"abc\ndef\nghi", [(5, 5)])
+            send(S.SCI_CHOOSECARETX)
+            self.key(key, Mod.ShiftModifier)
+            self.assertEqual(self.editor.ranges(), [(min(5, position), max(5, position))])
+            self.document(b"abc\ndef\nghi", [(5, 5)])
+            send(S.SCI_CHOOSECARETX)
+            event = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, key,
+                                   Mod.NoModifier, "", True)
+            self.app.sendEvent(self.editor, event)
+            self.assertEqual(send(S.SCI_GETCURRENTPOS), position)
 
     def test_arrow_button_repeats_with_shortcuts_off(self):
         self.document(b"abcdefgh", [(8, 8)])
@@ -323,14 +373,18 @@ class ScratchpadTests(unittest.TestCase):
                                   self.editor.ranges()), expected[name])
                 self.assertFalse(self.editor.shortcuts_enabled)
 
-    def test_toggle_off_keeps_ordinary_typing_and_navigation(self):
+    def test_toggle_off_keeps_ordinary_typing_and_home_end(self):
         self.document(b"")
         self.window.shortcut_toggle.click()
         QTest.keyClicks(self.editor, "abc")
         self.key(Key.Key_Backspace)
         self.assertEqual(self.editor.contents(), b"abc")
-        self.key(Key.Key_Left)
-        self.key(Key.Key_Left, Mod.ShiftModifier)
+        self.key(Key.Key_Home)
+        self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 0)
+        self.key(Key.Key_End)
+        self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 3)
+        self.window.arrow_buttons["left"].click()
+        self.editor.set_ranges([(1, 2)])
         self.assertEqual(self.editor.ranges(), [(1, 2)])
         self.key(Key.Key_Enter)
         self.assertEqual(self.editor.contents(), b"a\nc")

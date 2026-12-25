@@ -12,7 +12,7 @@ import unittest
 import deal
 from deal.introspection import Ensure, Has, Pre, Raises, get_contracts
 
-from scratchpad_keys import Key, Mod, accepts_text, route_key
+from scratchpad_keys import ARROW_KEYS, Key, Mod, NAVIGATION, accepts_text, route_key
 from scratchpad_core import (complement, normalize, selection_bytes,
                              typing_carets, union_ranges)
 
@@ -156,7 +156,9 @@ POST = {
         ("enabled single command dispatch", (A, CTRL, True, False, "a"), ("ignore", None)),
         ("backwards deletion may auto-repeat", (BACK, N, True, True, ""), ("ignore", None)),
         ("other commands never auto-repeat", (A, CTRL, True, True, ""), ("action", "select_all")),
-        ("ordinary and extended navigation always available", (LEFT, SHIFT, False, False, ""), ("ignore", None)),
+        ("permitted ordinary and extended navigation preserved", (LEFT, SHIFT, True, False, ""), ("ignore", None)),
+        ("disabled physical arrows consumed regardless of modifiers or repeat",
+         (LEFT, SHIFT, False, True, ""), ("native", NAVIGATION[LEFT][True])),
         ("Return and Tab always available", (TAB, N, False, False, "\t"), ("ignore", None)),
         ("permitted Unicode input unchanged", (A, N, False, False, "å"), ("text", "a")),
         ("all other events consumed", (A, META, False, False, "a"), ("text", "a")),
@@ -236,3 +238,22 @@ class ContractTests(unittest.TestCase):
                         self.assertEqual(payload, value)
                     if not enabled:
                         self.assertNotEqual(route, "action")
+
+    def test_arrow_routes_obey_toggle(self):
+        # Cover all modifier combinations, auto-repeat and even a synthetic
+        # printable payload: disabled arrow events must never become typing.
+        for flags in itertools.product((False, True), repeat=6):
+            mods = N
+            for bit, flag in zip(flags, (SHIFT, CTRL, ALT, META, GROUP, Mod.KeypadModifier), strict=True):
+                if bit:
+                    mods |= flag
+            for key, repeat, value in itertools.product(ARROW_KEYS, (False, True), ("", "x")):
+                self.assertEqual(route_key(int(key), mods, False, repeat, value), ("ignore", None))
+        for key, mods, repeat in itertools.product(ARROW_KEYS, (N, SHIFT), (False, True)):
+            self.assertEqual(route_key(int(key), mods, True, repeat, ""),
+                             ("native", NAVIGATION[key][mods == SHIFT]))
+        # The request applies only to arrow keys, not Home/End/Page navigation.
+        for key in (Key.Key_Home, Key.Key_End, Key.Key_PageUp, Key.Key_PageDown):
+            for mods in (N, SHIFT):
+                self.assertEqual(route_key(int(key), mods, False, False, ""),
+                                 ("native", NAVIGATION[key][mods == SHIFT]))
