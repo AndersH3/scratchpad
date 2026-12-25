@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""An eight-button, memory-only scratchpad using the native Scintilla widget."""
+"""A nine-button, memory-only scratchpad using the native Scintilla widget."""
 
 import sys
 import unicodedata
@@ -17,7 +17,7 @@ Mod = Qt.KeyboardModifier
 Event = QtCore.QEvent.Type
 S = Qsci.QsciScintillaBase
 
-# These are the only application commands exposed by buttons or key presses.
+# The eight editing commands share their buttons and keyboard dispatch.
 ACTIONS = (
     ("cut", "Cut", Key.Key_X, Mod.ControlModifier, "Ctrl+X"),
     ("copy", "Copy", Key.Key_C, Mod.ControlModifier, "Ctrl+C"),
@@ -139,6 +139,7 @@ class Editor(S):
     def __init__(self, dispatch):
         super().__init__()
         self.dispatch = dispatch
+        self.shortcuts_enabled = True
         self.setAcceptDrops(False)
         self.viewport().setAcceptDrops(False)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
@@ -280,12 +281,15 @@ class Editor(S):
         key = event.key()
         action = SHORTCUTS.get((enum_value(key), enum_value(mods)))
         if action is not None:
-            if not event.isAutoRepeat():
+            # Consume recognized commands even while disabled so they
+            # never fall through to Scintilla or ordinary text insertion.
+            if self.shortcuts_enabled and not event.isAutoRepeat():
                 self.dispatch(action)
         elif mods in (Mod.NoModifier, Mod.ShiftModifier) and key in NAVIGATION:
             self.SendScintilla(NAVIGATION[key][mods == Mod.ShiftModifier])
         elif mods == Mod.NoModifier and key == Key.Key_Backspace:
-            self.backspace()
+            if self.shortcuts_enabled:
+                self.backspace()
         elif mods == Mod.NoModifier and key in EDIT_KEYS:
             self.SendScintilla(EDIT_KEYS[key])
         elif text_input(event, mods):
@@ -320,7 +324,7 @@ class Editor(S):
 
 
 class Scratchpad(QtWidgets.QWidget):
-    """Exactly one editor, eight actions and no persistent document state."""
+    """One editor, eight commands, a shortcut toggle and no persistent state."""
 
     def __init__(self, clipboard=None):
         super().__init__()
@@ -339,13 +343,25 @@ class Scratchpad(QtWidgets.QWidget):
             button.clicked.connect(lambda checked=False, action=name: self.perform(action))
             self.buttons[name] = button
             toolbar.addWidget(button)
+        self.shortcut_toggle = QtWidgets.QPushButton("Shortcuts: On")
+        self.shortcut_toggle.setCheckable(True)
+        self.shortcut_toggle.setChecked(True)
+        self.shortcut_toggle.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.shortcut_toggle.setToolTip("Toggle keyboard shortcuts and Backspace")
+        self.shortcut_toggle.toggled.connect(self.set_shortcuts_enabled)
+        toolbar.addWidget(self.shortcut_toggle)
         toolbar.addStretch()
         layout.addLayout(toolbar)
         layout.addWidget(self.editor)
         self.editor.SCN_UPDATEUI.connect(self.refresh_buttons)
         self.refresh_buttons()
-        self.resize(1000, 400)
+        self.resize(1140, 400)
         self.editor.setFocus()
+
+    def set_shortcuts_enabled(self, enabled):
+        """Only keyboard dispatch changes; mouse-operated commands stay active."""
+        self.editor.shortcuts_enabled = enabled
+        self.shortcut_toggle.setText("Shortcuts: On" if enabled else "Shortcuts: Off")
 
     def refresh_buttons(self, *_):
         selected = not self.editor.SendScintilla(S.SCI_GETSELECTIONEMPTY)

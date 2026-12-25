@@ -45,7 +45,10 @@ selection and surviving highlighted text remain intact.
 
 Do not rely on filtering a handful of default keys. Clear the complete native
 Scintilla command-key map and dispatch only basic navigation/editing and the
-eight declared application commands. Direct UTF-8 typing handles composed
+eight declared editing commands. The separate mouse-only shortcut toggle
+gates command dispatch and Backspace at the keyboard-event boundary. Disabled
+keys are consumed, not forwarded, and button dispatch is unaffected. Typing,
+cursor movement and mouse selection remain available. Direct UTF-8 typing handles composed
 text from Qt key events, including supplementary-plane characters. The
 normal Qt input method continues to handle composition and committed text.
 

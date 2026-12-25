@@ -64,13 +64,16 @@ class ScratchpadTests(unittest.TestCase):
     def test_qt_test_uses_application_binding(self):
         self.assertEqual(QTest.__module__.split(".")[0], QtCore.__package__)
 
-    def test_exactly_eight_buttons(self):
+    def test_exactly_nine_buttons(self):
         self.assertEqual(list(self.window.buttons),
                          [action[0] for action in ACTIONS])
-        self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 8)
+        self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 9)
         self.assertEqual(self.window.windowTitle(), "Scratchpad")
         self.assertEqual(self.window.findChildren(QtWidgets.QMenuBar), [])
         self.assertFalse(self.window.buttons["swap_selected"].isEnabled())
+        self.assertTrue(self.window.shortcut_toggle.isEnabled())
+        self.assertTrue(self.window.shortcut_toggle.isChecked())
+        self.assertEqual(self.window.shortcut_toggle.text(), "Shortcuts: On")
 
     def test_normalization(self):
         self.assertEqual(normalize(b" \r\n\t first \t\rsecond \n\t "), b"first\nsecond")
@@ -197,6 +200,86 @@ class ScratchpadTests(unittest.TestCase):
                 }[name]
                 self.assertEqual((self.editor.contents(), self.clipboard.data,
                                   self.editor.ranges()), expected)
+
+    def test_toggle_blocks_every_command_shortcut_and_backspace(self):
+        self.document(b"abcdef", [(2, 4)])
+        self.clipboard.data = b"keep"
+        QTest.mouseClick(self.window.shortcut_toggle, Qt.MouseButton.LeftButton)
+        self.app.processEvents()
+        self.assertFalse(self.window.shortcut_toggle.isChecked())
+        self.assertFalse(self.editor.shortcuts_enabled)
+        self.assertEqual(self.window.shortcut_toggle.text(), "Shortcuts: Off")
+        for name, _, key, mods, _ in ACTIONS:
+            with self.subTest(shortcut=name):
+                self.key(key, mods)
+                self.assertEqual(self.editor.contents(), b"abcdef")
+                self.assertEqual(self.clipboard.data, b"keep")
+                self.assertEqual(self.editor.ranges(), [(2, 4)])
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b"abcdef")
+        self.assertEqual(self.editor.ranges(), [(2, 4)])
+        self.assertEqual(self.clipboard.data, b"keep")
+        event = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, Key.Key_Backspace,
+                               Mod.NoModifier, "", True)
+        self.app.sendEvent(self.editor, event)
+        self.assertEqual(self.editor.contents(), b"abcdef")
+        QTest.mouseClick(self.window.shortcut_toggle, Qt.MouseButton.LeftButton)
+        self.assertTrue(self.editor.shortcuts_enabled)
+        self.assertEqual(self.window.shortcut_toggle.text(), "Shortcuts: On")
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b"abcef")
+        self.assertEqual(self.editor.ranges(), [(2, 3)])
+        self.key(Key.Key_C, Mod.ControlModifier)
+        self.assertEqual(self.clipboard.data, b"c")
+
+    def test_toggle_off_keeps_all_toolbar_commands_available(self):
+        self.window.shortcut_toggle.click()
+        self.assertFalse(self.editor.shortcuts_enabled)
+        expected = {
+            "cut": (b"abef", b"cd", []),
+            "copy": (b"abcdef", b"cd", [(2, 4)]),
+            "paste": (b"abXef", b"X", []),
+            "delete_selected": (b"abef", b"X", []),
+            "select_all": (b"abcdef", b"X", [(0, 6)]),
+            "invert_selection": (b"abcdef", b"X", [(0, 2), (4, 6)]),
+            "swap_clipboard": (b"X", b"abcdef", []),
+            "swap_selected": (b"abXef", b"cd", []),
+        }
+        for name, *_ in ACTIONS:
+            with self.subTest(button=name):
+                self.document(b"abcdef", [(2, 4)])
+                self.clipboard.data = b"X"
+                self.assertTrue(self.window.buttons[name].isEnabled())
+                QTest.mouseClick(self.window.buttons[name], Qt.MouseButton.LeftButton)
+                self.app.processEvents()
+                self.assertEqual((self.editor.contents(), self.clipboard.data,
+                                  self.editor.ranges()), expected[name])
+                self.assertFalse(self.editor.shortcuts_enabled)
+
+    def test_toggle_off_keeps_ordinary_typing_and_navigation(self):
+        self.document(b"")
+        self.window.shortcut_toggle.click()
+        QTest.keyClicks(self.editor, "abc")
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.key(Key.Key_Left)
+        self.key(Key.Key_Left, Mod.ShiftModifier)
+        self.assertEqual(self.editor.ranges(), [(1, 2)])
+        self.key(Key.Key_Enter)
+        self.assertEqual(self.editor.contents(), b"a\nc")
+        self.key(Key.Key_Tab)
+        self.assertEqual(self.editor.contents(), b"a\n\tc")
+
+    def test_new_window_defaults_to_shortcuts_enabled(self):
+        self.window.shortcut_toggle.click()
+        self.assertFalse(self.editor.shortcuts_enabled)
+        other = Scratchpad(self.clipboard)
+        try:
+            self.assertTrue(other.editor.shortcuts_enabled)
+            self.assertTrue(other.shortcut_toggle.isChecked())
+        finally:
+            other.close()
+            other.deleteLater()
 
     def test_disallowed_shortcuts(self):
         self.document(b"abc", [(0, 3)])
