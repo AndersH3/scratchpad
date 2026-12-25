@@ -23,7 +23,7 @@ ACTIONS = (
     ("copy", "Copy", Key.Key_C, Mod.ControlModifier, "Ctrl+C"),
     ("paste", "Paste", Key.Key_V, Mod.ControlModifier, "Ctrl+V"),
     ("delete_selected", "Delete Selected", Key.Key_Delete, Mod.NoModifier, "Delete"),
-    ("backspace", "Backspace", Key.Key_Backspace, Mod.NoModifier, "Backspace"),
+    ("backspace", "Delete Backwards", Key.Key_Backspace, Mod.NoModifier, "Backspace"),
     ("delete_forward", "Delete Forward", None, None, "Mouse only"),
     ("select_all", "Select All", Key.Key_A, Mod.ControlModifier, "Ctrl+A"),
     ("invert_selection", "Invert Selection", Key.Key_I, Mod.ControlModifier, "Ctrl+I"),

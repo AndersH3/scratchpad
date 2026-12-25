@@ -69,6 +69,8 @@ class ScratchpadTests(unittest.TestCase):
                          [action[0] for action in ACTIONS])
         self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 11)
         self.assertEqual(sum(key is not None for _, _, key, _, _ in ACTIONS), 9)
+        self.assertEqual(self.window.buttons["backspace"].text(), "Delete Backwards")
+        self.assertEqual(self.window.buttons["delete_forward"].text(), "Delete Forward")
         self.assertEqual(self.window.windowTitle(), "Scratchpad")
         self.assertEqual(self.window.findChildren(QtWidgets.QMenuBar), [])
         self.assertFalse(self.window.buttons["swap_selected"].isEnabled())

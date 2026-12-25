@@ -71,7 +71,7 @@ display is not cured by reinstalling the editor.
 | Copy | Ctrl+C | Copy selected text in document order. |
 | Paste | Ctrl+V | Insert clipboard text, replacing selected ranges if present. |
 | Delete Selected | Delete | Remove selected text without changing the clipboard. |
-| Backspace | Backspace | Delete one Unicode code point before the main caret, preserving surviving selections. |
+| Delete Backwards | Backspace | Delete one Unicode code point before the main caret, preserving surviving selections. |
 | Delete Forward | Mouse only | Delete one Unicode code point after the main caret, preserving surviving selections. |
 | Select All | Ctrl+A | Select the entire scratchpad. |
 | Invert Selection | Ctrl+I | Select all text not currently selected. |
@@ -81,12 +81,12 @@ display is not cured by reinstalling the editor.
 
 Cut, Copy, Delete Selected and Swap Selected are disabled when no text is
 selected. Delete does nothing if no selected text exists.
-Backspace deletes exactly one Unicode code point immediately before the main
+Delete Backwards (or the Backspace key) deletes exactly one Unicode code point immediately before the main
 caret, even when one or more selection ranges exist. It leaves all surviving
 selected characters selected, preserves selection directions and the main
 caret, and does not change the clipboard. If the main caret is at the start
-of the document, Backspace does nothing. Holding Backspace repeats one
-character deletion per key event when shortcuts are enabled. The Backspace
+of the document, Delete Backwards does nothing. Holding Backspace repeats one
+character deletion per key event when shortcuts are enabled. The Delete Backwards
 button is always available, including when shortcuts are off; holding the
 button repeats deletion one character at a time.
 
@@ -152,8 +152,8 @@ UTF-8 offsets and input, disjoint ranges, all nine permitted command keys,
 disabled shortcuts, no undo history and the Qt clipboard backend.
 The toggle tests cover every command shortcut, Backspace (including repeat),
 every toolbar command, ordinary typing/navigation and restoring the default
-enabled state in a new window. Backspace button tests cover repeated clicks
-and holding the button with keyboard shortcuts turned off. Both Backspace
+enabled state in a new window. Delete Backwards button tests cover repeated clicks
+and holding the button with keyboard shortcuts turned off. Both Delete Backwards
 and Delete Forward are checked against every possible selection mask in an eight-byte document,
 for every possible main selection in those masks, and tested on multibyte
 Unicode characters, reversed selections and empty carets. Delete Selected is
