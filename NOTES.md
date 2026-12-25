@@ -62,3 +62,26 @@ clipboard for deterministic cases and real Qt clipboard operations for
 round-trip tests. The eight-byte document test exhausts all 256 selection
 masks and checks both complement and double inversion. Desktop compositor
 and input-method integration need further testing on the target machine.
+
+## Refactoring and contracts
+
+The Qt binding selection and keyboard policy are now in
+`scratchpad_keys.py`. The editing widget only executes the chosen route.
+`scratchpad_core.py` contains the byte-oriented operations independent of
+Qt. Ordinary typing and selection union share the same coalescing algorithm,
+with an explicit policy for retaining isolated carets. Python's built-in byte
+methods, sorting, `zip`, and `itertools` supply most of the remaining logic.
+
+The two-row toolbar includes four independently clickable auto-repeat arrow
+buttons. They invoke the same Scintilla messages as ordinary arrows.
+Vertical motion follows Scintilla's wrapped visual lines and desired column;
+the application does not implement its own Unicode cursor or layout engine.
+They operate with shortcuts enabled or disabled.
+
+Deal checks the seven substantive policy functions at runtime. Contract
+predicates use independent properties or case-specific expectations rather
+than re-running the production function and comparing it to itself. The
+negative-control test invokes each input/output predicate with a violating
+case. Native adapters and specification helpers have documented exclusions
+in [CONTRACTS.md](CONTRACTS.md). No new file operations or session state were
+added.

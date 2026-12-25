@@ -3,38 +3,43 @@
 A minimal, memory-only graphical clipboard scratchpad using the native Scintilla
 editing widget through QScintilla. It is not a general-purpose text editor.
 
-There is one text area and exactly eleven buttons (ten editing commands and a shortcut toggle). True disconnected selections
+There is one text area and exactly fifteen buttons (ten editing commands, four arrow buttons and a shortcut toggle). True disconnected selections
 are supported. The application does not open or save documents, restore sessions,
 offer menus, or maintain undo history. Closing it discards the scratchpad without
 a prompt.
 
 ## Run on Debian 13
 
-Qt 6 is preferred. Install the system Python binding and run the single source
-file:
+Use Debian's native QScintilla binding and a virtual environment with access to
+system packages. Deal is now a required runtime dependency; the version used
+in regression testing is pinned in `requirements.txt`.
+
+For the Qt 5 installation already tested on Debian 13:
 
 ```bash
-sudo apt install python3-pyqt6.qsci
-/usr/bin/python3 scratchpad.py
+sudo apt install python3-pyqt5.qsci python3-venv qtwayland5
+/usr/bin/python3 -m venv --system-site-packages .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scratchpad.py
 ```
 
-If using Qt 5 instead:
+For a complete Qt 6 setup, install `python3-pyqt6.qsci` and (for Wayland)
+`qt6-wayland` instead of the corresponding Qt 5 packages. The application
+prefers Qt 6 if its QScintilla binding is present; otherwise it uses Qt 5.
+Do not mix the two bindings in one process. Python 3.10 or newer is needed
+for the standard-library APIs and type syntax used here.
 
-```bash
-sudo apt install python3-pyqt5.qsci
-/usr/bin/python3 scratchpad.py
-```
-
-No Textadept/SciTE installation, source patch, compiler, web engine or extra
-Python package is needed. The Python application uses the low-level
-`QsciScintillaBase` widget rather than the full QScintilla editor interface.
-If both complete QScintilla bindings are present, Qt 6 is selected first.
-Installing PyQt6 alone without PyQt6.Qsci does not select Qt 6.
+The virtual environment avoids modifying Debian's system Python packages.
+No Textadept/SciTE installation, compiler, editor-source fork, web engine or
+additional Python package is needed beyond Deal and the GUI dependencies.
+Deal must be installed before starting the program. Normal, non-optimized
+Python execution checks contracts; do not use `python -O` if checking is
+required.
 
 ### Check the selected binding
 
 ```bash
-/usr/bin/python3 -c 'import scratchpad as s; print(s.QtCore.__package__, s.QtCore.QT_VERSION_STR, s.Qsci.QSCINTILLA_VERSION_STR)'
+.venv/bin/python -c 'import scratchpad as s; import deal; print(s.QtCore.__package__, s.QtCore.QT_VERSION_STR, s.Qsci.QSCINTILLA_VERSION_STR, deal.__version__)'
 ```
 
 ### Running from an SSH session
@@ -50,13 +55,20 @@ Run from a graphical desktop terminal, or use authorized graphical forwarding
 from a graphical client. For example, with Waypipe and Wayland on both hosts:
 
 ```bash
-waypipe ssh user@host /usr/bin/python3 /path/to/scratchpad/scratchpad.py
+waypipe ssh user@host /path/to/scratchpad/.venv/bin/python /path/to/scratchpad/scratchpad.py
 ```
 
 For X11 forwarding, if configured on both hosts:
 
 ```bash
-ssh -X user@host /usr/bin/python3 /path/to/scratchpad/scratchpad.py
+ssh -X user@host /path/to/scratchpad/.venv/bin/python /path/to/scratchpad/scratchpad.py
+```
+
+For an existing Wayland session (as on computer10), if Qt defaults to XCB
+despite a valid Wayland display:
+
+```bash
+QT_QPA_PLATFORM=wayland .venv/bin/python scratchpad.py
 ```
 
 Do not use `QT_QPA_PLATFORM=offscreen` for interactive operation: it is for
@@ -78,6 +90,10 @@ display is not cured by reinstalling the editor.
 | Swap Clipboard | Ctrl+Shift+X | Exchange the entire scratchpad and clipboard, regardless of selection. |
 | Swap Selected | Ctrl+Shift+I | Exchange selected text and clipboard; leave all unselected text intact. |
 | Shortcuts: On/Off | Mouse only | Toggle all nine command keys, including Backspace. |
+| ← | Left | Move the caret left. |
+| ↑ | Up | Move the caret up, using native visual-line navigation. |
+| ↓ | Down | Move the caret down, using native visual-line navigation. |
+| → | Right | Move the caret right. |
 
 Cut, Copy, Delete Selected and Swap Selected are disabled when no text is
 selected. Delete does nothing if no selected text exists.
@@ -101,6 +117,13 @@ disable all nine keyboard command keys (including Delete and Backspace); those k
 or clipboard. Click again to re-enable them. All ten editing buttons remain
 usable with the mouse according to their usual selection requirements. The
 toggle has no keyboard shortcut, and its state is not saved to disk.
+
+The four arrow buttons work in either shortcut mode, retain the editor's
+focus, support holding the button to repeat, and use exactly the same
+native Scintilla navigation operations as the physical arrow keys. They
+do not edit document contents or the clipboard. Like unmodified physical
+arrows, they may collapse an existing selection. Physical arrow keys remain
+available because basic navigation is not treated as an editing shortcut.
 
 Ordinary typing, cursor movement, Shift+navigation, Tab, Enter, mouse
 selection, scrolling and native multiple selections remain available. Ctrl+drag selects additional ranges. Other application keyboard
@@ -141,8 +164,15 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 ## Tests
 
 ```bash
-QT_QPA_PLATFORM=offscreen /usr/bin/python3 -m unittest discover -s tests -v
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
+
+There are 55 test methods, including the previous 47 GUI regressions,
+four new arrow-button integration tests and four contract/property tests.
+The Deal audit exercises all 98 precondition/postcondition predicates with
+deliberately invalid inputs or hypothetical incorrect outputs. The full
+contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
+not formal proofs.
 
 The tests load QtTest from the exact PyQt binding used by the application,
 including systems with only the Qt5 QScintilla binding and an installed Qt6
@@ -159,7 +189,7 @@ for every possible main selection in those masks, and tested on multibyte
 Unicode characters, reversed selections and empty carets. Delete Selected is
 tested with disconnected selections and an unchanged clipboard.
 
-The initial standalone implementation was exercised on Debian 13, Python
+The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
 platform. Qt 6 uses the same QScintilla API but still needs verification on
 a Qt 6 installation. Offscreen tests do not establish X11/Wayland clipboard
@@ -167,8 +197,15 @@ persistence after exit or real desktop input-method behavior.
 
 ## Source and history
 
-- `scratchpad.py`: all application code and selection/clipboard algorithms.
-- `tests/test_scratchpad.py`: automated tests.
+- `scratchpad.py`: Qt window, native editing adapter, clipboard transactions.
+- `scratchpad_core.py`: contracted byte/range transformations.
+- `scratchpad_keys.py`: Qt binding selection, command allowlist and contracted event routing.
+- `tests/test_scratchpad.py`: actual Qt/Scintilla integration tests.
+- `tests/test_contracts.py`: Deal introspection and negative controls.
+- `requirements.txt`: pinned Deal runtime dependency.
+- [CONTRACTS.md](CONTRACTS.md): contract counts, scope and exclusions.
+- [CREDITS.md](CREDITS.md): upstream software credits and license references.
+- [AI_DISCLOSURE.md](AI_DISCLOSURE.md): AI contribution, validation and file hashes.
 - `NOTES.md`: design rationale and limitations.
 - `LICENSE`: AGPL-3.0 license of this project.
 

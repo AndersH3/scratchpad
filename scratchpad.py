@@ -1,99 +1,16 @@
 #!/usr/bin/env python3
-"""An eleven-button, memory-only scratchpad using the native Scintilla widget."""
+"""A fifteen-button, memory-only scratchpad using the native Scintilla widget."""
 
 import sys
-import unicodedata
 
-# Check the Scintilla binding first. Qt6 itself may be installed without
-# QScintilla, in which case the application must use Qt5 consistently.
-try:
-    from PyQt6 import Qsci, QtCore, QtGui, QtWidgets, sip
-except ImportError:
-    from PyQt5 import Qsci, QtCore, QtGui, QtWidgets, sip
-
-Qt = QtCore.Qt
-Key = Qt.Key
-Mod = Qt.KeyboardModifier
-Event = QtCore.QEvent.Type
-S = Qsci.QsciScintillaBase
-
-# Ten editing commands; nine also have a keyboard binding.
-ACTIONS = (
-    ("cut", "Cut", Key.Key_X, Mod.ControlModifier, "Ctrl+X"),
-    ("copy", "Copy", Key.Key_C, Mod.ControlModifier, "Ctrl+C"),
-    ("paste", "Paste", Key.Key_V, Mod.ControlModifier, "Ctrl+V"),
-    ("delete_selected", "Delete Selected", Key.Key_Delete, Mod.NoModifier, "Delete"),
-    ("backspace", "Delete Backwards", Key.Key_Backspace, Mod.NoModifier, "Backspace"),
-    ("delete_forward", "Delete Forward", None, None, "Mouse only"),
-    ("select_all", "Select All", Key.Key_A, Mod.ControlModifier, "Ctrl+A"),
-    ("invert_selection", "Invert Selection", Key.Key_I, Mod.ControlModifier, "Ctrl+I"),
-    ("swap_clipboard", "Swap Clipboard", Key.Key_X,
-     Mod.ControlModifier | Mod.ShiftModifier, "Ctrl+Shift+X"),
-    ("swap_selected", "Swap Selected", Key.Key_I,
-     Mod.ControlModifier | Mod.ShiftModifier, "Ctrl+Shift+I"),
-)
+from scratchpad_core import (complement, merge_ranges, normalize, selection_bytes,
+                             typing_carets, union_ranges)
+# Keep public Qt aliases for scripts/tests using the historical entry point.
+from scratchpad_keys import (ACTIONS, ARROWS, NAVIGATION, Event, Key, Mod, Qt,
+                             QtCore, QtGui, QtWidgets, Qsci, S, route_key, sip)
 
 
-def enum_value(value):
-    """Qt 5 and Qt 6 use different Python representations for flags."""
-    return value.value if hasattr(value, "value") else int(value)
-
-
-SHORTCUTS = {(enum_value(key), enum_value(mod)): name
-             for name, _, key, mod, _ in ACTIONS if key is not None}
-
-# Ordinary text navigation, including Shift+arrow selection, is not an
-# application shortcut. All native Scintilla command bindings are cleared.
-NAVIGATION = {
-    Key.Key_Left: (S.SCI_CHARLEFT, S.SCI_CHARLEFTEXTEND),
-    Key.Key_Right: (S.SCI_CHARRIGHT, S.SCI_CHARRIGHTEXTEND),
-    Key.Key_Up: (S.SCI_LINEUP, S.SCI_LINEUPEXTEND),
-    Key.Key_Down: (S.SCI_LINEDOWN, S.SCI_LINEDOWNEXTEND),
-    Key.Key_Home: (S.SCI_HOME, S.SCI_HOMEEXTEND),
-    Key.Key_End: (S.SCI_LINEEND, S.SCI_LINEENDEXTEND),
-    Key.Key_PageUp: (S.SCI_PAGEUP, S.SCI_PAGEUPEXTEND),
-    Key.Key_PageDown: (S.SCI_PAGEDOWN, S.SCI_PAGEDOWNEXTEND),
-}
-EDIT_KEYS = {
-    Key.Key_Return: S.SCI_NEWLINE,
-    Key.Key_Enter: S.SCI_NEWLINE,
-    Key.Key_Tab: S.SCI_TAB,
-}
-
-
-def normalize(data):
-    """Normalize CRLF/CR and trim ASCII spaces, tabs and line breaks."""
-    data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-    return b"\n".join(line.rstrip(b" \t") for line in data.split(b"\n")).strip(b" \t\n")
-
-
-def merge_ranges(ranges):
-    """Return the sorted union of non-empty, half-open byte ranges."""
-    merged = []
-    for start, end in sorted((min(a, b), max(a, b)) for a, b in ranges if a != b):
-        if merged and start <= merged[-1][1]:
-            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
-        else:
-            merged.append((start, end))
-    return merged
-
-
-def complement(ranges, length):
-    """Return the complement of merged ranges within [0, length)."""
-    result = []
-    cursor = 0
-    for start, end in ranges:
-        if cursor < start:
-            result.append((cursor, start))
-        cursor = end
-    if cursor < length:
-        result.append((cursor, length))
-    return result
-
-
-def selection_bytes(data, ranges):
-    """Concatenate selected ranges in document order without a separator."""
-    return b"".join(data[start:end] for start, end in ranges)
+SELECTION_REQUIRED = frozenset({"cut", "copy", "delete_selected", "swap_selected"})
 
 
 class Clipboard:
@@ -117,24 +34,6 @@ class Clipboard:
         return self.read() == data
 
 
-def text_input(event, modifiers):
-    """Recognize ordinary text and AltGr-generated printable input."""
-    value = event.text()
-    if not value or any(unicodedata.category(char) in {"Cc", "Cs"} for char in value):
-        return False
-    if modifiers in (Mod.NoModifier, Mod.ShiftModifier):
-        return True
-    if modifiers & Mod.GroupSwitchModifier and not modifiers & Mod.MetaModifier:
-        return True
-    # Some Qt/X11 layouts describe AltGr as Ctrl+Alt. Do not treat plain
-    # Ctrl+Alt+letter shortcuts as typing; allow the generated symbol.
-    altgr = Mod.ControlModifier | Mod.AltModifier
-    if modifiers in (altgr, altgr | Mod.ShiftModifier):
-        key = event.key()
-        return not (ord("A") <= key <= ord("Z") and value.casefold() == chr(key).lower())
-    return False
-
-
 class Editor(S):
     """A raw Scintilla widget; no high-level editor or file commands."""
 
@@ -146,6 +45,8 @@ class Editor(S):
         self.viewport().setAcceptDrops(False)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        # Scintilla has its own document and key bindings; configure the
+        # byte encoding and clear commands before accepting user input.
         send = self.SendScintilla
         send(S.SCI_SETCODEPAGE, S.SC_CP_UTF8)
         send(S.SCI_SETEOLMODE, S.SC_EOL_LF)
@@ -156,16 +57,19 @@ class Editor(S):
         send(S.SCI_SETMARGINS, 0)
         send(S.SCI_USEPOPUP, 0)
         send(S.SCI_CLEARALLCMDKEYS)
+        # A scratchpad has no undo history, including native undo storage.
         send(S.SCI_SETUNDOCOLLECTION, 0)
         send(S.SCI_EMPTYUNDOBUFFER)
         self.apply_palette()
 
     def apply_palette(self):
+        """Map desktop palette and fixed font to native Scintilla styles."""
         palette = self.palette()
         role = QtGui.QPalette.ColorRole
         font = QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.SystemFont.FixedFont)
 
         def color(which):
+            # Scintilla accepts COLORREF byte order (red in the low byte).
             rgb = palette.color(which)
             return rgb.red() | rgb.green() << 8 | rgb.blue() << 16
 
@@ -252,24 +156,21 @@ class Editor(S):
         """Insert UTF-8 directly at each selection or caret, including non-BMP text."""
         data = text.encode("utf-8")
         send = self.SendScintilla
-        # Coalesce touching/overlapping ranges but retain standalone carets.
-        ranges = []
-        for start, end in sorted(self.raw_ranges()):
-            if ranges and start <= ranges[-1][1]:
-                ranges[-1] = (ranges[-1][0], max(end, ranges[-1][1]))
-            else:
-                ranges.append((start, end))
-        delta, carets = 0, []
-        for start, end in ranges:
-            pos = start + delta + len(data)
-            carets.append((pos, pos))
-            delta += len(data) - (end - start)
+        # The shared union also keeps standalone carets for ordinary typing.
+        # Plan the final positions before editing: right-to-left replacement
+        # preserves the original byte coordinates until each edit is applied.
+        ranges = union_ranges(self.raw_ranges(), True)
+        carets = typing_carets(ranges, len(data), self.length())
         for start, end in reversed(ranges):
             send(S.SCI_SETTARGETRANGE, start, end)
             send(S.SCI_REPLACETARGET, len(data), data)
         self.set_ranges(carets)
         send(S.SCI_CHOOSECARETX)
         send(S.SCI_SCROLLCARET)
+
+    def move_cursor(self, key, extend=False):
+        """Delegate movement, wrapped-line geometry and Unicode to Scintilla."""
+        self.SendScintilla(NAVIGATION[key][extend])
 
     def event(self, event):
         if event.type() == Event.ShortcutOverride:
@@ -282,22 +183,18 @@ class Editor(S):
         return super().event(event)
 
     def keyPressEvent(self, event):
+        # Strip the keypad marker so keypad arrows behave like other arrows.
         mods = event.modifiers() & ~Mod.KeypadModifier
-        key = event.key()
-        action = SHORTCUTS.get((enum_value(key), enum_value(mods)))
-        if action is not None:
-            # Consume recognized commands even while disabled so they
-            # never fall through to Scintilla or ordinary text insertion.
-            if self.shortcuts_enabled and (action == "backspace" or not event.isAutoRepeat()):
-                self.dispatch(action)
-        elif mods in (Mod.NoModifier, Mod.ShiftModifier) and key in NAVIGATION:
-            self.SendScintilla(NAVIGATION[key][mods == Mod.ShiftModifier])
-        elif mods == Mod.NoModifier and key in EDIT_KEYS:
-            self.SendScintilla(EDIT_KEYS[key])
-        elif text_input(event, mods):
-            # Do not forward Qt key events to old QScintilla versions: a
-            # multi-character event containing a surrogate pair may crash.
-            self.type_text(event.text())
+        route, payload = route_key(event.key(), mods, self.shortcuts_enabled,
+                                   event.isAutoRepeat(), event.text())
+        if route == "action":
+            self.dispatch(payload)
+        elif route == "native":
+            self.SendScintilla(payload)
+        elif route == "text":
+            # Older QScintilla may crash on a Qt key event containing a
+            # surrogate pair. Use the native byte-oriented replacement API.
+            self.type_text(payload)
         event.accept()
 
     def mousePressEvent(self, event):
@@ -326,7 +223,7 @@ class Editor(S):
 
 
 class Scratchpad(QtWidgets.QWidget):
-    """One editor, ten commands, a shortcut toggle and no persistent state."""
+    """One editor, ten editing commands, four arrows and a shortcut toggle."""
 
     def __init__(self, clipboard=None):
         super().__init__()
@@ -335,10 +232,13 @@ class Scratchpad(QtWidgets.QWidget):
         self.clipboard = clipboard if clipboard is not None else Clipboard()
         self.editor = Editor(self.perform)
         self.buttons = {}
+        self.arrow_buttons = {}
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(6, 6, 6, 6)
+        # Two rows keep the expanded toolbar usable on a narrower window.
         toolbar = QtWidgets.QHBoxLayout()
-        for name, label, _, _, shortcut in ACTIONS:
+        second_row = QtWidgets.QHBoxLayout()
+        for index, (name, label, _, _, shortcut) in enumerate(ACTIONS):
             button = QtWidgets.QPushButton(label)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.setToolTip(shortcut)
@@ -346,20 +246,34 @@ class Scratchpad(QtWidgets.QWidget):
                 button.setAutoRepeat(True)
             button.clicked.connect(lambda checked=False, action=name: self.perform(action))
             self.buttons[name] = button
-            toolbar.addWidget(button)
+            (toolbar if index < 6 else second_row).addWidget(button)
         self.shortcut_toggle = QtWidgets.QPushButton("Shortcuts: On")
         self.shortcut_toggle.setCheckable(True)
         self.shortcut_toggle.setChecked(True)
         self.shortcut_toggle.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.shortcut_toggle.setToolTip("Toggle keyboard shortcuts and Backspace")
         self.shortcut_toggle.toggled.connect(self.set_shortcuts_enabled)
-        toolbar.addWidget(self.shortcut_toggle)
+        second_row.addWidget(self.shortcut_toggle)
+        # No keyboard accelerators: native arrow keys already navigate.
+        # NoFocus ensures pressing a button never steals the editor's focus.
+        for label, direction, key in ARROWS:
+            button = QtWidgets.QPushButton(label)
+            button.setAccessibleName("Move cursor " + direction.lower())
+            button.setToolTip("Move cursor " + direction.lower())
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.setAutoRepeat(True)
+            button.setMaximumWidth(48)
+            button.clicked.connect(lambda checked=False, arrow=key: self.editor.move_cursor(arrow))
+            self.arrow_buttons[direction.lower()] = button
+            second_row.addWidget(button)
         toolbar.addStretch()
+        second_row.addStretch()
         layout.addLayout(toolbar)
+        layout.addLayout(second_row)
         layout.addWidget(self.editor)
         self.editor.SCN_UPDATEUI.connect(self.refresh_buttons)
         self.refresh_buttons()
-        self.resize(1240, 400)
+        self.resize(920, 400)
         self.editor.setFocus()
 
     def set_shortcuts_enabled(self, enabled):
@@ -369,7 +283,7 @@ class Scratchpad(QtWidgets.QWidget):
 
     def refresh_buttons(self, *_):
         selected = not self.editor.SendScintilla(S.SCI_GETSELECTIONEMPTY)
-        for name in ("cut", "copy", "delete_selected", "swap_selected"):
+        for name in SELECTION_REQUIRED:
             self.buttons[name].setEnabled(selected)
 
     def perform(self, action):
@@ -380,6 +294,7 @@ class Scratchpad(QtWidgets.QWidget):
             self.refresh_buttons()
 
     def _perform(self, action):
+        """Route commands; keep selection requirements in one place."""
         editor = self.editor
         if action in ("backspace", "delete_forward"):
             return editor.delete_character(action == "backspace")
@@ -391,37 +306,48 @@ class Scratchpad(QtWidgets.QWidget):
             return True
 
         ranges = editor.ranges()
-        if action in ("cut", "copy", "delete_selected", "swap_selected") and not ranges:
+        if action in SELECTION_REQUIRED and not ranges:
             return False
         if action == "delete_selected":
             editor.replace_ranges(ranges, b"")
             return True
         if action in ("cut", "copy"):
-            outgoing = normalize(selection_bytes(editor.contents(), ranges))
-            if not self.clipboard.write(outgoing):
-                return False
-            if action == "cut":
-                editor.replace_ranges(ranges, b"")
-            return True
+            return self._copy_selection(ranges, cut=action == "cut")
+        if action == "paste":
+            return self._paste(ranges)
+        if action == "swap_clipboard":
+            # Whole-document swap must ignore selection and preserve empty
+            # documents: raw contents avoid inventing a nonempty selection.
+            return self._swap([(0, editor.length())], editor.contents())
+        if action == "swap_selected":
+            return self._swap(ranges, selection_bytes(editor.contents(), ranges))
+        raise ValueError("Unknown scratchpad action: " + action)
 
-        if action not in ("paste", "swap_clipboard", "swap_selected"):
-            raise ValueError("Unknown scratchpad action: " + action)
+    def _copy_selection(self, ranges, cut):
+        """Write and verify clipboard text before making any destructive cut."""
+        outgoing = normalize(selection_bytes(self.editor.contents(), ranges))
+        if not self.clipboard.write(outgoing):
+            return False
+        if cut:
+            self.editor.replace_ranges(ranges, b"")
+        return True
+
+    def _paste(self, ranges):
+        """A non-text or normalization-empty clipboard must not erase text."""
+        incoming = self.clipboard.read()
+        if incoming is None or not (incoming := normalize(incoming)):
+            return False
+        self.editor.replace_ranges(ranges, incoming)
+        return True
+
+    def _swap(self, ranges, outgoing):
+        """Read old clipboard first; replace only after verified write."""
         incoming = self.clipboard.read()
         if incoming is None:
             return False
-        incoming = normalize(incoming)
-        if action == "paste":
-            if not incoming:
-                return False
-            editor.replace_ranges(ranges, incoming)
-            return True
-
-        if action == "swap_clipboard":
-            ranges = [(0, editor.length())]
-        outgoing = normalize(selection_bytes(editor.contents(), ranges))
-        if not self.clipboard.write(outgoing):
+        if not self.clipboard.write(normalize(outgoing)):
             return False
-        editor.replace_ranges(ranges, incoming)
+        self.editor.replace_ranges(ranges, normalize(incoming))
         return True
 
 

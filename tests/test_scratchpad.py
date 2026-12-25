@@ -64,10 +64,10 @@ class ScratchpadTests(unittest.TestCase):
     def test_qt_test_uses_application_binding(self):
         self.assertEqual(QTest.__module__.split(".")[0], QtCore.__package__)
 
-    def test_exactly_eleven_buttons(self):
+    def test_exactly_fifteen_buttons(self):
         self.assertEqual(list(self.window.buttons),
                          [action[0] for action in ACTIONS])
-        self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 11)
+        self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 15)
         self.assertEqual(sum(key is not None for _, _, key, _, _ in ACTIONS), 9)
         self.assertEqual(self.window.buttons["backspace"].text(), "Delete Backwards")
         self.assertEqual(self.window.buttons["delete_forward"].text(), "Delete Forward")
@@ -77,6 +77,63 @@ class ScratchpadTests(unittest.TestCase):
         self.assertTrue(self.window.shortcut_toggle.isEnabled())
         self.assertTrue(self.window.shortcut_toggle.isChecked())
         self.assertEqual(self.window.shortcut_toggle.text(), "Shortcuts: On")
+
+    def test_arrow_buttons_available_and_focusless(self):
+        self.assertEqual(list(self.window.arrow_buttons), ["left", "up", "down", "right"])
+        for direction, button in self.window.arrow_buttons.items():
+            self.assertTrue(button.isEnabled())
+            self.assertTrue(button.autoRepeat())
+            self.assertEqual(button.focusPolicy(), Qt.FocusPolicy.NoFocus)
+            self.assertIn(direction, button.accessibleName())
+        self.window.shortcut_toggle.click()
+        for button in self.window.arrow_buttons.values():
+            self.assertTrue(button.isEnabled())
+
+    def test_arrows_when_shortcuts_off(self):
+        # Equal-width lines provide unambiguous native vertical movement.
+        self.document(b"abc\ndef\nghi", [(5, 5)])
+        self.window.shortcut_toggle.click()
+        self.clipboard.data = b"untouched"
+        for direction, position in (("left", 4), ("right", 5),
+                                    ("up", 1), ("down", 5), ("down", 9)):
+            with self.subTest(direction=direction):
+                QTest.mouseClick(self.window.arrow_buttons[direction], Qt.MouseButton.LeftButton)
+                self.app.processEvents()
+                self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), position)
+                self.assertTrue(self.editor.hasFocus())
+                self.assertEqual(self.editor.contents(), b"abc\ndef\nghi")
+                self.assertEqual(self.clipboard.data, b"untouched")
+                self.assertFalse(self.editor.shortcuts_enabled)
+
+    def test_arrow_buttons_match_native_keys_with_selections(self):
+        data = "å中🙂\nabc\ndef".encode()
+        for direction, key in (("left", Key.Key_Left), ("right", Key.Key_Right),
+                               ("up", Key.Key_Up), ("down", Key.Key_Down)):
+            for ranges in ([(0, 2), (9, 12)], [(2, 2)], [(0, 0)], [(len(data), len(data))]):
+                with self.subTest(direction=direction, ranges=ranges):
+                    self.document(data, ranges)
+                    self.key(key)
+                    expected = (self.editor.raw_ranges(),
+                                self.editor.SendScintilla(S.SCI_GETCURRENTPOS))
+                    self.document(data, ranges)
+                    self.window.set_shortcuts_enabled(False)
+                    self.window.arrow_buttons[direction].click()
+                    self.app.processEvents()
+                    self.assertEqual((self.editor.raw_ranges(),
+                                      self.editor.SendScintilla(S.SCI_GETCURRENTPOS)), expected)
+                    self.assertEqual(self.editor.contents(), data)
+
+    def test_arrow_button_repeats_with_shortcuts_off(self):
+        self.document(b"abcdefgh", [(8, 8)])
+        self.window.shortcut_toggle.click()
+        button = self.window.arrow_buttons["left"]
+        button.setAutoRepeatDelay(30)
+        button.setAutoRepeatInterval(30)
+        QTest.mousePress(button, Qt.MouseButton.LeftButton)
+        QTest.qWait(115)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton)
+        self.assertLessEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 6)
+        self.assertEqual(self.editor.contents(), b"abcdefgh")
 
     def test_normalization(self):
         self.assertEqual(normalize(b" \r\n\t first \t\rsecond \n\t "), b"first\nsecond")

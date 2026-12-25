@@ -1,0 +1,30 @@
+# Software credits and licenses
+
+Scratchpad is maintained in [AndersH3/scratchpad](https://github.com/AndersH3/scratchpad).
+Its project license is [AGPL-3.0](LICENSE). The following independent software
+projects provide the functionality reused by Scratchpad. Their authors and
+contributors deserve credit; their licenses remain their own.
+
+| Software / contributors | Use in Scratchpad | Upstream license information |
+|---|---|---|
+| [Scintilla](https://www.scintilla.org/) — Neil Hodgson and contributors | Native document buffer, Unicode positions, selection, caret movement, line layout and editing | [Scintilla's permissive license](https://www.scintilla.org/License.txt) |
+| [QScintilla](https://riverbankcomputing.com/software/qscintilla/intro) — Riverbank Computing, Neil Hodgson and contributors | Qt port/binding of Scintilla, including the raw widget and native messages | GPL v3 or commercial licensing; see upstream page |
+| [Qt](https://www.qt.io/) — Qt Project, The Qt Company and contributors | Widgets, layouts, palette, font database, clipboard, event loop, input methods and QtTest | [Open-source GPL/LGPL and commercial options](https://www.qt.io/development/open-source-lgpl-obligations); exact terms depend on module/build |
+| [PyQt5 / PyQt6](https://riverbankcomputing.com/software/pyqt) — Riverbank Computing and contributors | Python bindings for Qt and QtTest | GPL v3 or commercial licensing |
+| [SIP](https://www.riverbankcomputing.com/software/sip/) — Phil Thompson, Riverbank Computing and contributors | Writable buffer pointer for retrieving exact Scintilla bytes; binding support | The tested Debian PyQt5-sip package uses BSD-2-Clause; consult the installed package's copyright information for the precise build |
+| [Python](https://www.python.org/) — Python Software Foundation and contributors | Interpreter, byte methods, sorting, regular expressions, itertools, bisect and unittest | [PSF licensing and included third-party notices](https://docs.python.org/3/license.html) |
+| [Deal](https://github.com/life4/deal) — Gram (Orsinium) and contributors | Runtime design-by-contract checks and contract introspection | [MIT license](https://deal.readthedocs.io/details/recipes.html); pinned release [4.24.6](https://pypi.org/project/deal/4.24.6/) |
+| [Debian](https://www.debian.org/) — Debian Project and package maintainers | System Python, Qt and QScintilla packaging used in testing/deployment | Individual packages have their own licenses and copyright notices |
+
+The previous Textadept-based configuration and prototype were superseded
+by the direct Scintilla approach; [Textadept](https://orbitalquark.github.io/textadept/)
+and [SciTE](https://www.scintilla.org/SciTE.html) are acknowledged for
+context, not represented as present runtime dependencies.
+
+This repository does not vendor, patch, or redistribute these libraries'
+source trees or binary distributions. Installing or redistributing a package
+requires respecting the terms and notices of its actual installed version.
+The links above are credits and references, not a blanket relicensing of
+third-party software or a legal compatibility determination.
+
+AI-assisted project work is described in [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
