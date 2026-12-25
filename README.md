@@ -3,7 +3,7 @@
 A minimal, memory-only graphical clipboard scratchpad using the native Scintilla
 editing widget through QScintilla. It is not a general-purpose text editor.
 
-There is one text area and exactly seven buttons. True disconnected selections
+There is one text area and exactly eight buttons. True disconnected selections
 are supported. The application does not open or save documents, restore sessions,
 offer menus, or maintain undo history. Closing it discards the scratchpad without
 a prompt.
@@ -70,17 +70,25 @@ display is not cured by reinstalling the editor.
 | Cut | Ctrl+X | Copy selected text and remove the selected ranges. |
 | Copy | Ctrl+C | Copy selected text in document order. |
 | Paste | Ctrl+V | Insert clipboard text, replacing selected ranges if present. |
+| Delete Selected | Delete | Remove selected text without changing the clipboard. |
 | Select All | Ctrl+A | Select the entire scratchpad. |
 | Invert Selection | Ctrl+I | Select all text not currently selected. |
 | Swap Clipboard | Ctrl+Shift+X | Exchange the entire scratchpad and clipboard, regardless of selection. |
 | Swap Selected | Ctrl+Shift+I | Exchange selected text and clipboard; leave all unselected text intact. |
 
-Cut, Copy and Swap Selected are disabled when no text is selected.
-Ordinary typing, cursor movement, Shift+navigation, Tab, Enter, Backspace,
-Delete, mouse selection, scrolling and native multiple selections remain
-available. Ctrl+drag selects additional ranges. Other application keyboard
+Cut, Copy, Delete Selected and Swap Selected are disabled when no text is
+selected. Delete does nothing if no selected text exists.
+Backspace deletes exactly one Unicode code point immediately before the main
+caret, even when one or more selection ranges exist. It leaves all surviving
+selected characters selected, preserves selection directions and the main
+caret, and does not change the clipboard. If the main caret is at the start
+of the document, Backspace does nothing. Holding Backspace repeats one
+character deletion per key event.
+
+Ordinary typing, cursor movement, Shift+navigation, Tab, Enter, mouse
+selection, scrolling and native multiple selections remain available. Ctrl+drag selects additional ranges. Other application keyboard
 commands are blocked; the program clears Scintilla's command-key table and
-dispatches only the seven shortcuts and basic editing/navigation keys.
+dispatches only the eight shortcuts and basic editing/navigation keys.
 Operating-system and window-manager shortcuts are outside its control.
 
 There is no File menu, open, save, printing, search, replace dialog, command
@@ -123,8 +131,12 @@ The tests load QtTest from the exact PyQt binding used by the application,
 including systems with only the Qt5 QScintilla binding and an installed Qt6
 QtTest module. The test suite uses real QScintilla widgets and tests all 256 possible selections
 of an eight-byte ASCII document, both swaps, normalized clipboard operations,
-UTF-8 offsets and input, disjoint ranges, all seven permitted shortcuts,
-disabled shortcuts, no undo history and the Qt clipboard backend.
+UTF-8 offsets and input, disjoint ranges, all eight permitted shortcuts,
+disabled shortcuts, no undo history and the Qt clipboard backend. Backspace
+is checked against every possible selection mask in an eight-byte document,
+for every possible main selection in those masks, and tested on multibyte
+Unicode characters, reversed selections and empty carets. Delete Selected is
+tested with disconnected selections and an unchanged clipboard.
 
 The initial standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt

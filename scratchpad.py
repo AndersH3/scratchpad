@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A seven-button, memory-only scratchpad using the native Scintilla widget."""
+"""An eight-button, memory-only scratchpad using the native Scintilla widget."""
 
 import sys
 import unicodedata
@@ -22,6 +22,7 @@ ACTIONS = (
     ("cut", "Cut", Key.Key_X, Mod.ControlModifier, "Ctrl+X"),
     ("copy", "Copy", Key.Key_C, Mod.ControlModifier, "Ctrl+C"),
     ("paste", "Paste", Key.Key_V, Mod.ControlModifier, "Ctrl+V"),
+    ("delete_selected", "Delete Selected", Key.Key_Delete, Mod.NoModifier, "Delete"),
     ("select_all", "Select All", Key.Key_A, Mod.ControlModifier, "Ctrl+A"),
     ("invert_selection", "Invert Selection", Key.Key_I, Mod.ControlModifier, "Ctrl+I"),
     ("swap_clipboard", "Swap Clipboard", Key.Key_X,
@@ -52,8 +53,6 @@ NAVIGATION = {
     Key.Key_PageDown: (S.SCI_PAGEDOWN, S.SCI_PAGEDOWNEXTEND),
 }
 EDIT_KEYS = {
-    Key.Key_Backspace: S.SCI_DELETEBACK,
-    Key.Key_Delete: S.SCI_CLEAR,
     Key.Key_Return: S.SCI_NEWLINE,
     Key.Key_Enter: S.SCI_NEWLINE,
     Key.Key_Tab: S.SCI_TAB,
@@ -228,6 +227,21 @@ class Editor(S):
         send(S.SCI_CHOOSECARETX)
         send(S.SCI_SCROLLCARET)
 
+    def backspace(self):
+        """Delete one Unicode character before the main caret, preserving selections."""
+        send = self.SendScintilla
+        end = send(S.SCI_GETCURRENTPOS)
+        if end == 0:
+            return
+        start = send(S.SCI_POSITIONBEFORE, end)
+        if 0 <= start < end:
+            # Unlike SCI_DELETEBACK (which deletes selected ranges),
+            # SCI_DELETERANGE removes only these bytes and lets Scintilla
+            # adjust all existing selection anchors, carets and the main index.
+            send(S.SCI_DELETERANGE, start, end - start)
+            send(S.SCI_CHOOSECARETX)
+            send(S.SCI_SCROLLCARET)
+
     def type_text(self, text):
         """Insert UTF-8 directly at each selection or caret, including non-BMP text."""
         data = text.encode("utf-8")
@@ -270,6 +284,8 @@ class Editor(S):
                 self.dispatch(action)
         elif mods in (Mod.NoModifier, Mod.ShiftModifier) and key in NAVIGATION:
             self.SendScintilla(NAVIGATION[key][mods == Mod.ShiftModifier])
+        elif mods == Mod.NoModifier and key == Key.Key_Backspace:
+            self.backspace()
         elif mods == Mod.NoModifier and key in EDIT_KEYS:
             self.SendScintilla(EDIT_KEYS[key])
         elif text_input(event, mods):
@@ -304,7 +320,7 @@ class Editor(S):
 
 
 class Scratchpad(QtWidgets.QWidget):
-    """Exactly one editor, seven actions and no persistent document state."""
+    """Exactly one editor, eight actions and no persistent document state."""
 
     def __init__(self, clipboard=None):
         super().__init__()
@@ -328,16 +344,16 @@ class Scratchpad(QtWidgets.QWidget):
         layout.addWidget(self.editor)
         self.editor.SCN_UPDATEUI.connect(self.refresh_buttons)
         self.refresh_buttons()
-        self.resize(880, 400)
+        self.resize(1000, 400)
         self.editor.setFocus()
 
     def refresh_buttons(self, *_):
         selected = not self.editor.SendScintilla(S.SCI_GETSELECTIONEMPTY)
-        for name in ("cut", "copy", "swap_selected"):
+        for name in ("cut", "copy", "delete_selected", "swap_selected"):
             self.buttons[name].setEnabled(selected)
 
     def perform(self, action):
-        """Dispatch the same seven actions from buttons and keyboard."""
+        """Dispatch the same eight actions from buttons and keyboard."""
         try:
             return self._perform(action)
         finally:
@@ -353,8 +369,11 @@ class Scratchpad(QtWidgets.QWidget):
             return True
 
         ranges = editor.ranges()
-        if action in ("cut", "copy", "swap_selected") and not ranges:
+        if action in ("cut", "copy", "delete_selected", "swap_selected") and not ranges:
             return False
+        if action == "delete_selected":
+            editor.replace_ranges(ranges, b"")
+            return True
         if action in ("cut", "copy"):
             outgoing = normalize(selection_bytes(editor.contents(), ranges))
             if not self.clipboard.write(outgoing):

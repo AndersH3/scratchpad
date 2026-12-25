@@ -64,10 +64,10 @@ class ScratchpadTests(unittest.TestCase):
     def test_qt_test_uses_application_binding(self):
         self.assertEqual(QTest.__module__.split(".")[0], QtCore.__package__)
 
-    def test_exactly_seven_buttons(self):
+    def test_exactly_eight_buttons(self):
         self.assertEqual(list(self.window.buttons),
                          [action[0] for action in ACTIONS])
-        self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 7)
+        self.assertEqual(len(self.window.findChildren(QtWidgets.QPushButton)), 8)
         self.assertEqual(self.window.windowTitle(), "Scratchpad")
         self.assertEqual(self.window.findChildren(QtWidgets.QMenuBar), [])
         self.assertFalse(self.window.buttons["swap_selected"].isEnabled())
@@ -179,7 +179,7 @@ class ScratchpadTests(unittest.TestCase):
         self.assertEqual(self.editor.contents(), b"A\x00B")
         self.assertEqual(self.clipboard.data, data)
 
-    def test_all_seven_shortcuts(self):
+    def test_all_eight_shortcuts(self):
         for name, _, key, mods, _ in ACTIONS:
             with self.subTest(name=name):
                 self.document(b"abcdef", [(2, 4)])
@@ -189,6 +189,7 @@ class ScratchpadTests(unittest.TestCase):
                     "cut": (b"abef", b"cd", []),
                     "copy": (b"abcdef", b"cd", [(2, 4)]),
                     "paste": (b"abXef", b"X", []),
+                    "delete_selected": (b"abef", b"X", []),
                     "select_all": (b"abcdef", b"X", [(0, 6)]),
                     "invert_selection": (b"abcdef", b"X", [(0, 2), (4, 6)]),
                     "swap_clipboard": (b"X", b"abcdef", []),
@@ -238,6 +239,100 @@ class ScratchpadTests(unittest.TestCase):
         self.key(Key.Key_Backspace)
         self.assertEqual(self.editor.contents(), b"abC\te")
 
+    def test_delete_selected_button_does_not_touch_clipboard(self):
+        self.document(b"one two three", [(0, 4), (7, 13)])
+        self.clipboard.data = b"keep"
+        self.window.buttons["delete_selected"].click()
+        self.assertEqual(self.editor.contents(), b"two")
+        self.assertEqual(self.clipboard.data, b"keep")
+        self.assertEqual(self.editor.ranges(), [])
+        self.assertFalse(self.window.buttons["delete_selected"].isEnabled())
+
+    def test_delete_without_selection_is_noop(self):
+        self.document(b"abc")
+        self.editor.set_ranges([(1, 1)])
+        self.clipboard.data = b"keep"
+        self.assertFalse(self.action("delete_selected"))
+        self.key(Key.Key_Delete)
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.clipboard.data, b"keep")
+        self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 1)
+
+    def test_backspace_preserves_other_selected_characters(self):
+        self.document(b"abcdefgh", [(0, 2), (4, 7)])
+        self.clipboard.data = b"keep"
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b"abcdefh")
+        self.assertEqual(self.editor.ranges(), [(0, 2), (4, 6)])
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b"abcdeh")
+        self.assertEqual(self.editor.ranges(), [(0, 2), (4, 5)])
+        self.assertEqual(self.clipboard.data, b"keep")
+
+    def test_backspace_reverse_selection_preserves_direction_and_main(self):
+        self.document(b"abcdefgh")
+        send = self.editor.SendScintilla
+        send(S.SCI_SETSELECTION, 2, 0)
+        send(S.SCI_ADDSELECTION, 4, 7)
+        send(S.SCI_SETMAINSELECTION, 1)
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b"abcefgh")
+        self.assertEqual(self.editor.ranges(), [(0, 2), (3, 6)])
+        self.assertEqual(send(S.SCI_GETMAINSELECTION), 1)
+        self.assertEqual(send(S.SCI_GETSELECTIONNCARET, 1), 3)
+        self.assertEqual(send(S.SCI_GETSELECTIONNANCHOR, 1), 6)
+
+    def test_backspace_at_empty_main_caret_preserves_other_range(self):
+        self.document(b"abcdefgh", [(0, 2), (6, 6)])
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b"abcdegh")
+        self.assertEqual(self.editor.ranges(), [(0, 2)])
+        self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 5)
+
+    def test_backspace_unicode_removes_one_complete_codepoint(self):
+        data = "å中🙂 xy".encode()
+        self.document(data, [(0, 2), (5, 9)])
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), "å中 xy".encode())
+        self.assertEqual(self.editor.ranges(), [(0, 2)])
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), "å xy".encode())
+        self.assertEqual(self.editor.ranges(), [(0, 2)])
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b" xy")
+        self.assertEqual(self.editor.ranges(), [])
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b" xy")
+
+    def test_backspace_at_document_start_is_noop(self):
+        self.document(b"abc", [(1, 3), (0, 0)])
+        self.key(Key.Key_Backspace)
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.editor.ranges(), [(1, 3)])
+        self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 0)
+
+    def test_backspace_exhaustive_selection_preservation(self):
+        data = b"abcdefgh"
+        send = self.editor.SendScintilla
+        for mask in range(256):
+            ranges = merge_ranges((i, i + 1) for i in range(8) if mask & (1 << i))
+            for main in range(max(1, len(ranges))):
+                self.document(data, ranges)
+                send(S.SCI_SETMAINSELECTION, main)
+                end = send(S.SCI_GETCURRENTPOS)
+                deleted = end - 1 if end else None
+                self.key(Key.Key_Backspace)
+                expected = (data[:deleted] + data[deleted + 1:]
+                            if deleted is not None else data)
+                expected_selected = merge_ranges(
+                    (i - int(deleted is not None and i > deleted),
+                     i + 1 - int(deleted is not None and i > deleted))
+                    for i in range(8)
+                    if mask & (1 << i) and i != deleted
+                )
+                self.assertEqual(self.editor.contents(), expected, (mask, main))
+                self.assertEqual(self.editor.ranges(), expected_selected, (mask, main))
+
     def test_native_multiple_selection_typing(self):
         self.document(b"one two three", [(0, 3), (8, 13)])
         QTest.keyClicks(self.editor, "X")
@@ -279,10 +374,10 @@ class ScratchpadTests(unittest.TestCase):
         self.assertFalse(self.window.buttons["copy"].isEnabled())
         self.assertFalse(self.window.buttons["swap_selected"].isEnabled())
         self.key(Key.Key_A, Mod.ControlModifier)
-        for action in ("cut", "copy", "swap_selected"):
+        for action in ("cut", "copy", "delete_selected", "swap_selected"):
             self.assertTrue(self.window.buttons[action].isEnabled())
         self.key(Key.Key_Left)
-        for action in ("cut", "copy", "swap_selected"):
+        for action in ("cut", "copy", "delete_selected", "swap_selected"):
             self.assertFalse(self.window.buttons[action].isEnabled())
 
     def test_auto_repeat_does_not_swap_repeatedly(self):

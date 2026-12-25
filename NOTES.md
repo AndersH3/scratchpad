@@ -33,11 +33,19 @@ same text selection, not necessarily caret orientation or the main selection.
 Typing at multiple separate carets is supported. Clipboard paste and swap
 insert once at the first selected range, not once per selection.
 
+Delete Selected deletes the union of the selected ranges without copying.
+Backspace is deliberately different: the native SCI_POSITIONBEFORE operation
+identifies the preceding UTF-8 character at the main caret, and SCI_DELETERANGE
+deletes only that character. Scintilla adjusts the original selection anchors
+and carets after deletion. This avoids the ordinary SCI_DELETEBACK behavior
+of deleting the selected text or editing every caret. Direction, main
+selection and surviving highlighted text remain intact.
+
 ## Keyboard policy
 
 Do not rely on filtering a handful of default keys. Clear the complete native
 Scintilla command-key map and dispatch only basic navigation/editing and the
-seven declared application commands. Direct UTF-8 typing handles composed
+eight declared application commands. Direct UTF-8 typing handles composed
 text from Qt key events, including supplementary-plane characters. The
 normal Qt input method continues to handle composition and committed text.
 
