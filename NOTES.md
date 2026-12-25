@@ -34,20 +34,21 @@ Typing at multiple separate carets is supported. Clipboard paste and swap
 insert once at the first selected range, not once per selection.
 
 Delete Selected deletes the union of the selected ranges without copying.
-Backspace is deliberately different: the native SCI_POSITIONBEFORE operation
-identifies the preceding UTF-8 character at the main caret, and SCI_DELETERANGE
-deletes only that character. Scintilla adjusts the original selection anchors
+Backspace and Delete Forward are deliberately different: the native
+SCI_POSITIONBEFORE and SCI_POSITIONAFTER operations identify the neighboring
+UTF-8 character at the main caret, and SCI_DELETERANGE deletes only that character. Scintilla adjusts the original selection anchors
 and carets after deletion. This avoids the ordinary SCI_DELETEBACK behavior
 of deleting the selected text or editing every caret. Direction, main
-selection and surviving highlighted text remain intact. The Backspace toolbar button
-uses the identical operation even when keyboard shortcuts are disabled, and
-supports auto-repeat when held down.
+selection and surviving highlighted text remain intact. Both toolbar buttons
+use the shared deletion operation even when keyboard shortcuts are disabled
+and support auto-repeat when held down. Delete Forward is mouse-only;
+the physical Delete key still invokes Delete Selected.
 
 ## Keyboard policy
 
 Do not rely on filtering a handful of default keys. Clear the complete native
 Scintilla command-key map and dispatch only basic navigation/editing and the
-nine declared editing commands. The separate mouse-only shortcut toggle
+nine declared keyboard-bound editing commands. The separate mouse-only shortcut toggle
 gates all nine command keys (including Backspace) at the keyboard-event boundary. Disabled
 keys are consumed, not forwarded, and button dispatch is unaffected. Typing,
 cursor movement and mouse selection remain available. Direct UTF-8 typing handles composed

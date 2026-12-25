@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A ten-button, memory-only scratchpad using the native Scintilla widget."""
+"""An eleven-button, memory-only scratchpad using the native Scintilla widget."""
 
 import sys
 import unicodedata
@@ -17,13 +17,14 @@ Mod = Qt.KeyboardModifier
 Event = QtCore.QEvent.Type
 S = Qsci.QsciScintillaBase
 
-# The nine editing commands share their buttons and keyboard dispatch.
+# Ten editing commands; nine also have a keyboard binding.
 ACTIONS = (
     ("cut", "Cut", Key.Key_X, Mod.ControlModifier, "Ctrl+X"),
     ("copy", "Copy", Key.Key_C, Mod.ControlModifier, "Ctrl+C"),
     ("paste", "Paste", Key.Key_V, Mod.ControlModifier, "Ctrl+V"),
     ("delete_selected", "Delete Selected", Key.Key_Delete, Mod.NoModifier, "Delete"),
     ("backspace", "Backspace", Key.Key_Backspace, Mod.NoModifier, "Backspace"),
+    ("delete_forward", "Delete Forward", None, None, "Mouse only"),
     ("select_all", "Select All", Key.Key_A, Mod.ControlModifier, "Ctrl+A"),
     ("invert_selection", "Invert Selection", Key.Key_I, Mod.ControlModifier, "Ctrl+I"),
     ("swap_clipboard", "Swap Clipboard", Key.Key_X,
@@ -39,7 +40,7 @@ def enum_value(value):
 
 
 SHORTCUTS = {(enum_value(key), enum_value(mod)): name
-             for name, _, key, mod, _ in ACTIONS}
+             for name, _, key, mod, _ in ACTIONS if key is not None}
 
 # Ordinary text navigation, including Shift+arrow selection, is not an
 # application shortcut. All native Scintilla command bindings are cleared.
@@ -229,15 +230,16 @@ class Editor(S):
         send(S.SCI_CHOOSECARETX)
         send(S.SCI_SCROLLCARET)
 
-    def backspace(self):
-        """Delete one Unicode character before the main caret, preserving selections."""
+    def delete_character(self, backwards):
+        """Delete one Unicode character next to the main caret, preserving selections."""
         send = self.SendScintilla
-        end = send(S.SCI_GETCURRENTPOS)
-        if end == 0:
-            return False
-        start = send(S.SCI_POSITIONBEFORE, end)
-        if 0 <= start < end:
-            # Unlike SCI_DELETEBACK (which deletes selected ranges),
+        pos = send(S.SCI_GETCURRENTPOS)
+        length = self.length()
+        if backwards:
+            start, end = send(S.SCI_POSITIONBEFORE, pos), pos
+        else:
+            start, end = pos, send(S.SCI_POSITIONAFTER, pos)
+        if 0 <= start < end <= length:
             # SCI_DELETERANGE removes only these bytes and lets Scintilla
             # adjust all existing selection anchors, carets and the main index.
             send(S.SCI_DELETERANGE, start, end - start)
@@ -324,7 +326,7 @@ class Editor(S):
 
 
 class Scratchpad(QtWidgets.QWidget):
-    """One editor, nine commands, a shortcut toggle and no persistent state."""
+    """One editor, ten commands, a shortcut toggle and no persistent state."""
 
     def __init__(self, clipboard=None):
         super().__init__()
@@ -340,7 +342,7 @@ class Scratchpad(QtWidgets.QWidget):
             button = QtWidgets.QPushButton(label)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.setToolTip(shortcut)
-            if name == "backspace":
+            if name in ("backspace", "delete_forward"):
                 button.setAutoRepeat(True)
             button.clicked.connect(lambda checked=False, action=name: self.perform(action))
             self.buttons[name] = button
@@ -371,7 +373,7 @@ class Scratchpad(QtWidgets.QWidget):
             self.buttons[name].setEnabled(selected)
 
     def perform(self, action):
-        """Dispatch the same nine actions from buttons and keyboard."""
+        """Dispatch toolbar actions, including those with keyboard bindings."""
         try:
             return self._perform(action)
         finally:
@@ -379,8 +381,8 @@ class Scratchpad(QtWidgets.QWidget):
 
     def _perform(self, action):
         editor = self.editor
-        if action == "backspace":
-            return editor.backspace()
+        if action in ("backspace", "delete_forward"):
+            return editor.delete_character(action == "backspace")
         if action == "select_all":
             editor.SendScintilla(S.SCI_SELECTALL)
             return True

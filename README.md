@@ -3,7 +3,7 @@
 A minimal, memory-only graphical clipboard scratchpad using the native Scintilla
 editing widget through QScintilla. It is not a general-purpose text editor.
 
-There is one text area and exactly ten buttons (nine editing commands and a shortcut toggle). True disconnected selections
+There is one text area and exactly eleven buttons (ten editing commands and a shortcut toggle). True disconnected selections
 are supported. The application does not open or save documents, restore sessions,
 offer menus, or maintain undo history. Closing it discards the scratchpad without
 a prompt.
@@ -72,6 +72,7 @@ display is not cured by reinstalling the editor.
 | Paste | Ctrl+V | Insert clipboard text, replacing selected ranges if present. |
 | Delete Selected | Delete | Remove selected text without changing the clipboard. |
 | Backspace | Backspace | Delete one Unicode code point before the main caret, preserving surviving selections. |
+| Delete Forward | Mouse only | Delete one Unicode code point after the main caret, preserving surviving selections. |
 | Select All | Ctrl+A | Select the entire scratchpad. |
 | Invert Selection | Ctrl+I | Select all text not currently selected. |
 | Swap Clipboard | Ctrl+Shift+X | Exchange the entire scratchpad and clipboard, regardless of selection. |
@@ -89,9 +90,15 @@ character deletion per key event when shortcuts are enabled. The Backspace
 button is always available, including when shortcuts are off; holding the
 button repeats deletion one character at a time.
 
+Delete Forward similarly deletes exactly one Unicode code point immediately
+after the main caret, leaving all surviving selected text selected and the
+clipboard unchanged. It is available with shortcuts on or off, and holding
+the button repeats deletion. At the end of the document it does nothing.
+The physical Delete key remains assigned to Delete Selected.
+
 **Shortcuts: On/Off** starts enabled on every launch. Click the button to
 disable all nine keyboard command keys (including Delete and Backspace); those keys are consumed without modifying the document, selection
-or clipboard. Click again to re-enable them. All nine editing buttons remain
+or clipboard. Click again to re-enable them. All ten editing buttons remain
 usable with the mouse according to their usual selection requirements. The
 toggle has no keyboard shortcut, and its state is not saved to disk.
 
@@ -146,8 +153,8 @@ disabled shortcuts, no undo history and the Qt clipboard backend.
 The toggle tests cover every command shortcut, Backspace (including repeat),
 every toolbar command, ordinary typing/navigation and restoring the default
 enabled state in a new window. Backspace button tests cover repeated clicks
-and holding the button with keyboard shortcuts turned off. Backspace
-is checked against every possible selection mask in an eight-byte document,
+and holding the button with keyboard shortcuts turned off. Both Backspace
+and Delete Forward are checked against every possible selection mask in an eight-byte document,
 for every possible main selection in those masks, and tested on multibyte
 Unicode characters, reversed selections and empty carets. Delete Selected is
 tested with disconnected selections and an unchanged clipboard.
