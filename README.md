@@ -28,7 +28,40 @@ sudo apt install python3-pyqt5.qsci
 No Textadept/SciTE installation, source patch, compiler, web engine or extra
 Python package is needed. The Python application uses the low-level
 `QsciScintillaBase` widget rather than the full QScintilla editor interface.
-If both bindings are present, Qt 6 is selected first.
+If both complete QScintilla bindings are present, Qt 6 is selected first.
+Installing PyQt6 alone without PyQt6.Qsci does not select Qt 6.
+
+### Check the selected binding
+
+```bash
+/usr/bin/python3 -c 'import scratchpad as s; print(s.QtCore.__package__, s.QtCore.QT_VERSION_STR, s.Qsci.QSCINTILLA_VERSION_STR)'
+```
+
+### Running from an SSH session
+
+If Qt reports `could not connect to display`, check whether your terminal has
+access to a graphical session:
+
+```bash
+printf 'DISPLAY=%s\nWAYLAND_DISPLAY=%s\n' "${DISPLAY-}" "${WAYLAND_DISPLAY-}"
+```
+
+Run from a graphical desktop terminal, or use authorized graphical forwarding
+from a graphical client. For example, with Waypipe and Wayland on both hosts:
+
+```bash
+waypipe ssh user@host /usr/bin/python3 /path/to/scratchpad/scratchpad.py
+```
+
+For X11 forwarding, if configured on both hosts:
+
+```bash
+ssh -X user@host /usr/bin/python3 /path/to/scratchpad/scratchpad.py
+```
+
+Do not use `QT_QPA_PLATFORM=offscreen` for interactive operation: it is for
+automated tests and does not display a window. An empty or inaccessible
+display is not cured by reinstalling the editor.
 
 ## Controls
 
@@ -86,7 +119,9 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen /usr/bin/python3 -m unittest discover -s tests -v
 ```
 
-The test suite uses real QScintilla widgets, tests all 256 possible selections
+The tests load QtTest from the exact PyQt binding used by the application,
+including systems with only the Qt5 QScintilla binding and an installed Qt6
+QtTest module. The test suite uses real QScintilla widgets and tests all 256 possible selections
 of an eight-byte ASCII document, both swaps, normalized clipboard operations,
 UTF-8 offsets and input, disjoint ranges, all seven permitted shortcuts,
 disabled shortcuts, no undo history and the Qt clipboard backend.

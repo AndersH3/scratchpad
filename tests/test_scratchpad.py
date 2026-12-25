@@ -2,16 +2,17 @@
 
 import os
 import unittest
+from importlib import import_module
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from scratchpad import (ACTIONS, Clipboard, Key, Mod, Qt, QtCore, QtGui, QtWidgets,
                         S, Scratchpad, complement, merge_ranges, normalize)
 
-try:
-    from PyQt6.QtTest import QTest
-except ImportError:
-    from PyQt5.QtTest import QTest
+# QtTest must come from the binding selected by scratchpad, not whichever
+# QtTest happens to be importable. PyQt6.QtTest can exist even if
+# PyQt6.Qsci is missing and scratchpad falls back to PyQt5.
+QTest = import_module(f"{QtCore.__package__}.QtTest").QTest
 
 
 class MemoryClipboard:
@@ -59,6 +60,9 @@ class ScratchpadTests(unittest.TestCase):
     def key(self, key, mods=Mod.NoModifier):
         QTest.keyClick(self.editor, key, mods)
         self.app.processEvents()
+
+    def test_qt_test_uses_application_binding(self):
+        self.assertEqual(QTest.__module__.split(".")[0], QtCore.__package__)
 
     def test_exactly_seven_buttons(self):
         self.assertEqual(list(self.window.buttons),

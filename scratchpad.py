@@ -4,10 +4,12 @@
 import sys
 import unicodedata
 
+# Check the Scintilla binding first. Qt6 itself may be installed without
+# QScintilla, in which case the application must use Qt5 consistently.
 try:
-    from PyQt6 import QtCore, QtGui, QtWidgets, Qsci, sip
+    from PyQt6 import Qsci, QtCore, QtGui, QtWidgets, sip
 except ImportError:
-    from PyQt5 import QtCore, QtGui, QtWidgets, Qsci, sip
+    from PyQt5 import Qsci, QtCore, QtGui, QtWidgets, sip
 
 Qt = QtCore.Qt
 Key = Qt.Key
