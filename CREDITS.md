@@ -15,7 +15,7 @@ contributors deserve credit; their licenses remain their own.
 | [Python](https://www.python.org/) — Python Software Foundation and contributors | Interpreter, byte methods, sorting, regular expressions, itertools, bisect, dataclasses, logging and unittest (including mock) | [PSF licensing and included third-party notices](https://docs.python.org/3/license.html) |
 | [Deal](https://github.com/life4/deal) — Gram (Orsinium) and contributors | Runtime design-by-contract checks and contract introspection | [MIT license](https://deal.readthedocs.io/details/recipes.html); pinned release [4.24.6](https://pypi.org/project/deal/4.24.6/) |
 | [Debian](https://www.debian.org/) — Debian Project and package maintainers | System Python, Qt and QScintilla packaging used in testing/deployment | Individual packages have their own licenses and copyright notices |
-| [typing-extensions](https://github.com/python/typing_extensions) — Python typing contributors | Backport of typing.override on Python 3.10/3.11 | [Upstream license](https://github.com/python/typing_extensions/blob/main/LICENSE) |
+| [typing-extensions](https://github.com/python/typing_extensions) — Python typing contributors | Backport of typing.override on Python 3.10/3.11; pinned 4.16.0 for analysis of both import paths in the optional development environment | [Upstream license](https://github.com/python/typing_extensions/blob/main/LICENSE) |
 
 The previous Textadept-based configuration and prototype were superseded
 by the direct Scintilla approach; [Textadept](https://orbitalquark.github.io/textadept/)

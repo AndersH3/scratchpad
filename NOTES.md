@@ -172,3 +172,19 @@ the original library objects and now also verifies their unwrap and
 exception-type metadata. No production contract wrapper or native editor
 method was changed. The remaining Qt callback name and pre-3.12 fallback
 diagnostics are recorded rather than suppressed.
+
+## Cycle 6 compatibility and static quality gate
+
+The override import detects API availability instead of branching on the
+interpreter version. Only an ImportError selects the established backport.
+The development environment pins typing-extensions so BasedPyright can
+inspect both paths; runtime dependencies remain unchanged. No required Qt
+method has been renamed.
+
+The developer-only scratchpad_quality module runs the five pinned
+analyzers using unchanged raw settings, then recognizes only each tool's
+exact approved Editor.eventFilter naming diagnostic. The source AST
+supplies the current definition line. The owner's exception does not
+change other naming rules or allow findings in unrelated methods, and
+duplicate matches are not silently accepted. It is a quality gate,
+not a replacement for raw analyzer outputs or a component of the GUI.

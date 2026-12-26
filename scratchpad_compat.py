@@ -1,12 +1,11 @@
-"""Python-version compatibility for runtime and test overrides."""
+"""Shared standard typing override, with the supported backport."""
 
-# Use the standard library when possible and the official backport on
-# Python 3.10/3.11. Both users share this single compatibility boundary.
-import sys
-
-if sys.version_info >= (3, 12):
+# Detect the API rather than hard-coding interpreter version numbers.
+# Python 3.10/3.11 take the official backport; later interpreters
+# normally use the standard library without an extra runtime dependency.
+try:
     from typing import override
-else:
+except ImportError:
     from typing_extensions import override
 
 __all__ = ["override"]

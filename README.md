@@ -244,7 +244,8 @@ persistence after exit or real desktop input-method behavior.
 - `scratchpad.py`: native Qt tabbed window, editing adapter, clipboard transactions.
 - `scratchpad_core.py`: contracted byte/range transformations and TypingPlan.
 - `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
-- `scratchpad_compat.py`: shared standard-library/official-backport override.
+- `scratchpad_compat.py`: feature-detected standard/official-backport override.
+- `scratchpad_quality.py`: optional developer-only combined analyzer gate.
 - `scratchpad_keys.py`: command allowlist, KeyEvent and contracted event routing.
 - `scratchpad_contracts.py`: typed facade for the installed Deal decorators.
 - `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
@@ -303,7 +304,16 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 5 (after native tabs): Pylint 1, Prospector 0, BasedPyright 1
-warning (0 errors), Ruff 0 and Flake8 1. All 78 tests and 134 Deal
-contracts pass; see the raw counts, intentional remaining diagnostics
-and unchanged contract witnesses in STATIC_ANALYSIS.md and CONTRACTS.md.
+Cycle 6: Pylint 1, Prospector 0, BasedPyright 0, Ruff 0 and Flake8 1
+(raw counts). Both remaining findings are the repository-owner-approved
+Qt eventFilter naming exceptions. All 84 tests and 134 Deal contracts
+pass. The optional developer-only gate runs all five analyzers and
+reports raw and actionable counts without changing the rules:
+
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python scratchpad_quality.py
+```
+
+See STATIC_ANALYSIS.md for the raw counts, scope of the exceptions and
+reproduction commands, and CONTRACTS.md for the unchanged contracts.

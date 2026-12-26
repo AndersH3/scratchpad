@@ -79,7 +79,7 @@ with violating cases belonging to their relevant domain.
 | `main` | Qt event-loop bootstrap, not a pure transformation. |
 | `ClipboardAccess`, `_PredicateAPI`, `_RoutePre`, `_RoutePost`, typed predicate records, `KeyEvent` and `TypingPlan` | Static interface/specification declarations and standard-library data records; their relevant fields are validated by the contracted policies. |
 | `scratchpad_contracts.pre`, `ensure`, `_require_predicate_api` | Thin runtime capability check and typed delegates that return Deal’s original decorators; no application policy or replacement validation engine. |
-| Test methods and fixtures | Verification code, not application policy functions. |
+| Test methods and fixtures; scratchpad_quality.py | Verification/development tooling, not application policy functions. The quality gate runs external analyzers and checks their raw reports; its scope, exception policy and failure handling are regression-tested. |
 
 The Qt methods are not claimed to have 15 Deal contracts each. They are
 library adapters and I/O orchestration, with the corresponding state changes
@@ -115,6 +115,11 @@ A new public-contract regression rejects integer subclasses, enums and
 class-spoofing proxies. The typed audit interfaces describe Deal
 introspection and native validators, not additional application policy
 functions; they fall under the documented test-code exception.
+
+Cycle 6 leaves all eight contracted functions, predicate helpers,
+contract-audit tests and the 118 original negative controls byte-identical
+to cycle 5. The compatibility import and developer-only quality gate
+introduce no new substantive scratchpad application policy.
 
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of

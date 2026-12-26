@@ -345,7 +345,7 @@ The user subsequently supplied computer10 output showing all 77 tests
 passed in 1.763 seconds and a Wayland launch/exit with Qt mouse-grab
 platform warnings. Qt6 and Python 3.10/3.11 remain untested.
 
-## Cycle 5 (current)
+## Cycle 5 (historical)
 
 Date: 2026-12-26. Starting revision:
 `78ac9e3c756b092f2c22aa904ee67dfad707da6f4bd471266809a844d89cabae`.
@@ -422,6 +422,84 @@ rather than imposing a dependency on newer Python. These raw findings
 are reported, not suppressed. No live Wayland or Qt6 testing of cycle 5
 was performed by the AI.
 
+## Cycle 6 (current)
+
+Date: 2026-12-26. Starting revision:
+`fb73f9ee2025281514535800ab4d70e2e44c747187909412a16cb9bc96b20313`.
+
+The baseline tree was verified against all 25 GitHub blob IDs. The same
+five analyzer versions, original rules and explicit Prospector profile
+were rerun on the baseline (14 Python files) and the candidate (16,
+including the new development gate and its tests). typing-extensions
+4.16.0 was installed in both analysis runs; the previous raw counts
+reproduced exactly.
+
+The repository owner explicitly authorized only the two required Qt
+naming exceptions for the single Editor.eventFilter method, while
+requiring that the original raw counts remain visible. No analyzer
+configuration, source-level suppression, severity change, or general
+naming exemption was added. The development gate classifies the two
+permitted diagnostics after collecting the unchanged raw output.
+
+| Tool | Cycle 5 raw | Cycle 6 raw | Approved exceptions | Actionable | Raw reduction |
+|---|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 0.0% |
+| Prospector | 0 | 0 | 0 | 0 | already zero |
+| BasedPyright | 1 | 0 | 0 | 0 | 100.0% |
+| Ruff | 0 | 0 | 0 | 0 | already zero |
+| Flake8 | 1 | 1 | 1 | 0 | 0.0% |
+| **Total** | **3** | **2** | **2** | **0** | **33.3%** |
+
+The 50% raw target is met for BasedPyright, which previously had one
+warning; Ruff and Prospector remain clean. Pylint and Flake8 do not meet
+the raw numeric target. Applying the approved exception retrospectively
+to cycle 5 yields one actionable finding then and zero now. The Pylint
+score is 9.9951/10; all fatal, error, warning and refactor counts are zero.
+Pylint and Flake8 retain raw exit codes 16 and 1 respectively; the other
+three analyzers exit 0. The gate separately reports the actionable result.
+
+### Refactoring and development gate
+
+- Feature detection replaces the numerical Python-version branch in
+  scratchpad_compat.py: import the standard override, falling back only
+  on ImportError to the official backport. This eliminates the
+  version-specific unreachable branch diagnostic without removing old
+  interpreter support. For static analysis of both branches, the optional
+  development requirements pin typing-extensions 4.16.0 on all supported
+  interpreters. Runtime requirements remain byte-identical (the package
+  is required only on Python 3.10/3.11). No new runtime package is
+  required on normal Python 3.12+ installations.
+- The installed, pure-Python typing-extensions 4.16.0 package was copied
+  unmodified from the environment's existing installed distribution
+  into the local analysis venv after verifying the distribution RECORD
+  hashes. No third-party package source is included in this repository.
+- Run scratchpad_quality.py using the same environment as the pinned
+  tools. It executes all five with the original rule settings, prints
+  each complete raw output and exit status, and reports raw, approved
+  and actionable counts. For Pylint, the exception requires the exact
+  path, C0103 message ID, qualified method name and AST-derived method
+  line. For Flake8, the exact path, AST-derived line and N802 callback
+  diagnostic text must match. The AST lookup requires class Editor and
+  the real @override spelling. At most one matching diagnostic per tool
+  can count as approved; other findings and unexpected exit codes fail
+  the gate. Malformed reports fail rather than masquerading as clean
+  output. No application code imports the gate.
+- Six new regression tests challenge the scoped exception, duplicate
+  diagnostics, moved methods, malformed reports, extra diagnostics and
+  analyzer failures, including execution of subsequent tools during
+  simulated failure. All 84 tests pass, and Python compilation passes.
+- The standard import was verified in a Python 3.13 subprocess with
+  site packages disabled. Separately, removing typing.override in an
+  isolated Python 3.13 subprocess allowed the actual installed official
+  backport to load and verified preserved callable identity and the
+  override marker. This is a simulated missing API, not an execution
+  under Python 3.10 or 3.11.
+- All original 134 contracts (43 preconditions, 75 postconditions,
+  8 effects and 8 exceptions) and 118 original negative controls are
+  retained. The production editor, core, keys, Qt binding, contract
+  facade, original test modules, and runtime requirements are
+  byte-identical to cycle 5. No application behavior was redesigned.
+
 ## Reproduction
 
 The baseline and final checks used Python 3.13.5, PyQt5 5.15.11, Qt 5.15.15,
@@ -432,7 +510,20 @@ pep8-naming 0.10.0, pycodestyle 2.15.0, pyflakes 4.1.0).
 
 Install the runtime prerequisites as described in README, then install the
 optional development tools in the same virtual environment.
-The explicit profile is `prospector-all-files.yaml`.
+The explicit profile is `prospector-all-files.yaml`. Cycle 6 additionally
+pins typing-extensions 4.16.0 in the development environment.
+
+For the combined quality gate (exits 0 only when all findings are either
+absent or the exact approved Qt naming exceptions):
+
+```bash
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python scratchpad_quality.py
+```
+
+The following independent commands report the original raw findings;
+they do not apply the approved exception.
 
 ```bash
 source .venv/bin/activate
@@ -457,5 +548,8 @@ tests passing in 1.871 seconds and a clean Wayland launch/exit at 45ee6047.
 The user then reported all 66 cycle-4 tests passing in 1.652 seconds
 on computer10 and a clean Wayland launch/exit at a0f7076. The user then reported all 77 tab-feature tests passing in 1.763 seconds
 and Wayland launch/exit on computer10 at 78ac9e3 (Qt mouse-grab warnings).
-Cycle 5 was tested offscreen; Qt6 and Python 3.10/3.11 remain untested. The static and runtime checks are not a
-formal proof or a security audit.
+The user subsequently confirmed all 78 cycle-5 tests passing in 1.759
+seconds on computer10 at fb73f9e and a Wayland launch/exit with the Qt
+mouse-grab warnings. Cycle 6 was tested offscreen. Qt6 and actual Python
+3.10/3.11 interpreters remain untested. The static and runtime checks are
+not a formal proof or a security audit.
