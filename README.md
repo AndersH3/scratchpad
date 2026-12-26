@@ -316,8 +316,9 @@ the expected Prospector tools and its effective Qt allow-list, and
 continues running later tools after a subprocess failure.
 The owner confirmed the same raw counts and zero actionable findings
 on computer10 at 9b7b180: the gate exited 0 and all 87 tests passed
-in 1.779 seconds. That raw transcript also passes the stricter cycle 8
-parser; a fresh cycle 8 computer10 run has not yet been reported.
+in 1.779 seconds. The owner subsequently confirmed the stricter cycle 8 gate at d68b43d:
+identical raw counts, zero actionable findings, gate exit 0 and all
+93 tests passed in 1.765 seconds on computer10.
 Use trusted installed dependencies:
 
 ```bash

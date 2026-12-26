@@ -690,6 +690,35 @@ confirmed the old parser accepted a deliberately inconsistent report
 that the new tests reject. Qt6-only and live Wayland remain untested
 in this cycle. No new analyzer or runtime dependency is required.
 
+### Computer10 follow-up (owner-reported, 2026-12-26)
+
+The owner supplied a terminal transcript showing a fast-forward to
+`d68b43d505adf2b18e2c0cc9e13216f5c21b925806e0fee1007b3a39165b8d15`, execution of the stricter
+quality gate, and a complete offscreen unittest run. The AI reviewed
+the transcript and verified all 29 repository blobs at the tested
+revision. The transcript (not redistributed) is 29390 bytes,
+SHA-256 `a87b4eb00f39db8dc913103ebb9ada76eaf4b5ed3875bca4b3ebf36a2ba99e8f`,
+MD5 `da9c80f3b3e87e8a38da6f4d36e6bf7d`.
+
+| Tool | Cycle 7 computer10 raw | Cycle 8 computer10 raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+Pylint scored 9.995335820895523/10; the raw Pylint and Flake8
+exit codes were 16 and 1 for the previously approved callback
+diagnostics. The other three analyzers exited 0. The combined gate
+exited 0 and all 93 tests passed in 1.765 seconds, including the
+six new gate regressions. These results match the earlier local run.
+There is no raw reduction from cycle 7 and all actionable counts
+remain zero. The transcript does not show a fresh live Wayland launch
+or identify the Qt binding used by the offscreen tests. No code,
+tests, analyzer settings or dependencies are changed in this
+documentation-only follow-up.
+
 ## Reproduction
 
 The baseline and final checks used Python 3.13.5, PyQt5 5.15.11, Qt 5.15.15,
