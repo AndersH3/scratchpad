@@ -8,7 +8,7 @@
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `083368354182b8e07155f91b5c3a1efcd176907cd43f5c1dea6901635931d5c5`
+  `401bbcd66cdf079637071a77ea4e87d7f393950881a7158ce723685d5ae526e4`
 
 ## Scope and provenance
 
@@ -378,6 +378,24 @@ preservation, not a formal proof of comment accuracy or independent
 live Wayland, Qt6-only or computer10 behavior. The AI updated the
 per-file inventory, project documentation and integrity table.
 
+## Source documentation computer10 verification follow-up (2026-12-26)
+
+Starting commit: `401bbcd66cdf079637071a77ea4e87d7f393950881a7158ce723685d5ae526e4`.
+The owner supplied a terminal transcript of the fast-forward, five
+analyzer outputs and all 93 tests passing in 1.786 seconds on
+computer10. The AI reviewed the transcript, verified all 29 starting
+Git blob identities and replayed the reported outputs through the
+current analyzer parser, reconstructing a successful combined gate
+decision. The transcript itself does not print the aggregate exit
+status. The raw counts were 1/0/0/0/1 with zero actionable findings.
+The AI chose to record the aggregate results and transcript integrity
+identifiers without publishing the raw log or local paths. Only
+README, STATIC_ANALYSIS and this disclosure (including its file
+integrity table) changed. All application code, comments, contracts,
+tests, dependencies and analyzer configuration remain intact. The
+offscreen transcript does not identify the selected Qt binding and
+is not live Wayland or separate Qt6-only testing.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -458,8 +476,8 @@ included for context.
 | `CREDITS.md` | 5190 | `ee16af8bb59aa77cd6ccba0749fb273582ec9658df0770b942376e0a7d76934b` | `63c3dc27069c50a1ab49eb4688c0ba69` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
 | `NOTES.md` | 13200 | `cb8af198ad43d354fccc19d7c1e606ba9885a8ad5bd18c3c4025a5eb22941dec` | `8443225e7119791ece6c9ab3cea8f665` |
-| `README.md` | 18229 | `48c9efda8ce8bd68a88517770e1b97c221abbff0ca101738826596cc6c8cd181` | `5f4c7f4c069b5851269a1561d6ada054` |
-| `STATIC_ANALYSIS.md` | 45048 | `b138828edd7df5043ba0e40bea0d70b2b77aad1c68f674dc790c30165a766f99` | `52dc516129a83f92d781ec1fe4a55e67` |
+| `README.md` | 18480 | `99c99cd9e6add8d1863f80d56e84b2511b980c2bfc8f73eaf97566a10993513b` | `564358337ab92582913415bc718b25d7` |
+| `STATIC_ANALYSIS.md` | 46470 | `04c5643d2a9d0a755ee5bea73fde23b01ef4d1ddc8a27b668d98114676502c1c` | `5d039e57bc72fbf483aa2c8a71af4195` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
 | `prospector-native-qt.yaml` | 447 | `0d5b16cdb55e8c0a0b35b4364ec02cf9b4e14964a4c58e50ef41fc18f7da0eea` | `f4c6e8a8c47a204275bfcd94b2819b5f` |
 | `requirements-dev.txt` | 377 | `016b216229f1e7f273e34c26f24e9063453afd1c8a6f9f3b1bf5bfcf6ea5bf72` | `c168fabb66547f4628ca58593ed47d8f` |

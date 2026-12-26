@@ -748,6 +748,35 @@ The comment pass is not an
 attempt to lower the raw finding count. This is an offscreen Qt5 test
 run, not a new computer10, Qt6-only or live Wayland verification.
 
+### Source documentation computer10 follow-up (owner-reported, 2026-12-26)
+
+The owner supplied a terminal transcript showing a fast-forward to
+`401bbcd66cdf079637071a77ea4e87d7f393950881a7158ce723685d5ae526e4`,
+the five analyzer reports and the complete offscreen test suite.
+The AI reviewed the transcript and checked all 29 repository file
+blobs at that revision. The transcript (not redistributed) is
+30176 bytes, SHA-256 `420afbaae065b5f0f998727596cac081e7703c8e24a83c18a65b9bcff718df6f`,
+MD5 `fb80638d065fda2b9318068a3b5fe7ad`.
+
+| Tool | Raw findings | Approved | Actionable | Raw exit |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 0 | 16 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 0 | 1 |
+
+Pylint scored 9.995335820895523/10. All 93 tests passed in
+1.786 seconds on computer10. The recorded findings and individual
+exit codes match the previous local results. The transcript does not
+explicitly print the combined gate exit code. Replaying all five
+reports through the current parser and reconstructing the gate
+decision yielded 0, including recognition of the relocated callback
+at line 323. This is a reconstruction, not an independent execution
+on computer10. The log does not identify the selected Qt binding or
+show a live Wayland launch. No code, contract, test, analyzer or
+dependency changes are made in this documentation-only follow-up.
+
 ## Reproduction
 
 The baseline and final checks used Python 3.13.5, PyQt5 5.15.11, Qt 5.15.15,

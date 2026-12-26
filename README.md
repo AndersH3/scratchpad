@@ -331,7 +331,11 @@ The owner confirmed the same raw counts and zero actionable findings
 on computer10 at 9b7b180: the gate exited 0 and all 87 tests passed
 in 1.779 seconds. The owner subsequently confirmed the stricter cycle 8 gate at d68b43d:
 identical raw counts, zero actionable findings, gate exit 0 and all
-93 tests passed in 1.765 seconds on computer10.
+93 tests passed in 1.765 seconds on computer10. The owner also confirmed
+the source documentation revision (401bbcd): the same analyzer counts,
+zero actionable findings and 93 tests passed in 1.786 seconds. The
+combined exit was reconstructed as 0 from the recorded reports,
+not explicitly printed.
 Use trusted installed dependencies:
 
 ```bash
