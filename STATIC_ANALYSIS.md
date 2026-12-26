@@ -72,7 +72,7 @@ requirements, contract-negative controls and third-party stub limitations.
 The 50% goal is an improvement target, not a reason to weaken validation,
 misname Qt callbacks or hide remaining findings. Intermediate worktree results are not separate release baselines.
 
-## Cycle 2 (current)
+## Cycle 2 (historical)
 
 Date: 2026-12-26. Starting revision:
 `686d1b861d5123e4970d0ee310e60b4dfecb48f47d068c51df96d40b9936674d`.
@@ -156,6 +156,72 @@ compatibility merely to reach an arbitrary zero raw count. A subsequent
 cycle should again report raw counts and any unavoidable interface
 requirements separately.
 
+## Cycle 3 (current)
+
+Date: 2026-12-26. Starting revision:
+`ea4960f0b3286192d7afe2720a1cb39b20b5d681266466ea57f8038954fd8c32`.
+
+All twelve Python files were analyzed, including the shared Qt binding and
+every test module. The exact analyzer versions, settings and raw-count
+method were retained. No rules were suppressed, no contracts were disabled,
+and no files or tests were excluded.
+
+| Tool | Cycle 2 | Target maximum | Cycle 3 | Reduction | Target |
+|---|---:|---:|---:|---:|---|
+| Pylint | 6 | 3 | 5 | 16.7% | Not met |
+| Prospector | 4 | 2 | 4 | 0% | Not met |
+| BasedPyright | 17 | 8 | 7 | 58.8% | Met |
+| Ruff | 0 | 0 | 0 | Remains zero | Met |
+| Flake8 | 1 | 0 | 1 | 0% | Not met |
+
+Pylint score: 9.9666/10 (zero fatal/error, two convention, one warning,
+two refactor findings). BasedPyright reports zero errors. Ruff passes.
+The other analyzers retain nonzero exit statuses due to the raw findings.
+
+### Changes and verification
+
+- Share the Qt/QScintilla binding selection and common compatibility
+  exports in scratchpad_qt.py; remove duplicate export declarations.
+  Both historical modules retain exactly the same export-name sets and
+  refer to the same Qt objects. Runtime still prefers complete Qt6.
+- Mark real overrides using the standard typing override decorator (the
+  typing-extensions backport on Python 3.10/3.11). Keep Qt's callback name.
+- Normalize exact modifier comparisons using the existing integer value
+  adapter, and make untrusted pair/tag checks explicitly type-safe. A
+  malformed, unhashable route tag now fails its Deal postcondition
+  instead of raising an unrelated hashing error.
+- All 63 tests pass on real Qt5/QScintilla offscreen widgets, including
+  two new regression tests for enum payloads and malformed route tags.
+  The modifier tests also verify numeric equality against native Qt
+  equality over all 32 tested modifier combinations.
+- Deal's own static extractor identifies the same 130 contracts across
+  eight functions, in the same order and with identical messages.
+  AST checks confirm all predicate records unchanged except two
+  intentional numeric modifier comparisons in accepts_text. The existing
+  PRE and POST witness tables are exactly unchanged. All 114 original
+  negative controls and all 16 effect/exception declarations are retained.
+  Python compilation passes.
+
+### Remaining raw findings
+
+| Tool / class | Count | Reason |
+|---|---:|---|
+| Pylint invalid-name / Flake8 N802 | 1 each | Qt requires eventFilter as the virtual callback name. |
+| Pylint and Prospector unidiomatic-typecheck | 1 each | Exact integer validation must reject bool and int subclasses. |
+| Pylint and Prospector unused-argument | 1 each | The document length participates in typing_carets contracts. |
+| Pylint and Prospector argument-count rules | 2 each | The existing six-argument route_key interface, including positional and keyword/default binding, is retained. |
+| BasedPyright reportUnreachable | 2 | Pre-3.12 override backports are unreachable on the 3.13 target, but needed on supported older interpreters. |
+| BasedPyright reportUnknownMemberType | 3 | Installed Deal decorator and introspection typing boundaries. |
+| BasedPyright reportUnknownVariableType | 1 | Installed Deal get_contracts signature. |
+| BasedPyright reportUnusedParameter | 1 | Contract-only document length. |
+
+The 50% targets for Pylint, Prospector and Flake8 were not met. Rather
+than renaming required callbacks, weakening exact validation, removing
+contract information, breaking a public function signature or suppressing
+diagnostics to reach a numeric target, this cycle retains and explains
+the remaining findings. Future work should distinguish actionable defects
+from justified interface/contract findings, while reporting raw counts.
+
 ## Reproduction
 
 The baseline and final checks used Python 3.13.5, PyQt5 5.15.11, Qt 5.15.15,
@@ -185,6 +251,7 @@ include any newly added Python source/test files in the analysis. The
 checks were performed in an offscreen Debian-style environment, not on
 computer10's live Wayland desktop. The user reported the preceding keypad fix working, and provided a log
 showing all 59 cycle-1 tests passed on computer10 and normal Wayland
-application launch/exit. The cycle-2 event-filter refactor has not yet
-been manually retested on that desktop or against Qt6. The static and runtime checks are not a
+application launch/exit. The user subsequently reported all 61 cycle-2 tests passing and a clean
+Wayland launch/exit on computer10. Cycle 3 has not been retested on that
+desktop or against Qt6. The static and runtime checks are not a
 formal proof or a security audit.

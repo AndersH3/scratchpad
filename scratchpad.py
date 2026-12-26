@@ -5,6 +5,13 @@ from collections.abc import Callable, Sequence
 from functools import partial
 from typing import Protocol, cast
 
+if sys.version_info >= (3, 12):
+    from typing import override
+else:
+    from typing_extensions import override
+
+# Keep public Qt aliases for scripts/tests using the historical entry point.
+import scratchpad_qt as qt_binding
 from scratchpad_core import (
     Range,
     complement,
@@ -14,26 +21,28 @@ from scratchpad_core import (
     typing_carets,
     union_ranges,
 )
-
-# Keep public Qt aliases for scripts/tests using the historical entry point.
 from scratchpad_keys import (
     ACTIONS,
     ARROWS,
     NAVIGATION,
+    is_keypad_navigation,
+    route_key,
+)
+from scratchpad_qt import (
     Event,
-    Key,
     Mod,
     ModifierFlags,
-    Qsci,
     Qt,
     QtCore,
     QtGui,
     QtWidgets,
     S,
-    is_keypad_navigation,
-    route_key,
     sip,
 )
+
+# The two here are compatibility exports rather than implementation imports.
+Key = qt_binding.Key
+Qsci = qt_binding.Qsci
 
 __all__ = [
     "ACTIONS",
@@ -41,15 +50,6 @@ __all__ = [
     "NAVIGATION",
     "Clipboard",
     "Editor",
-    "Event",
-    "Key",
-    "Mod",
-    "Qsci",
-    "Qt",
-    "QtCore",
-    "QtGui",
-    "QtWidgets",
-    "S",
     "Scratchpad",
     "complement",
     "is_keypad_navigation",
@@ -58,11 +58,11 @@ __all__ = [
     "normalize",
     "route_key",
     "selection_bytes",
-    "sip",
     "typing_carets",
     "union_ranges",
 ]
 
+__all__.extend(qt_binding.__all__)
 SELECTION_REQUIRED = frozenset(
     {"cut", "copy", "delete_selected", "swap_selected"}
 )
@@ -273,6 +273,7 @@ class Editor(S):
         """Delegate movement, wrapping and Unicode to Scintilla."""
         _ = self.SendScintilla(NAVIGATION[key][extend])
 
+    @override
     def eventFilter(
         self, a0: QtCore.QObject | None, a1: QtCore.QEvent | None
     ) -> bool:

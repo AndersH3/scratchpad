@@ -1,1 +1,3 @@
 deal==4.24.6
+# Standard typing.override backport only on interpreters before 3.12.
+typing-extensions>=4.4; python_version < "3.12"

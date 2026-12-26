@@ -108,3 +108,12 @@ reimplement validation. Deal's supported short-form mapping preserves the
 original route_key argument signature, default flag, and individual
 predicate logic. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) for the
 before/after checks, including the static extractor and runtime audit.
+
+## Cycle 3 shared Qt interface
+
+All runtime Qt/QScintilla imports and alias definitions originate in
+scratchpad_qt.py, rather than repeating the binding selection or common
+export names. Python's standard override decorator (or its supported
+backport) identifies Qt overrides without changing the callback names.
+The exact integer and route signature requirements are intentionally
+preserved. See STATIC_ANALYSIS.md for raw counts and limitations.

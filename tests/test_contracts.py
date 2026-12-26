@@ -9,6 +9,7 @@ import itertools
 import random
 import unittest
 from collections.abc import Callable
+from enum import Enum
 from typing import cast
 
 import deal
@@ -28,6 +29,7 @@ from scratchpad_keys import (
     Mod,
     ModifierFlags,
     accepts_text,
+    enum_value,
     is_keypad_navigation,
     route_key,
 )
@@ -331,6 +333,13 @@ POST: dict[
 }
 
 
+def _validate_result(
+    contract: Ensure, args: tuple[object, ...], incorrect: object
+) -> None:
+    """Challenge an individual Deal postcondition with a false result."""
+    contract.validate(*args, result=incorrect)
+
+
 class ContractTests(unittest.TestCase):
     """Audit Deal contract coverage and independent policy behavior."""
 
@@ -376,7 +385,36 @@ class ContractTests(unittest.TestCase):
                         # precondition.
                         _ = function(*args)
                         with self.assertRaises(deal.PostContractError):
-                            post[name].validate(*args, result=incorrect)
+                            _validate_result(post[name], args, incorrect)
+
+    def test_route_shape_rejects_malformed_tags(self) -> None:
+        """Non-string and unhashable tags fail the shape contract cleanly."""
+        shape = next(
+            contract
+            for contract in get_contracts(route_key)
+            if isinstance(contract, Ensure)
+            and contract.message == "one recognized route with payload"
+        )
+        args = (A, N, True, False, "a")
+        self.assertEqual(route_key(*args), ("text", "a"))
+        malformed: tuple[object, ...] = (
+            ([1], None), ({"invalid": True}, None),
+            (1, None), ("unknown", None)
+        )
+        for incorrect in malformed:
+            with (
+                self.subTest(result=incorrect),
+                self.assertRaises(deal.PostContractError),
+            ):
+                _validate_result(shape, args, incorrect)
+
+    def test_enum_value_accepts_only_integer_enum_payloads(self) -> None:
+        """Qt6-style standard Enum values and native Qt5 flags both work."""
+        enum_type = Enum("Example", {"INTEGER": 7, "TEXT": "7"})
+        self.assertEqual(enum_value(enum_type.INTEGER), 7)
+        self.assertEqual(enum_value(CTRL), 0x04000000)
+        with self.assertRaisesRegex(TypeError, "must be an integer"):
+            _ = enum_value(enum_type.TEXT)
 
     def test_random_interval_union_complement_and_extraction(self) -> None:
         """Verify random interval union complement and extraction."""
@@ -442,6 +480,11 @@ class ContractTests(unittest.TestCase):
             ):
                 if bit:
                     mods = cast(ModifierFlags, mods | flag)
+            # All combinations must preserve exact Qt flag comparisons.
+            for flag in (N, CTRL, ALT):
+                self.assertEqual(
+                    mods == flag, enum_value(mods) == enum_value(flag)
+                )
             for value in ("", "a", "@", "å", "🙂", "\t", "\ud800"):
                 decision = accepts_text(value, A, mods)
                 for enabled, repeat in itertools.product(

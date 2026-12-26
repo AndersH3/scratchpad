@@ -1,4 +1,4 @@
-"""Qt binding selection, command tables and contracted keyboard policy.
+"""Command tables and contracted keyboard policy.
 
 Keeping the allowlist separate makes the application easier to audit:
 both mouse and keyboard cursor motion use the same native message IDs.
@@ -9,30 +9,23 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Callable
 from enum import Enum
-from typing import TYPE_CHECKING, Literal, TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 # Retain the conventional deal.* decorator spelling for Deal's own
 # static checker. The facade delegates directly to the installed library.
 import scratchpad_contracts as deal
 
-# Check the Scintilla binding first. Qt6 itself may be installed without
-# QScintilla, in which case the application must use Qt5 consistently.
-# The primary static-analysis target is Debian's PyQt5 SIP stubs.
-# Runtime still prefers a complete PyQt6 installation.
-if TYPE_CHECKING:
-    from PyQt5 import Qsci, QtCore, QtGui, QtWidgets, sip
+# Import the shared binding once and continue exposing the legacy names.
+import scratchpad_qt as qt_binding
+from scratchpad_qt import Key, Mod, ModifierFlags, S
 
-    ModifierFlags = QtCore.Qt.KeyboardModifier | QtCore.Qt.KeyboardModifiers
-else:
-    try:
-        from PyQt6 import Qsci, QtCore, QtGui, QtWidgets, sip
-    except ImportError:
-        from PyQt5 import Qsci, QtCore, QtGui, QtWidgets, sip
-    ModifierFlags = type(QtCore.Qt.KeyboardModifier.NoModifier) | type(
-        QtCore.Qt.KeyboardModifier.NoModifier
-        | QtCore.Qt.KeyboardModifier.ShiftModifier
-    )
-
+Event = qt_binding.Event
+Qsci = qt_binding.Qsci
+Qt = qt_binding.Qt
+QtCore = qt_binding.QtCore
+QtGui = qt_binding.QtGui
+QtWidgets = qt_binding.QtWidgets
+sip = qt_binding.sip
 
 __all__ = [
     "ACTIONS",
@@ -42,29 +35,15 @@ __all__ = [
     "KEYPAD_ARROW_DIGITS",
     "NAVIGATION",
     "SHORTCUTS",
-    "Event",
-    "Key",
-    "Mod",
     "ModifierFlags",
-    "Qsci",
-    "Qt",
-    "QtCore",
-    "QtGui",
-    "QtWidgets",
     "Route",
-    "S",
     "accepts_text",
     "enum_value",
     "is_keypad_navigation",
     "route_key",
-    "sip",
 ]
+__all__.extend(qt_binding.__all__)
 
-Qt = QtCore.Qt
-Key = Qt.Key
-Mod = Qt.KeyboardModifier
-Event = QtCore.QEvent.Type
-S = Qsci.QsciScintillaBase
 
 # Ten editing commands; nine also have a keyboard binding.
 ACTIONS = (
@@ -111,11 +90,11 @@ ACTIONS = (
 )
 
 
-def enum_value(value: int | ModifierFlags) -> int:
+def enum_value(value: Enum | int | ModifierFlags) -> int:
     """Qt 5 and Qt 6 use different Python representations for flags."""
     if isinstance(value, Enum):
         # PyQt6 uses Python enums; Qt5 provides integer-convertible flags.
-        raw: object = value.value
+        raw = cast(object, value.value)
         if isinstance(raw, int):
             return raw
         raise TypeError("Qt enum value must be an integer")
@@ -231,11 +210,11 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
     ),
     # Alt alone never types
     "ensure_05": lambda value, key, modifiers, result: (
-        modifiers != Mod.AltModifier or not result
+        enum_value(modifiers) != enum_value(Mod.AltModifier) or not result
     ),
     # Control alone never types
     "ensure_06": lambda value, key, modifiers, result: (
-        modifiers != Mod.ControlModifier or not result
+        enum_value(modifiers) != enum_value(Mod.ControlModifier) or not result
     ),
     # emulated shifted AltGr symbol
     "ensure_07": lambda value, key, modifiers, result: (
@@ -569,15 +548,22 @@ def _native_navigation(key: int, modifiers: ModifierFlags) -> bool:
 
 def _native_edit(key: int, modifiers: ModifierFlags) -> bool:
     """Return and Tab are the only unmodified native editing keys."""
-    return modifiers == Mod.NoModifier and key in EDIT_KEYS
+    return (
+        enum_value(modifiers) == enum_value(Mod.NoModifier)
+        and key in EDIT_KEYS
+    )
 
 
 def _valid_route(result: object) -> bool:
     """Check the tag and shape before checking route-specific payloads."""
-    return (
-        isinstance(result, tuple)
-        and len(result) == 2
-        and result[0] in {"action", "native", "text", "ignore"}
+    if not isinstance(result, tuple):
+        return False
+    items = cast(tuple[object, ...], result)
+    if len(items) != 2:
+        return False
+    tag = items[0]
+    return isinstance(tag, str) and tag in (
+        "action", "native", "text", "ignore"
     )
 
 

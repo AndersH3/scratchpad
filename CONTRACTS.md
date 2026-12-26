@@ -91,7 +91,11 @@ original messages and order. Cycle 2 uses Deal’s short-form argument
 mapping for the route predicates, with no change in predicate expressions.
 The typed facade returns the installed Deal decorators; both the static
 extractor and the runtime introspection audit still identify all 130
-contracts. All runtime contract counts and negative controls remain unchanged. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
+contracts. Cycle 3 retains all counts, order and messages. Two modifier predicates use
+numeric Qt flag equality; the route-shape helper rejects malformed tags
+without hashing them. Two additional regression tests exercise these
+representation boundaries. The original negative-control tables are
+unchanged. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
 
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of

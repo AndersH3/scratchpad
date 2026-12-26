@@ -131,8 +131,8 @@ class EditorInputTests(WidgetTestCase):
         position = QtCore.QPoint(2, 2)
         mime = QtCore.QMimeData()
         mime.setText("external drag")
-        for target in (self.editor, viewport):
-            with self.subTest(target=type(target).__name__):
+        for name, target in (("editor", self.editor), ("viewport", viewport)):
+            with self.subTest(target=name):
                 menu = QtGui.QContextMenuEvent(
                     QtGui.QContextMenuEvent.Reason.Mouse, position
                 )

@@ -6,7 +6,7 @@
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `686d1b861d5123e4970d0ee310e60b4dfecb48f47d068c51df96d40b9936674d`
+  `ea4960f0b3286192d7afe2720a1cb39b20b5d681266466ea57f8038954fd8c32`
 
 ## Scope and provenance
 
@@ -108,6 +108,29 @@ unchanged. See STATIC_ANALYSIS.md. The remaining 17 BasedPyright warnings
 and required Qt callback naming are not hidden. Qt6 and actual Wayland
 interaction with the new event filter remain unverified by the AI.
 
+## Static-analysis revision, cycle 3 (2026-12-26)
+
+Starting commit: `ea4960f0b3286192d7afe2720a1cb39b20b5d681266466ea57f8038954fd8c32`. The AI selected a shared Qt
+binding module, retained the old export name sets, introduced the standard
+override decorator with a conditional typing-extensions backport on
+Python 3.10/3.11, clarified numeric modifier comparisons and untrusted
+tuple checks, added two regression tests, and updated the documentation
+and hashes. The user supplied computer10 terminal output confirming all
+61 cycle-2 tests passed and a clean Wayland launch/exit. Cycle 3 itself
+was tested on real offscreen Qt5 widgets; all 63 tests and compilation
+passed. The AI compared Deal static extraction and predicate-record
+ASTs, confirming all 130 contracts and their messages/order, 114 original
+negative controls and 16 marker declarations remain; two modifier
+predicates intentionally use numeric equality. The existing PRE/POST
+tables are unchanged.
+
+Pylint 6 to 5, Prospector 4 to 4, BasedPyright 17 to 7 (zero errors),
+Ruff remains zero, Flake8 remains 1. Three raw targets were not met;
+the AI chose to preserve required Qt names, strict integer validation,
+the contract-only parameter and public route signature rather than
+introduce suppressions or incompatible changes. See STATIC_ANALYSIS.md.
+Qt6 and Python 3.10/3.11 runtime behavior were not independently tested.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -141,7 +164,8 @@ third-party service as part of this revision.
   verified 16 side-effect/exception declarations. The tests also include
   deterministic randomized range checks and exhaustive short normalization
   cases. See [CONTRACTS.md](CONTRACTS.md) for exact scope and exceptions.
-- The current cycle-2 run passed 61 tests and Python compilation. The
+- Cycle 2 passed 61 tests and Python compilation; cycle 3 passed 63 tests
+  and compilation. The
   existing 130 contracts and individual negative controls were retained.
   Python compilation also passed. No formal verification, exhaustive large
   document testing, independent comprehensive security audit,
@@ -178,23 +202,24 @@ included for context.
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
 | `.gitignore` | 73 | `42c74a266546cb735ff3aa927f8268eb74ab97dc56a9888e272278c78f012ffb` | `f22b4a9deea54f84ea0d4d2118fc954e` |
-| `CONTRACTS.md` | 7692 | `f11574a44cc59281ef32ad1fb8ebca35e463dbf7ea84268ebd385ae8f625bf98` | `ddf8e62f7ecf5b26195fff442e9a855f` |
-| `CREDITS.md` | 4582 | `7db7eb796d9d1d200b52d4d3dcef4935fe5b0f65ea81270174af2cda8a4e550c` | `c5789a2131ebb869e94c4ba68ada17ba` |
+| `CONTRACTS.md` | 7920 | `121448f1ae2b75a926da67c3fcdd239498bfa43bcfd3c1e17f7df330c0a84ee1` | `dcb81aa1e4cd9959c598a12ef09e51e6` |
+| `CREDITS.md` | 4816 | `be80269ff59818f4495c0da3cee31b7807012d4bd0544ef48af9cb83a2c4c2ca` | `710b8acc26e8f7ea6bfa44a6344132ab` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 6267 | `9edc311cf752a8cef8b1e7692b6cf29f7cf5ffa4f4eeac34b60fb9765135fb49` | `bdc21893af438979a0571e8933a75e06` |
-| `README.md` | 12721 | `b9a107dac799feb4635f1938ebce3c14a6047bbb3240fca46b3ee6c626db1a2a` | `a7ceeaefa43be9e41776ec47096274f2` |
-| `STATIC_ANALYSIS.md` | 11307 | `94672f270bec75f641d4d5e3691c605c8965bca7eb23ff78d696dc40b62596d0` | `d549d14a023d501a16e955dafa60a2c5` |
+| `NOTES.md` | 6716 | `0bdce9c5208742502a8e815164b7ea94f28f2e6491b536be4d28996159572a92` | `a09d04e630de3a54ca26ce0687bc2b44` |
+| `README.md` | 12924 | `9f25f41ac7139e61c769aabffd16844e415421b5de471805f7a3ede6d6fd6843` | `43607011987164897f7969b65fdca504` |
+| `STATIC_ANALYSIS.md` | 15156 | `102a7e3dccc748f8549bd20b4d6421dcdab2823255a43c10ea4330acd2785e82` | `c366a8cf6b94f01bec0c231b3630ca43` |
 | `prospector-all-files.yaml` | 99 | `70a9dc42a2aff8d2846bc7865702e1da2a89d867d782dea0c6da2afba6afcebe` | `03504f10fa5dd8cc094e79322901e8b3` |
 | `requirements-dev.txt` | 196 | `613fe496da9b84928ac2863e86f3a5af9c41ce1bcfd82b887ca26c56a731eb16` | `dda6b5e4a95c997daf90c1d723a72d82` |
-| `requirements.txt` | 13 | `7d3edcadc2592b5b58c4540734e81fdbf7397f8f32ebb92a72e3c8279335c369` | `353b139017c94dfc3ffb099a33ec1bc7` |
-| `scratchpad.py` | 19549 | `61d53de000bdc3c69a3cbcceed0b87585e6339b4e84d7ffc2215b506b4248703` | `c500ee989543a69650671f743cd0a57e` |
+| `requirements.txt` | 131 | `a71e321875147f75e3939c4c4e10bcefeffc13f5242dd53e33762783903126a6` | `774a2daf21515c487f164396f4a949d9` |
+| `scratchpad.py` | 19758 | `d4d2dbad88741a9eef944989018cffb0e5b55c830031cf944b5ee6cc560049ef` | `14e7355f75860cd2dc9ace3e7830408f` |
 | `scratchpad_contracts.py` | 1204 | `186f0b965d622d73acedb24396f06109d49331591fa837b833313cdcb93d9f1b` | `065f1fbf8c23110743d9d8c2cc5e76ec` |
-| `scratchpad_core.py` | 24518 | `fc3352c45dc46b2f3800a3f52ffeec9d2edd369310e1039ad6a968588cd7a77d` | `24fae9dc5fffa06ae89a0ec207f73a81` |
-| `scratchpad_keys.py` | 29027 | `da62885c8e1faa64db08648b1c96938d44845bbf8b582065022270f1a78331d7` | `fcf1554b620b153921fec6cd59978582` |
+| `scratchpad_core.py` | 24686 | `0315e096890567cd5360ee42c5b7f438f16a0005c9116f4031f42155e3ae17cb` | `8a255fd8a07a288d7926e8a658bdfdd3` |
+| `scratchpad_keys.py` | 28600 | `739388c38ca6a85102ecc5f477aec7be305f435f130927a8a24d00954f717c28` | `6e377c4569ea57fdbc1957c02c437848` |
+| `scratchpad_qt.py` | 1267 | `15905a9c6cb845b8842d1a6c9d72963e3843e65c320fe9b999ea946b76acaf8c` | `0e284a7c2ec65370d22263e1bcabe709` |
 | `tests/__init__.py` | 58 | `f67e1f4e13f56a15c30fd71843c9715be288d1c2f87afe531e4084163d8501ba` | `30a98a1c1fc86e36c92eaf50e02e07bb` |
 | `tests/test_clipboard.py` | 8270 | `7a499dfca8ad4a007ddabb129e9494da4939c86b5911907887b0f2cd77a56afc` | `2dc9893c3964a273ec30add10be1d55a` |
-| `tests/test_contracts.py` | 22139 | `9ffc435f1096206d80bc1aa2a2232e7ba7240da4eca3d3d105f4e67fca6d9538` | `d5aa67e0374ce43c02f99bc4534d65e5` |
+| `tests/test_contracts.py` | 23920 | `3876fc4d5c17a4ab635ba0790a74ddee5225872f5d0c714dfb860a165b8fae4c` | `124efd1784e1aa942e025f0adcc40abe` |
 | `tests/test_deletion.py` | 12857 | `62c38dc7dfa24678bb67227af9198e0102ed0c895e0f9c832cc13e727fd36dc9` | `0550a777be6641c2d8ce2e5d09f76dd0` |
-| `tests/test_editor_input.py` | 7587 | `99ed25573075362717aa22d87cd90df206a7ac800c946a256ace4f692ec74e4d` | `ebcf67f9c19631bb4196a9448e2e0f77` |
+| `tests/test_editor_input.py` | 7602 | `463c5102eea9e168f4bb2c4fcf291da066de4ffab3376ac44b7378a0387b155c` | `5f470df55dd4d15ee567dbc017cd4654` |
 | `tests/test_scratchpad.py` | 20472 | `2cf9db63ff4d7306345073e97ac98e479a8e65cb30b1249fab2b148a139c8a71` | `b9c14669751faac6678b5239b3784ffe` |
-| `tests/widget_fixture.py` | 5104 | `1eb3d830768827e1ecfccca408c833ec1bb178b30d53a059b2f7a38281479828` | `e8bafaa83a4ccdf0e7bb109786e6d5a5` |
+| `tests/widget_fixture.py` | 5271 | `8ec0fa581fe04f781e7aec95f0f3a7259663f70ca67b3e06644126df50d7a0ea` | `f0bec0d167209cfaa3b3dd7fbc9f4da1` |

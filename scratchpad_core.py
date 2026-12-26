@@ -10,7 +10,7 @@ import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable
 from itertools import accumulate, pairwise
-from typing import TypedDict
+from typing import TypedDict, cast
 
 # Retain the conventional deal.* decorator spelling for Deal's own
 # static checker. The facade delegates directly to the installed library.
@@ -142,7 +142,12 @@ def normalize(data: bytes) -> bytes:
 
 def _pairs(ranges: Iterable[object]) -> bool:
     """Check pair shape before coordinate arithmetic."""
-    return all(isinstance(pair, tuple) and len(pair) == 2 for pair in ranges)
+    # A native tuple can contain any object until the coordinate checks
+    # run; only its arity is tested here.
+    return all(
+        isinstance(pair, tuple) and len(cast(tuple[object, ...], pair)) == 2
+        for pair in ranges
+    )
 
 
 def _exact_int(value: object) -> bool:

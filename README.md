@@ -31,7 +31,9 @@ for the standard-library APIs and type syntax used here.
 
 The virtual environment avoids modifying Debian's system Python packages.
 No Textadept/SciTE installation, compiler, editor-source fork, web engine or
-additional Python package is needed beyond Deal and the GUI dependencies.
+additional Python package is needed beyond Deal and the GUI dependencies
+(on Python 3.10/3.11, requirements also installs typing-extensions for
+the standard override decorator backport).
 Deal must be installed before starting the program. Normal, non-optimized
 Python execution checks contracts; do not use `python -O` if checking is
 required.
@@ -208,14 +210,15 @@ persistence after exit or real desktop input-method behavior.
 
 - `scratchpad.py`: Qt window, native editing adapter, clipboard transactions.
 - `scratchpad_core.py`: contracted byte/range transformations.
-- `scratchpad_keys.py`: Qt binding selection, command allowlist and contracted event routing.
+- `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
+- `scratchpad_keys.py`: command allowlist and contracted event routing.
 - `scratchpad_contracts.py`: typed facade for the installed Deal decorators.
 - `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
 - `tests/test_clipboard.py`, `test_deletion.py`, `test_editor_input.py`:
   native Qt/Scintilla feature and isolation regressions.
 - `tests/widget_fixture.py`: shared native-widget and QtTest fixture.
 - `tests/test_contracts.py`: Deal introspection and negative controls.
-- `requirements.txt`: pinned Deal runtime dependency.
+- `requirements.txt`: pinned Deal and conditional typing-extensions backport.
 - [CONTRACTS.md](CONTRACTS.md): contract counts, scope and exclusions.
 - [CREDITS.md](CREDITS.md): upstream software credits and license references.
 - [AI_DISCLOSURE.md](AI_DISCLOSURE.md): AI contribution, validation and file hashes.

@@ -1,11 +1,17 @@
 """Shared offscreen native-widget fixture and QtTest functions."""
 
 import os
+import sys
 import unittest
 from collections.abc import Callable, Sequence
 from functools import cached_property
 from importlib import import_module
 from typing import TYPE_CHECKING, ClassVar, cast
+
+if sys.version_info >= (3, 12):
+    from typing import override
+else:
+    from typing_extensions import override
 
 from scratchpad import (
     Editor,
@@ -102,6 +108,7 @@ class WidgetTestCase(unittest.TestCase):
         return self.window.editor
 
     @classmethod
+    @override
     def setUpClass(cls) -> None:
         """Start or reuse the shared Qt application before constructing
         widgets.
@@ -113,12 +120,14 @@ class WidgetTestCase(unittest.TestCase):
             else QtWidgets.QApplication([])
         )
 
+    @override
     def setUp(self) -> None:
         """Show a fresh widget with an isolated clipboard for each test."""
         self.window.show()
         self.editor.setFocus()
         self.app.processEvents()
 
+    @override
     def tearDown(self) -> None:
         """Close the widget and process pending Qt deletion events."""
         _ = self.window.close()
