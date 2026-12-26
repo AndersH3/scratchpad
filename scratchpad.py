@@ -7,7 +7,6 @@ from functools import partial
 from typing import Protocol, cast
 
 # Keep public Qt aliases for scripts/tests using the historical entry point.
-import scratchpad_qt as qt_binding
 from scratchpad_compat import override
 from scratchpad_core import (
     Range,
@@ -28,9 +27,13 @@ from scratchpad_keys import (
     route_key,
 )
 from scratchpad_qt import (
+    NO_FOCUS,
+    STRONG_FOCUS,
     Event,
+    Key,
     Mod,
     ModifierFlags,
+    Qsci,
     Qt,
     QtCore,
     QtGui,
@@ -39,31 +42,15 @@ from scratchpad_qt import (
     sip,
 )
 
-# The two here are compatibility exports rather than implementation imports.
-Key = qt_binding.Key
-Qsci = qt_binding.Qsci
-
 __all__ = [
-    "ACTIONS",
-    "ARROWS",
-    "NAVIGATION",
-    "Clipboard",
-    "Editor",
-    "KeyEvent",
-    "Scratchpad",
-    "TypingPlan",
-    "complement",
-    "is_keypad_navigation",
-    "main",
-    "merge_ranges",
-    "normalize",
-    "route_key",
-    "selection_bytes",
-    "typing_carets",
-    "union_ranges",
+    "ACTIONS", "ARROWS", "NAVIGATION", "Clipboard",
+    "Editor", "Event", "Key", "KeyEvent",
+    "Mod", "Qsci", "Qt", "QtCore",
+    "QtGui", "QtWidgets", "S", "Scratchpad",
+    "TypingPlan", "complement", "is_keypad_navigation", "main",
+    "merge_ranges", "normalize", "route_key", "selection_bytes",
+    "sip", "typing_carets", "union_ranges",
 ]
-
-__all__.extend(qt_binding.__all__)
 SELECTION_REQUIRED = frozenset(
     {"cut", "copy", "delete_selected", "swap_selected"}
 )
@@ -134,7 +121,7 @@ class Editor(S):
         self.installEventFilter(self)
         viewport.installEventFilter(self)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setFocusPolicy(STRONG_FOCUS)
         # Scintilla has its own document and key bindings; configure the
         # byte encoding and clear commands before accepting user input.
         send = self.SendScintilla
@@ -409,14 +396,14 @@ class Scratchpad(QtWidgets.QWidget):
 
     def _configure_tabs(self) -> None:
         """Use native mouse-operated tabs, without close icons."""
-        self.tabs.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.tabs.setFocusPolicy(NO_FOCUS)
         self.tabs.setTabsClosable(False)
         self.tabs.setMovable(False)
         self.tabs.setAcceptDrops(False)
         tab_bar = self.tabs.tabBar()
         if tab_bar is None:
             raise RuntimeError("Qt tab bar is unavailable")
-        tab_bar.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        tab_bar.setFocusPolicy(NO_FOCUS)
         tab_bar.setAcceptDrops(False)
         tab_bar.setSelectionBehaviorOnRemove(
             QtWidgets.QTabBar.SelectionBehavior.SelectRightTab
@@ -435,7 +422,7 @@ class Scratchpad(QtWidgets.QWidget):
         second_row = QtWidgets.QHBoxLayout()
         for index, (name, label, shortcut) in enumerate(commands):
             button = QtWidgets.QPushButton(label)
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.setFocusPolicy(NO_FOCUS)
             button.setToolTip(shortcut)
             if name in ("backspace", "delete_forward"):
                 button.setAutoRepeat(True)
@@ -447,7 +434,7 @@ class Scratchpad(QtWidgets.QWidget):
         )
         self.shortcut_toggle.setCheckable(True)
         self.shortcut_toggle.setChecked(True)
-        self.shortcut_toggle.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.shortcut_toggle.setFocusPolicy(NO_FOCUS)
         self.shortcut_toggle.setToolTip(
             "Toggle keyboard shortcuts, Backspace and physical arrow keys"
         )
@@ -459,7 +446,7 @@ class Scratchpad(QtWidgets.QWidget):
             button = QtWidgets.QPushButton(label)
             button.setAccessibleName("Move cursor " + direction.lower())
             button.setToolTip("Move cursor " + direction.lower())
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.setFocusPolicy(NO_FOCUS)
             button.setAutoRepeat(True)
             button.setMaximumWidth(48)
             _ = button.clicked.connect(partial(self._button_arrow, key))

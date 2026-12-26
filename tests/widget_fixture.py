@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING, ClassVar, cast
 from scratchpad import (
     Editor,
     Key,
-    Mod,
     Qt,
     QtCore,
     QtGui,
@@ -20,6 +19,7 @@ from scratchpad import (
 from scratchpad_compat import override
 from scratchpad_core import Range
 from scratchpad_keys import ModifierFlags
+from scratchpad_qt import NO_MODIFIER
 
 _ = os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -148,7 +148,7 @@ class WidgetTestCase(unittest.TestCase):
         """Invoke exactly the same dispatcher as a toolbar button."""
         return self.window.perform(name)
 
-    def key(self, key: Key, mods: ModifierFlags = Mod.NoModifier) -> None:
+    def key(self, key: Key, mods: ModifierFlags = NO_MODIFIER) -> None:
         """Deliver a real Qt key click and process pending events."""
         KEY_CLICK(self.editor, key, mods)
         self.app.processEvents()
@@ -162,7 +162,7 @@ class WidgetTestCase(unittest.TestCase):
         MOUSE_RELEASE(button, Qt.MouseButton.LeftButton)
 
     def repeat_key(
-        self, key: Key, mods: ModifierFlags = Mod.NoModifier
+        self, key: Key, mods: ModifierFlags = NO_MODIFIER
     ) -> None:
         """Deliver a native auto-repeat event and verify it was consumed."""
         event = QtGui.QKeyEvent(

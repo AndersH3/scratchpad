@@ -422,7 +422,7 @@ rather than imposing a dependency on newer Python. These raw findings
 are reported, not suppressed. No live Wayland or Qt6 testing of cycle 5
 was performed by the AI.
 
-## Cycle 6 (current)
+## Cycle 6 (historical)
 
 Date: 2026-12-26. Starting revision:
 `fb73f9ee2025281514535800ab4d70e2e44c747187909412a16cb9bc96b20313`.
@@ -500,6 +500,83 @@ three analyzers exit 0. The gate separately reports the actionable result.
   facade, original test modules, and runtime requirements are
   byte-identical to cycle 5. No application behavior was redesigned.
 
+## Cycle 7 (current): native Qt inference on computer10
+
+Date: 2026-12-26. Starting revision:
+`635ab06aa52e0905791861f0a2c2bec8ef960bb2ae2c19f3d9f081318a6964fa`.
+
+The owner supplied computer10 results for cycle 6: all 84 tests passed
+(1.784 seconds), but the original Pylint and Prospector runs reported
+160 and 156 findings respectively. Most were I1101 native-extension
+inference diagnostics. The owner's subsequent diagnostic run with the
+explicit Qt extension allow-list reported 42 Pylint findings: 38
+E1101 for native enum members and four C0103 naming findings (three
+Qt module aliases and the required callback). This differs from the
+local single-binding analysis environment. The new commit addresses
+those findings, but the post-change results on computer10 are not yet
+measured.
+
+### Changes
+
+- Centralize three native enum lookups in the existing Qt compatibility
+  module: no modifier, no focus and strong focus. Use standard Python
+  attribute lookup and type validation; the returned values are native
+  Qt enum members, not substitute integers or invented flags. Missing
+  or wrong-type members fail rather than silently defaulting. Use
+  these members in the application, keyboard policy and tests.
+- Replace redundant module alias assignments with direct imports and
+  explicit public export declarations, preserving the existing Qt
+  module objects and the legacy public binding names.
+- The combined gate now allows Pylint to inspect the 12 named Qt
+  extension modules (QtCore, QtGui, QtWidgets, Qsci, sip and QtTest for
+  each of PyQt5 and PyQt6). The new Prospector profile inherits the
+  original all-files profile and mirrors only that explicit allow-list.
+  This permits loading installed native extensions during analysis;
+  run it only with trusted dependencies. Neither general unsafe
+  extension loading nor a diagnostic suppression is enabled.
+- The existing original raw commands and profile remain available.
+  The gate still prints unfiltered reports, raw exit codes and counts;
+  the previously approved single callback naming finding per applicable
+  tool is the only permitted exception.
+
+### Local verification
+
+All 27 starting repository files were checked against their Git blob
+IDs. Using the same pinned local Python 3.13.5/PyQt5/Deal environment,
+the final analysis covers 17 Python files, including the three new
+native enum and re-export regression tests. The complete gate exits 0.
+
+| Tool | Cycle 6 local raw | Cycle 7 original-settings raw | Cycle 7 native-aware raw | Approved | Actionable |
+|---|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 1 | 0 |
+
+The raw Pylint finding is C0103 and the raw Flake8 finding is N802,
+both at Editor.eventFilter. The five analyzers have no local actionable
+findings. There is no further local raw reduction and the 50% raw
+target on computer10 cannot yet be evaluated on the new code. All
+87 tests pass (6.225 seconds during parallel analysis), and compilation
+passes. All eight contracted functions retain their 134 contracts and
+118 original individual negative controls. The original member
+references and replacement aliases represent the same native values.
+
+An independent temporary negative-control script imported a genuine
+QtCore member and queried a deliberately absent QtCore member. With
+the original settings both tools reported two extension-inference
+findings. With the new native-aware settings both Pylint and
+Prospector reported only the absent symbol; the real no-member check
+was not disabled. The probe is not part of the repository.
+
+The new regressions verify native values and their types, valid lookup
+and rejection of absent or wrong-type attributes, and identity of the
+historical public Qt re-exports. Qt6 and the actual dual-binding
+computer10 environment were not exercised locally. Confirm the gate
+and application on computer10 before claiming the reported findings
+have been eliminated there.
+
 ## Reproduction
 
 The baseline and final checks used Python 3.13.5, PyQt5 5.15.11, Qt 5.15.15,
@@ -510,8 +587,9 @@ pep8-naming 0.10.0, pycodestyle 2.15.0, pyflakes 4.1.0).
 
 Install the runtime prerequisites as described in README, then install the
 optional development tools in the same virtual environment.
-The explicit profile is `prospector-all-files.yaml`. Cycle 6 additionally
-pins typing-extensions 4.16.0 in the development environment.
+The original explicit profile is `prospector-all-files.yaml`. Cycle 6 additionally
+pins typing-extensions 4.16.0 in the development environment. Cycle 7
+uses the inherited `prospector-native-qt.yaml` in the combined gate.
 
 For the combined quality gate (exits 0 only when all findings are either
 absent or the exact approved Qt naming exceptions):
@@ -535,6 +613,14 @@ basedpyright --pythonpath "$(command -v python)" --pythonversion 3.13 --outputjs
 ruff check --output-format=json "${files[@]}"
 flake8 --format='%(path)s:%(row)d:%(col)d: %(code)s %(text)s' "${files[@]}"
 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
+```
+
+To reproduce the native-aware raw Pylint and Prospector runs independently:
+
+```bash
+qt_modules=PyQt5.QtCore,PyQt5.QtGui,PyQt5.QtWidgets,PyQt5.Qsci,PyQt5.sip,PyQt5.QtTest,PyQt6.QtCore,PyQt6.QtGui,PyQt6.QtWidgets,PyQt6.Qsci,PyQt6.sip,PyQt6.QtTest
+pylint --extension-pkg-allow-list="$qt_modules" --output-format=json2 "${files[@]}"
+prospector --profile prospector-native-qt.yaml --no-blending --die-on-tool-error --output-format=json --show-profile "${files[@]}"
 ```
 
 Use the same analyzer versions and scope when comparing later results;

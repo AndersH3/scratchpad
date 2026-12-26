@@ -16,6 +16,7 @@ from scratchpad import (
 )
 from scratchpad_core import Range
 from scratchpad_keys import ModifierFlags, enum_value
+from scratchpad_qt import NO_FOCUS, NO_MODIFIER
 from tests.widget_fixture import (
     KEY_CLICKS,
     MOUSE_CLICK,
@@ -64,7 +65,7 @@ class ScratchpadControlsTests(WidgetTestCase):
         for direction, button in self.window.arrow_buttons.items():
             self.assertTrue(button.isEnabled())
             self.assertTrue(button.autoRepeat())
-            self.assertEqual(button.focusPolicy(), Qt.FocusPolicy.NoFocus)
+            self.assertEqual(button.focusPolicy(), NO_FOCUS)
             self.assertIn(direction, button.accessibleName())
         self.window.shortcut_toggle.click()
         for button in self.window.arrow_buttons.values():
@@ -160,7 +161,7 @@ class ScratchpadControlsTests(WidgetTestCase):
             expected = state()
             for key in (Key.Key_Left, Key.Key_Right, Key.Key_Up, Key.Key_Down):
                 for mods in (
-                    Mod.NoModifier,
+                    NO_MODIFIER,
                     Mod.ShiftModifier,
                     Mod.KeypadModifier,
                     cast(
@@ -199,7 +200,7 @@ class ScratchpadControlsTests(WidgetTestCase):
             self.document(b"abc\ndef\nghi", [(5, 5)])
             _ = send(S.SCI_CHOOSECARETX)
             event = QtGui.QKeyEvent(
-                QtCore.QEvent.Type.KeyPress, key, Mod.NoModifier, "", True
+                QtCore.QEvent.Type.KeyPress, key, NO_MODIFIER, "", True
             )
             _ = self.app.sendEvent(self.editor, event)
             self.assertEqual(send(S.SCI_GETCURRENTPOS), position)
@@ -250,9 +251,9 @@ class ScratchpadControlsTests(WidgetTestCase):
                 for repeat in (False, True):
                     for args in (
                         (key, Mod.KeypadModifier, 0, 0, str(digit)),
-                        (key, Mod.NoModifier, scan, digit_sym, str(digit)),
-                        (key, Mod.NoModifier, scan, 0, str(digit)),
-                        (Key.Key_unknown, Mod.NoModifier, scan, arrow_sym, ""),
+                        (key, NO_MODIFIER, scan, digit_sym, str(digit)),
+                        (key, NO_MODIFIER, scan, 0, str(digit)),
+                        (Key.Key_unknown, NO_MODIFIER, scan, arrow_sym, ""),
                         (arrow, Mod.KeypadModifier, scan, arrow_sym, ""),
                         (arrow, Mod.ShiftModifier, scan, arrow_sym, ""),
                     ):
@@ -269,16 +270,16 @@ class ScratchpadControlsTests(WidgetTestCase):
                             )
                             self.assertEqual(self.clipboard.data, b"untouched")
             # Distinguish keypad navigation from normal dedicated Home.
-            post((Key.Key_Home, Mod.NoModifier, 79, 0xFF95, ""))
+            post((Key.Key_Home, NO_MODIFIER, 79, 0xFF95, ""))
             self.assertEqual(send(S.SCI_GETCURRENTPOS), 5)
-            post((Key.Key_Home, Mod.NoModifier, 110, 0xFF50, ""))
+            post((Key.Key_Home, NO_MODIFIER, 110, 0xFF50, ""))
             self.assertEqual(send(S.SCI_GETCURRENTPOS), 4)
             # Top-row digits continue to type even when shortcuts are off.
             for digit in (2, 4, 6, 8):
                 post(
                     (
                         Key(ord(str(digit))),
-                        Mod.NoModifier,
+                        NO_MODIFIER,
                         digit + 9,
                         ord(str(digit)),
                         str(digit),
@@ -464,13 +465,13 @@ class ScratchpadControlsTests(WidgetTestCase):
             (Key.Key_Delete, Mod.ControlModifier),
             (Key.Key_Delete, Mod.AltModifier),
             (Key.Key_Insert, Mod.ControlModifier),
-            (Key.Key_F1, Mod.NoModifier),
-            (Key.Key_F5, Mod.NoModifier),
+            (Key.Key_F1, NO_MODIFIER),
+            (Key.Key_F5, NO_MODIFIER),
             (Key.Key_Left, Mod.ControlModifier),
             (Key.Key_Return, Mod.ControlModifier),
             (Key.Key_Tab, Mod.ControlModifier),
             (Key.Key_Backtab, Mod.ShiftModifier),
-            (Key.Key_Menu, Mod.NoModifier),
+            (Key.Key_Menu, NO_MODIFIER),
         ):
             self.key(key, mods)
             self.assertEqual(self.editor.contents(), b"abc")

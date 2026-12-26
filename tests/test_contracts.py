@@ -38,6 +38,7 @@ from scratchpad_keys import (
     is_keypad_navigation,
     route_key,
 )
+from scratchpad_qt import NO_MODIFIER
 
 # The installed Deal 4.24.6 introspection functions accept unannotated
 # callables and arguments. Describe the actual subset used by the audit
@@ -78,7 +79,7 @@ _introspection: _IntrospectionAPI = deal.introspection
 
 # Each row names a real decorator and supplies its own invalid input or
 # hypothetical incorrect result. Do not execute any incorrect implementation.
-N = Mod.NoModifier
+N = NO_MODIFIER
 SHIFT = Mod.ShiftModifier
 CTRL = Mod.ControlModifier
 ALT = Mod.AltModifier

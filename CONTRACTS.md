@@ -121,6 +121,17 @@ contract-audit tests and the 118 original negative controls byte-identical
 to cycle 5. The compatibility import and developer-only quality gate
 introduce no new substantive scratchpad application policy.
 
+Cycle 7 centralizes three Qt enum lookups in a trivial library adapter
+(native_enum_member). It uses getattr and isinstance and rejects
+missing or wrong-type members; a separate 15-contract specification of
+the library operation would duplicate Python and Qt behavior. This is
+within the documented trivial-wrapper exception. The new integration
+regressions verify native values/types, lookup failures and identity of
+all historical Qt binding re-exports. No new independent pure editor
+policy is introduced. All 134 contracts and 118 original negative
+controls are retained; the only substitutions in policy and witness
+references are aliases for the corresponding native enum values.
+
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of
 the 43 preconditions rejects a deliberately invalid argument set, and

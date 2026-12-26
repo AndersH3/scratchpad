@@ -16,35 +16,32 @@ from typing import Literal, TypedDict, cast
 # static checker. The facade delegates directly to the installed library.
 import scratchpad_contracts as deal
 
-# Import the shared binding once and continue exposing the legacy names.
-import scratchpad_qt as qt_binding
-from scratchpad_qt import Key, Mod, ModifierFlags, S
-
-Event = qt_binding.Event
-Qsci = qt_binding.Qsci
-Qt = qt_binding.Qt
-QtCore = qt_binding.QtCore
-QtGui = qt_binding.QtGui
-QtWidgets = qt_binding.QtWidgets
-sip = qt_binding.sip
+# Re-export the native aliases directly from the single binding boundary.
+from scratchpad_qt import (
+    NO_MODIFIER,
+    Event,
+    Key,
+    Mod,
+    ModifierFlags,
+    Qsci,
+    Qt,
+    QtCore,
+    QtGui,
+    QtWidgets,
+    S,
+    sip,
+)
 
 __all__ = [
-    "ACTIONS",
-    "ARROWS",
-    "ARROW_KEYS",
-    "EDIT_KEYS",
-    "KEYPAD_ARROW_DIGITS",
-    "NAVIGATION",
-    "SHORTCUTS",
-    "KeyEvent",
-    "ModifierFlags",
-    "Route",
-    "accepts_text",
-    "enum_value",
-    "is_keypad_navigation",
-    "route_key",
+    "ACTIONS", "ARROWS", "ARROW_KEYS",
+    "EDIT_KEYS", "KEYPAD_ARROW_DIGITS", "NAVIGATION",
+    "SHORTCUTS", "Event", "Key",
+    "KeyEvent", "Mod", "ModifierFlags",
+    "Qsci", "Qt", "QtCore",
+    "QtGui", "QtWidgets", "Route",
+    "S", "accepts_text", "enum_value",
+    "is_keypad_navigation", "route_key", "sip",
 ]
-__all__.extend(qt_binding.__all__)
 
 
 # Ten editing commands; nine also have a keyboard binding.
@@ -56,14 +53,14 @@ ACTIONS = (
         "delete_selected",
         "Delete Selected",
         Key.Key_Delete,
-        Mod.NoModifier,
+        NO_MODIFIER,
         "Delete",
     ),
     (
         "backspace",
         "Delete Backwards",
         Key.Key_Backspace,
-        Mod.NoModifier,
+        NO_MODIFIER,
         "Backspace",
     ),
     ("delete_forward", "Delete Forward", None, None, "Mouse only"),
@@ -166,7 +163,7 @@ def _same_ascii_letter(value: str, key: int) -> bool:
 
 
 _ALTGR = Mod.ControlModifier | Mod.AltModifier
-_PLAIN = (Mod.NoModifier, Mod.ShiftModifier)
+_PLAIN = (NO_MODIFIER, Mod.ShiftModifier)
 _EMULATED_ALTGR = (_ALTGR, _ALTGR | Mod.ShiftModifier)
 
 
@@ -197,7 +194,7 @@ class _AcceptsTextPredicates(TypedDict):
 _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
     # Qt modifier flags
     "pre_01": lambda value, key, modifiers: isinstance(
-        modifiers, (Mod, type(Mod.NoModifier | Mod.ShiftModifier))
+        modifiers, (Mod, type(NO_MODIFIER | Mod.ShiftModifier))
     ),
     # Qt key code
     "pre_02": lambda value, key, modifiers: isinstance(key, int),
@@ -265,7 +262,7 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
     ),
     # unmodified typing
     "ensure_13": lambda value, key, modifiers, result: (
-        not (_ordinary_text(value) and modifiers == Mod.NoModifier) or result
+        not (_ordinary_text(value) and modifiers == NO_MODIFIER) or result
     ),
     # reject unpaired surrogates
     "ensure_14": lambda value, key, modifiers, result: (
@@ -387,7 +384,7 @@ _IS_KEYPAD_NAVIGATION_PREDICATES: _IsKeypadNavigationPredicates = {
     ),
     # Qt keypad modifier representation
     "pre_04": lambda key, modifiers, keysym, scancode, xkb: isinstance(
-        modifiers, (Mod, type(Mod.NoModifier | Mod.ShiftModifier))
+        modifiers, (Mod, type(NO_MODIFIER | Mod.ShiftModifier))
     ),
     # logical Qt key code
     "pre_05": lambda key, modifiers, keysym, scancode, xkb: isinstance(
@@ -551,7 +548,7 @@ def _native_navigation(key: int, modifiers: ModifierFlags) -> bool:
 def _native_edit(key: int, modifiers: ModifierFlags) -> bool:
     """Return and Tab are the only unmodified native editing keys."""
     return (
-        enum_value(modifiers) == enum_value(Mod.NoModifier)
+        enum_value(modifiers) == enum_value(NO_MODIFIER)
         and key in EDIT_KEYS
     )
 
@@ -647,7 +644,7 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
     # Qt modifier representation
     "pre_04": lambda event: isinstance(
         cast(object, event.modifier_flags),
-        (Mod, type(Mod.NoModifier | Mod.ShiftModifier)),
+        (Mod, type(NO_MODIFIER | Mod.ShiftModifier)),
     ),
     # Qt key code
     "pre_05": lambda event: isinstance(cast(object, event.key), int),

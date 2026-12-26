@@ -188,3 +188,21 @@ supplies the current definition line. The owner's exception does not
 change other naming rules or allow findings in unrelated methods, and
 duplicate matches are not silently accepted. It is a quality gate,
 not a replacement for raw analyzer outputs or a component of the GUI.
+
+## Cycle 7 native enum compatibility
+
+Some static analyzers cannot infer the SIP-generated enum attributes in
+a dual-binding environment. The selected Qt binding now resolves and
+type-checks three native enum members at the compatibility boundary.
+Neither the editor nor the tests have to synthesize an enum value.
+Direct public imports replace redundant module alias assignments; the
+original public Qt objects remain available.
+
+The quality gate permits inspection of the exact installed Qt modules
+in Pylint and in a new Prospector profile that inherits the original
+profile. The original raw reproduction commands remain available.
+No-member diagnostics remain enabled; a temporary negative probe
+confirmed genuinely missing members are still reported. The only
+approved findings are the existing mandatory Qt callback naming
+exceptions. The computer10 follow-up is still required to confirm
+dual-binding behavior.

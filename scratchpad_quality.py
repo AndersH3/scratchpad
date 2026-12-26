@@ -2,7 +2,8 @@
 
 Only the two repository-owner-approved diagnostics for Qt's required
 Editor.eventFilter override are accepted. Nothing changes the analyzer
-configuration, and the raw reports and native exit statuses remain visible.
+naming policy, and the raw reports and native exit statuses remain visible.
+Qt extension introspection is limited to the bindings in use.
 This is a development tool; the scratchpad itself never imports it.
 """
 
@@ -16,6 +17,15 @@ from typing import cast
 
 ROOT = Path(__file__).resolve().parent
 
+# Pylint/Astroid cannot inspect compiled SIP modules from source. This
+# explicit list permits introspection without disabling no-member checks.
+# It is mirrored by the Prospector native-Qt profile.
+NATIVE_QT_MODULES = tuple(
+    f"{binding}.{module}"
+    for binding in ("PyQt5", "PyQt6")
+    for module in ("QtCore", "QtGui", "QtWidgets", "Qsci", "sip", "QtTest")
+)
+
 
 @dataclass(frozen=True, slots=True)
 class Analyzer:
@@ -28,11 +38,16 @@ class Analyzer:
 
 
 ANALYZERS = (
-    Analyzer("pylint", ("--output-format=json2",), "messages", 16),
+    Analyzer(
+        "pylint",
+        ("--output-format=json2",
+         "--extension-pkg-allow-list=" + ",".join(NATIVE_QT_MODULES)),
+        "messages", 16,
+    ),
     Analyzer(
         "prospector",
         (
-            "--profile", "prospector-all-files.yaml", "--no-blending",
+            "--profile", "prospector-native-qt.yaml", "--no-blending",
             "--die-on-tool-error", "--output-format=json", "--show-profile",
         ),
         "messages",

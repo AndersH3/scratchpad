@@ -14,6 +14,7 @@ from scratchpad import (
     Scratchpad,
 )
 from scratchpad_keys import ModifierFlags
+from scratchpad_qt import NO_MODIFIER
 from tests.widget_fixture import (
     KEY_CLICKS,
     MOUSE_CLICK,
@@ -101,7 +102,7 @@ class EditorInputTests(WidgetTestCase):
                 cast(ModifierFlags, Mod.ControlModifier | Mod.AltModifier),
                 "€",
             ),
-            (Key.Key_unknown, Mod.NoModifier, "å🙂"),
+            (Key.Key_unknown, NO_MODIFIER, "å🙂"),
         ):
             event = QtGui.QKeyEvent(
                 QtCore.QEvent.Type.KeyPress, key, mods, value
@@ -191,7 +192,7 @@ class EditorInputTests(WidgetTestCase):
                         QtCore.QPointF(position),
                         Qt.MouseButton.MiddleButton,
                         Qt.MouseButton.MiddleButton,
-                        Mod.NoModifier,
+                        NO_MODIFIER,
                     )
                     self.assertTrue(self.app.sendEvent(target, mouse))
                     self.assertTrue(mouse.isAccepted())
@@ -204,21 +205,21 @@ class EditorInputTests(WidgetTestCase):
                         Qt.DropAction.CopyAction,
                         mime,
                         Qt.MouseButton.LeftButton,
-                        Mod.NoModifier,
+                        NO_MODIFIER,
                     ),
                     QtGui.QDragMoveEvent(
                         position,
                         Qt.DropAction.CopyAction,
                         mime,
                         Qt.MouseButton.LeftButton,
-                        Mod.NoModifier,
+                        NO_MODIFIER,
                     ),
                     QtGui.QDropEvent(
                         QtCore.QPointF(position),
                         Qt.DropAction.CopyAction,
                         mime,
                         Qt.MouseButton.LeftButton,
-                        Mod.NoModifier,
+                        NO_MODIFIER,
                     ),
                 )
                 for drag in drag_events:

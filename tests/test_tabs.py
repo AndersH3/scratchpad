@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from scratchpad import Event, Key, Mod, Qt, QtCore, S, Scratchpad, sip
 from scratchpad_keys import ModifierFlags
+from scratchpad_qt import NO_FOCUS, NO_MODIFIER
 from tests.widget_fixture import (
     KEY_CLICK,
     KEY_CLICKS,
@@ -25,7 +26,7 @@ class TabTests(WidgetTestCase):
         MOUSE_CLICK_AT(
             tab_bar,
             Qt.MouseButton.LeftButton,
-            Mod.NoModifier,
+            NO_MODIFIER,
             tab_bar.tabRect(index).center(),
         )
         self.app.processEvents()
@@ -65,7 +66,7 @@ class TabTests(WidgetTestCase):
         self.assertFalse(tabs.tabsClosable())
         self.assertFalse(tabs.isMovable())
         for button in (create, delete):
-            self.assertEqual(button.focusPolicy(), Qt.FocusPolicy.NoFocus)
+            self.assertEqual(button.focusPolicy(), NO_FOCUS)
             self.assertFalse(button.autoRepeat())
 
     def test_create_and_switch_preserve_independent_native_state(self) -> None:
