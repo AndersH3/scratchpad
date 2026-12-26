@@ -305,7 +305,7 @@ suppression. The remaining Flake8 finding has a required library name;
 removing it by a naming exception would be a rules change rather than a
 raw finding reduction.
 
-## Native tab feature (current)
+## Native tab feature (historical)
 
 Date: 2026-12-26. Starting revision:
 `a0f707670aaf396c9b314ed8f22834586fe9701fcd8460aa8cc7ff591795fea4`.
@@ -340,8 +340,87 @@ The original 134 contracts and 118 individual negative controls remain
 unchanged: scratchpad_core.py, scratchpad_keys.py, scratchpad_contracts.py
 and tests/test_contracts.py are byte-identical to cycle 4 (the runtime
 audit still passes). No new library dependencies were introduced.
-The revision has not been tested on the user's physical Wayland desktop,
-Qt6, or Python 3.10/3.11.
+At the time of the feature revision, only offscreen Qt5 was tested.
+The user subsequently supplied computer10 output showing all 77 tests
+passed in 1.763 seconds and a Wayland launch/exit with Qt mouse-grab
+platform warnings. Qt6 and Python 3.10/3.11 remain untested.
+
+## Cycle 5 (current)
+
+Date: 2026-12-26. Starting revision:
+`78ac9e3c756b092f2c22aa904ee67dfad707da6f4bd471266809a844d89cabae`.
+
+The baseline tree was verified against GitHub's blob IDs. The five tools
+were rerun both before and after the changes, using the same versions,
+fourteen Python files, rules and Prospector profile as the preceding
+revision. No files, rules, warnings, contracts or tests were excluded.
+
+| Tool | Baseline | Target maximum | Cycle 5 | Reduction | Target |
+|---|---:|---:|---:|---:|---:|
+| Pylint | 2 | 1 | 1 | 50.0% | met |
+| Prospector | 1 | 0 | 0 | 100.0% | met |
+| BasedPyright | 3 | 1 | 1 | 66.7% | met |
+| Ruff | 0 | 0 | 0 | already zero | met |
+| Flake8 | 1 | 0 | 1 | 0.0% | not met |
+
+Total raw findings (not deduplicated across tools): 7 to 3, a 57.1%
+reduction. Pylint score 9.9947/10, one convention finding and no other
+categories. BasedPyright: zero errors, one warning. Prospector and Ruff
+exit successfully; Pylint exits 16, BasedPyright and Flake8 exit 1.
+No configuration changes, diagnostic suppressions or dependency changes.
+
+### Refactoring and verification
+
+- The exact built-in integer predicate now explicitly calls the standard
+  library's operator.is_ for type identity, rather than changing the
+  domain to isinstance or equality as the original style diagnostic
+  suggested. This is an equivalent spelling, not a correction of an
+  underlying integer-validation bug. Bulk range validation uses
+  itertools.chain.from_iterable and map, retaining short-circuit all().
+  Both the Pylint and Prospector type-check diagnostics disappear.
+- The test audit uses structural interfaces describing the documented
+  public Deal introspection API and native validator wrappers. This
+  removes two unknown-type diagnostics without casting away unknown
+  members or substituting a mock implementation. The audit additionally
+  verifies that Deal unwraps the original callable and that the native
+  postcondition wrapper declares Deal's PostContractError.
+- All 78 tests passed, including all 77 existing tests and one new
+  public-contract regression using an integer subclass, an IntEnum and
+  an object spoofing its class through Mock(spec=int). The new test
+  verifies that these values pass isinstance yet are rejected by the
+  original coordinate, document-length and insertion-size contracts.
+  Python compilation also passed.
+- All 134 contracts across eight functions remain, including 43
+  preconditions, 75 postconditions, eight effect declarations and eight
+  exception declarations. Both original PRE and POST witness tables
+  are AST-identical; all 118 individual original negative controls
+  pass. All contracted function definitions and decorators are
+  AST-identical and the only modified core definitions are the two
+  shared exact-integer specification helpers.
+- Differential testing of the two original/refactored helpers compared
+  fourteen values (including bool, an int subclass, IntEnum, a proxy
+  advertising int, and a class with overloaded metaclass equality)
+  and 38,613 range collections: all 196 ordered one-pair ranges,
+  all 38,416 ordered two-pair ranges, and the empty collection. Every
+  boolean result agreed. This finite test is not a formal proof.
+- The editor, tab/clipboard code, keyboard policy, compatibility module,
+  analyzer profile and requirements are byte-identical to the baseline.
+
+### Remaining raw findings
+
+| Tool | Finding | Reason retained |
+|---|---|---|
+| Pylint | C0103 invalid-name | Qt requires Editor.eventFilter as the virtual callback name. |
+| Flake8 | N802 | Same required Qt callback name. |
+| BasedPyright | reportUnreachable | Python 3.13 cannot execute the official override fallback for Python 3.10/3.11. |
+
+The Flake8 target is not achieved. Renaming the required callback
+would break native event delivery, and alias tricks or exemptions
+would not correct its required external API. The remaining BasedPyright
+warning is intentional cross-version code; the fallback is retained
+rather than imposing a dependency on newer Python. These raw findings
+are reported, not suppressed. No live Wayland or Qt6 testing of cycle 5
+was performed by the AI.
 
 ## Reproduction
 
@@ -376,7 +455,7 @@ application launch/exit. The user subsequently reported all 61 cycle-2 tests pas
 Wayland launch/exit on computer10. The user then reported all 63 cycle-3
 tests passing in 1.871 seconds and a clean Wayland launch/exit at 45ee6047.
 The user then reported all 66 cycle-4 tests passing in 1.652 seconds
-on computer10 and a clean Wayland launch/exit at a0f7076. The new tab
-feature has not yet been tested on that desktop, against Qt6, or on
-Python 3.10/3.11. The static and runtime checks are not a
+on computer10 and a clean Wayland launch/exit at a0f7076. The user then reported all 77 tab-feature tests passing in 1.763 seconds
+and Wayland launch/exit on computer10 at 78ac9e3 (Qt mouse-grab warnings).
+Cycle 5 was tested offscreen; Qt6 and Python 3.10/3.11 remain untested. The static and runtime checks are not a
 formal proof or a security audit.

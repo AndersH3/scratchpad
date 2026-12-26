@@ -10,7 +10,8 @@ import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from itertools import accumulate, pairwise
+from itertools import accumulate, chain, pairwise
+from operator import is_
 from typing import TypedDict, cast
 
 # Retain the conventional deal.* decorator spelling for Deal's own
@@ -153,13 +154,15 @@ def _pairs(ranges: Iterable[object]) -> bool:
 
 def _exact_int(value: object) -> bool:
     """Reject bool and integer subclasses at byte-coordinate boundaries."""
-    return type(value) is int
+    # Exact type *identity*, not isinstance() or type equality: a subclass
+    # may override arithmetic, and a metaclass may overload equality.
+    return is_(type(value), int)
 
 
 def _integers(ranges: Ranges) -> bool:
     """Require exact integer offsets, excluding booleans and subclasses."""
     # bool is a subclass of int, but it is not a valid byte coordinate.
-    return all(_exact_int(pos) for pair in ranges for pos in pair)
+    return all(map(_exact_int, chain.from_iterable(ranges)))
 
 
 def _separate(ranges: Ranges) -> bool:

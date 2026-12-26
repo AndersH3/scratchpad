@@ -156,3 +156,19 @@ on the new page. Clipboard commands carry an explicit originating editor;
 a tab change during a clipboard call aborts any subsequent destructive
 document edit. A completed clipboard write cannot in general be rolled
 back. This protects page isolation, not atomicity or secure erasure.
+
+## Cycle 5 exact-type and audit interfaces
+
+Exact byte geometry is a deliberate built-in int identity requirement,
+not ordinary Python isinstance membership: bool, integer subclasses
+and objects advertising a different class must not pass. The shared
+predicate uses operator.is_ and the range check streams positions through
+itertools.chain.from_iterable, map and all without allocating a flattened
+list. The original semantics and short-circuit behavior are preserved.
+
+The test-only structural interfaces describe Deal's actual public
+introspection and postcondition-validation methods. The audit exercises
+the original library objects and now also verifies their unwrap and
+exception-type metadata. No production contract wrapper or native editor
+method was changed. The remaining Qt callback name and pre-3.12 fallback
+diagnostics are recorded rather than suppressed.

@@ -8,13 +8,15 @@ reject invalid values; they are not a formal proof of logical independence.
 import itertools
 import random
 import unittest
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import replace
-from enum import Enum
-from typing import cast
+from enum import Enum, IntEnum
+from typing import Protocol, cast
+from unittest.mock import Mock
 
 import deal
-from deal.introspection import Ensure, Has, Pre, Raises, get_contracts
+import deal.introspection
+from deal.introspection import Contract, Ensure, Has, Pre, Raises
 
 from scratchpad_core import (
     TypingPlan,
@@ -36,6 +38,43 @@ from scratchpad_keys import (
     is_keypad_navigation,
     route_key,
 )
+
+# The installed Deal 4.24.6 introspection functions accept unannotated
+# callables and arguments. Describe the actual subset used by the audit
+# without reimplementing validation, replacing witnesses or ignoring errors.
+
+
+class _IntrospectionAPI(Protocol):
+    """Public Deal contract enumeration used by the audit."""
+
+    def get_contracts(
+        self, func: Callable[..., object]
+    ) -> Iterator[Contract]:
+        """Iterate over the original library contract wrappers."""
+        raise NotImplementedError
+
+    def unwrap(self, func: Callable[..., object]) -> Callable[..., object]:
+        """Obtain the original function behind Deal's runtime wrapper."""
+        raise NotImplementedError
+
+
+class _ResultValidator(Protocol):
+    """Subset of the native validator used to challenge postconditions."""
+
+    @property
+    def exception_type(self) -> type[Exception]:
+        """Expose the exception declared by the real contract wrapper."""
+        raise NotImplementedError
+
+    def validate(self, *args: object, result: object) -> None:
+        """Validate a hypothetical result against the original predicate."""
+        raise NotImplementedError
+
+
+# A structural assignment checks compatibility against the installed module.
+# The interface describes parameter types missing from upstream annotations;
+# it does not manufacture a replacement contract object or fake validation.
+_introspection: _IntrospectionAPI = deal.introspection
 
 # Each row names a real decorator and supplies its own invalid input or
 # hypothetical incorrect result. Do not execute any incorrect implementation.
@@ -377,9 +416,11 @@ POST: dict[
 
 
 def _validate_result(
-    contract: Ensure, args: tuple[object, ...], incorrect: object
+    contract: _ResultValidator, args: tuple[object, ...], incorrect: object
 ) -> None:
     """Challenge an individual Deal postcondition with a false result."""
+    if contract.exception_type is not deal.PostContractError:
+        raise AssertionError("Expected a Deal postcondition contract")
     contract.validate(*args, result=incorrect)
 
 
@@ -392,7 +433,8 @@ class ContractTests(unittest.TestCase):
         """Verify contract inventory and all predicate negative controls."""
         for function, cases in PRE.items():
             with self.subTest(function=function.__name__):
-                contracts = list(get_contracts(function))
+                self.assertIsNot(_introspection.unwrap(function), function)
+                contracts = list(_introspection.get_contracts(function))
                 self.assertGreaterEqual(len(contracts), 15)
                 pre = {c.message: c for c in contracts if isinstance(c, Pre)}
                 post = {
@@ -434,7 +476,7 @@ class ContractTests(unittest.TestCase):
         """Non-string and unhashable tags fail the shape contract cleanly."""
         shape = next(
             contract
-            for contract in get_contracts(route_key)
+            for contract in _introspection.get_contracts(route_key)
             if isinstance(contract, Ensure)
             and contract.message == "one recognized route with payload"
         )
@@ -460,6 +502,41 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(enum_value(CTRL), 0x04000000)
         with self.assertRaisesRegex(TypeError, "must be an integer"):
             _ = enum_value(enum_type.TEXT)
+
+    def test_byte_geometry_requires_exact_builtin_int(self) -> None:
+        """Reject subclasses and proxies that pass isinstance checks."""
+
+        class IntegerSubclass(int):
+            """An ordinary int subclass is not an exact native byte offset."""
+
+        enum_type = IntEnum("ByteOffset", {"ONE": 1})
+        impostors: tuple[object, ...] = (
+            IntegerSubclass(1),
+            enum_type.ONE,
+            Mock(spec=int),
+        )
+        for impostor in impostors:
+            with self.subTest(kind=type(impostor).__name__):
+                # Deliberately bypass static typing to challenge the actual
+                # Deal boundary. A mock can advertise an unrelated __class__.
+                self.assertIsInstance(impostor, int)
+                invalid = cast(int, impostor)
+                with self.assertRaisesRegex(
+                    deal.PreContractError, "integer document byte length"
+                ):
+                    _ = complement([], invalid)
+                with self.assertRaisesRegex(
+                    deal.PreContractError, "integer byte coordinates"
+                ):
+                    _ = union_ranges([(0, invalid)], False)
+                with self.assertRaisesRegex(
+                    deal.PreContractError, "integer insertion size"
+                ):
+                    _ = typing_carets([], invalid, 1)
+        # Ordinary integer values remain acceptable, including zero.
+        self.assertEqual(complement([], 1), [(0, 1)])
+        self.assertEqual(union_ranges([(0, 1)], False), [(0, 1)])
+        self.assertEqual(typing_carets([], 0, 1), TypingPlan([], 1))
 
     def test_random_interval_union_complement_and_extraction(self) -> None:
         """Verify random interval union complement and extraction."""

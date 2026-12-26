@@ -107,6 +107,15 @@ contracted functions, predicate definitions and all 118 negative controls
 byte-identical to cycle 4. No new independent pure policy function was
 introduced; the tab work is native widget and I/O orchestration.
 
+Cycle 5 retains all 134 contracts, original predicate messages and
+relative order, and all 118 original negative controls (both witness
+tables are AST-identical). Only the private exact-type and bulk integer
+helpers changed, using standard-library identity and iteration utilities.
+A new public-contract regression rejects integer subclasses, enums and
+class-spoofing proxies. The typed audit interfaces describe Deal
+introspection and native validators, not additional application policy
+functions; they fall under the documented test-code exception.
+
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of
 the 43 preconditions rejects a deliberately invalid argument set, and

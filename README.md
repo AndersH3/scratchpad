@@ -302,3 +302,8 @@ cycles, remaining diagnostics, exact analyzer versions and reproducible
 commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
+
+Cycle 5 (after native tabs): Pylint 1, Prospector 0, BasedPyright 1
+warning (0 errors), Ruff 0 and Flake8 1. All 78 tests and 134 Deal
+contracts pass; see the raw counts, intentional remaining diagnostics
+and unchanged contract witnesses in STATIC_ANALYSIS.md and CONTRACTS.md.
