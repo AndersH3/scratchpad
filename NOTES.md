@@ -236,3 +236,25 @@ CONTRACTS.md records coverage across source and test modules. The audit
 verified identical Python syntax trees and non-comment token streams
 relative to the verified previous Git revision; the standard external
 license text is unchanged.
+
+## Cycle 9: library-based byte and range policies
+
+Native bytes.splitlines recognizes CR, LF and CRLF without making
+two full replacement copies; the normalization policy still trims
+horizontal whitespace and removes only outer empty lines. The separate
+regex-based contract oracle remains independent. Its first/last
+nonblank positions come from lazy forward/reverse enumeration.
+
+The complement operation consumes the canonical range endpoints through
+itertools.chain and pairwise, using islice to select alternating gaps.
+Intermediate selection validation likewise streams range/offset pairs
+rather than allocating redundant lists. These are implementation
+refactors, not new editor or clipboard policies.
+
+The scope test prevents a new named source function from being silently
+omitted from contract review. It requires either membership in the
+runtime Deal audit with 15 or more decorators, or an explicit exemption
+under the documented policy. The prior source comment requirements and
+all original contract predicates remain intact. The analyzer gate also
+scans every root-level Python filename, not only scratchpad-prefixed
+files. New subdirectories would require an explicit scope extension.

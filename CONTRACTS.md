@@ -25,6 +25,44 @@ valid inputs). Each addresses a different aspect than the input and output
 checks. Deal's effect checking has a limited runtime scope; it is not a
 proof of the absence of every possible side effect.
 
+## Exhaustive applicability audit (cycle 9)
+
+All 85 named root-level Python functions, methods and nested functions
+have been inspected and classified, rather than counting only already
+decorated functions. The owner explicitly reconfirmed the original
+policy scope and requested an audit of every exemption in cycle 9.
+
+| Module | Named functions | Required (15+) | Explicit exceptions |
+|---|---:|---:|---:|
+| scratchpad | 38 | 0 | 38 |
+| scratchpad_compat | 0 | 0 | 0 |
+| scratchpad_contracts | 5 | 0 | 5 |
+| scratchpad_core | 20 | 5 | 15 |
+| scratchpad_keys | 11 | 3 | 8 |
+| scratchpad_qt | 1 | 0 | 1 |
+| scratchpad_quality | 10 | 0 | 10 |
+| **Total** | **85** | **8** | **77** |
+
+The eight required functions have 15–20 contracts each (134 total).
+The remaining 77 have no Deal decorators under the documented exception
+policy. Another 128 named functions belong to the test and fixture
+modules, and 111 anonymous lambdas are contract specification predicates.
+Neither group is independently subject to the 15-contract threshold.
+Thus this is full classification, not a claim of 15 contracts on every
+Python function.
+
+The new [scope regression](tests/test_contract_scope.py) enumerates
+qualified lexical names using the standard AST library, compares the
+actual production declarations with the real runtime audit inventory
+and an explicit, reason-grouped exemption manifest, rejects duplicate
+or unclassified names, and requires at least 15 decorators at every
+applicable boundary. The original runtime Deal introspection tests
+remain responsible for validating the actual contracts and their
+negative controls; source counting alone is not sufficient. Moving a
+function from the exemption list to the policy inventory requires
+updating both tests. The manifest is a design decision for review, not
+an automatic proof that an exemption is justified.
+
 ## Source explanation coverage
 
 The repository owner requested explicit explaining comments for every
@@ -47,7 +85,8 @@ exception declarations, not merely a heading for the decorator stack.
 | `scratchpad_quality.py` | 10 | 0 | 0 |
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 14 | 0 | 0 |
-| `tests/test_contracts.py` | 16 | 0 | 0 |
+| `tests/test_contract_scope.py` | 4 | 0 | 0 |
+| `tests/test_contracts.py` | 18 | 0 | 0 |
 | `tests/test_deletion.py` | 17 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
 | `tests/test_qt_compat.py` | 3 | 0 | 0 |
@@ -55,24 +94,23 @@ exception declarations, not merely a heading for the decorator stack.
 | `tests/test_scratchpad.py` | 16 | 0 | 0 |
 | `tests/test_tabs.py` | 16 | 0 | 0 |
 | `tests/widget_fixture.py` | 14 | 0 | 0 |
-| **Total** | **207** | **111** | **134** |
+| **Total** | **213** | **111** | **134** |
 
-An AST-based audit checked every named function, lambda and Deal
-decorator location and confirmed the immediately preceding source line
-is a comment. Python token-stream comparison (excluding comments,
-non-significant newlines and the encoding token) and AST comparison
-without source positions confirmed all 17 Python files have unchanged
-executable syntax, all existing docstrings, and unchanged predicates,
-messages and decorator order. This is an automated location and
-source-equivalence check, not a proof of the accuracy of every English
-comment. The explanations were reviewed against the source.
+A regression now checks every named function, lambda and Deal decorator
+location in all 18 Python files and confirms the immediately preceding
+source line is a comment. The earlier documentation-only revision
+verified equivalent token streams and syntax trees for its 17 Python
+files. Cycle 9 deliberately changes implementation code, while
+preserving the original decorators, predicate lambda dictionaries and
+negative witness tables by AST comparison. Comment location is an
+automated check, not a proof of the accuracy of every English comment.
 
-All 28 non-license tracked files start with a purpose comment in their
+All 29 non-license tracked files start with a purpose comment in their
 own file syntax (Python/configuration comments or Markdown HTML
-comments). The remaining file, LICENSE, starts with the standard
-AGPL-3.0 license title and is preserved verbatim to avoid modifying the
-legal text. No new contract, test, dependency or application behavior
-is introduced by this documentation-only revision.
+comments). The added scope test also checks the existing authored
+documentation/configuration header formats. LICENSE starts with the
+standard AGPL-3.0 license title and is preserved verbatim to avoid
+modifying the legal text.
 
 ## Why the predicates matter
 
@@ -190,6 +228,14 @@ tests and 118 original individual negative controls are byte-identical
 to cycle 7. The six new gate regressions test actual report validation
 and failure handling rather than adding artificial Deal contracts to
 the development wrapper.
+
+Cycle 9 replaces byte newline handling and some intermediate selection
+lists with standard-library byte operations and itertools. All 134
+decorators, 111 predicate lambdas and 118 original negative controls
+retain identical syntax trees; no contract is added, removed or weakened.
+Two extra property regressions and three source-scope/comment regressions
+join the existing tests. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md)
+for measured results and limitations.
 
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of

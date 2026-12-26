@@ -8,7 +8,7 @@
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `401bbcd66cdf079637071a77ea4e87d7f393950881a7158ce723685d5ae526e4`
+  `fa910e7a1554862cf4762bd6d7221f4ec46b485a9b77482fa331b568cc419683`
 
 ## Scope and provenance
 
@@ -396,6 +396,48 @@ tests, dependencies and analyzer configuration remain intact. The
 offscreen transcript does not identify the selected Qt binding and
 is not live Wayland or separate Qt6-only testing.
 
+## Cycle 9: library refactoring and contract-scope audit (2026-12-26)
+
+The owner requested further refactoring, more library use and a check
+of the 15-contract minimum. The AI verified all 29 starting file blobs
+and chose to use existing Python standard-library byte and iterator
+operations (bytes.splitlines, next, enumerate, reversed, itertools.chain,
+pairwise and islice) to avoid redundant copies and intermediate lists.
+The exact implementation choices were not specified by the owner.
+The independent regex-based normalization oracle remains in place.
+
+The owner explicitly confirmed retaining the documented exceptions
+and requiring 15+ meaningful contracts on every applicable nontrivial
+production function, with an audit of every exemption. The AI therefore
+retained the applicability policy rather than padding wrappers,
+protocols, I/O adapters, test helpers or validators with arbitrary
+contracts. It inventoried all 85 named
+production functions, recorded 77 specific exemptions with reasons,
+and verified that the eight applicable policy functions have 15–20
+actual Deal contracts each (134 total). Another 128 named test/fixture
+functions and 111 predicate lambdas are outside the policy threshold.
+This is not literal 15-contract coverage of every Python function.
+The exemption decisions remain subject to maintainer review.
+
+The AI added two property regressions and three scope/comment checks,
+expanded root-level analyzer discovery to all Python filenames and
+updated the documentation and integrity table. Comparison of syntax
+trees confirmed the 134 original decorator expressions, 111 predicate
+lambdas and both original negative-witness tables are unchanged.
+The functions themselves are intentionally refactored, so this is
+not a claim of whole-program AST equivalence. No dependency or analyzer
+rule change, new suppression, new GUI feature or actual user clipboard
+data was introduced.
+
+The AI ran 197,608 normalization comparisons, 4,095 exhaustive short
+selection cases and a small illustrative unwrapped-policy memory
+benchmark, then ran all 98 unittest tests, Python compilation and all
+five analyzers. The gate exited 0, with raw counts 1/0/0/0/1 and zero
+actionable findings. The benchmark excludes Deal runtime overhead and
+native memory; see STATIC_ANALYSIS.md for exact results. This is local
+offscreen Qt5 verification, not a new run on computer10 or a live
+Wayland/Qt6 validation.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -433,7 +475,8 @@ third-party service as part of this revision.
   and compilation; cycle 4 passed 66 tests and compilation; the native
   tab feature passed 77 tests and compilation; cycle 5 passed 78 tests
   and compilation; cycle 6 passed 84 tests and compilation; cycle 7
-  passed 87 tests and compilation; cycle 8 passed 93 tests and compilation.
+  passed 87 tests and compilation; cycle 8 passed 93 tests and compilation;
+  cycle 9 passed 98 tests and compilation.
   The current 134 contracts and 118 original
   individual negative controls were retained.
   Python compilation also passed. No formal verification, exhaustive large
@@ -472,12 +515,12 @@ included for context.
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
 | `.gitignore` | 149 | `e0871d6596f6759b5d8f588738abdee58ecf75fbc7191d32c71a8975074dc32f` | `c4fcf977cef1d70a55a1f945fc29a93f` |
-| `CONTRACTS.md` | 13745 | `af4e20d82047f9556696ecd67c74f5e946c58eb681358db622a024976061062e` | `599363d472bd7fb12bc51a01a62bd378` |
+| `CONTRACTS.md` | 16028 | `600a494647a317290389be9e9300a2ad2c0a8dbd4fbeb5dd02d0658544e0b791` | `1df82462b5b2b8532bffbc5956195fef` |
 | `CREDITS.md` | 5190 | `ee16af8bb59aa77cd6ccba0749fb273582ec9658df0770b942376e0a7d76934b` | `63c3dc27069c50a1ab49eb4688c0ba69` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 13200 | `cb8af198ad43d354fccc19d7c1e606ba9885a8ad5bd18c3c4025a5eb22941dec` | `8443225e7119791ece6c9ab3cea8f665` |
-| `README.md` | 18480 | `99c99cd9e6add8d1863f80d56e84b2511b980c2bfc8f73eaf97566a10993513b` | `564358337ab92582913415bc718b25d7` |
-| `STATIC_ANALYSIS.md` | 46470 | `04c5643d2a9d0a755ee5bea73fde23b01ef4d1ddc8a27b668d98114676502c1c` | `5d039e57bc72fbf483aa2c8a71af4195` |
+| `NOTES.md` | 14402 | `e87c5ce4cce01e8043a165335edd2c5cea53d72435d63a9a8da3b944685653d1` | `a69038ea94344daeb4fe8169497c3347` |
+| `README.md` | 19092 | `671e216ef6d66d1bc56f2919cbeb99e891e9b4499e9a5342b53eca679aebdee9` | `a85f934ff8586542abe719229acdcc35` |
+| `STATIC_ANALYSIS.md` | 49626 | `3a0b640857f9e86dccb97e2eed65612269f4fa8eb4ad99b72185253a013b49e2` | `6cdb8a7539cec81b02b9ad379141b2a1` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
 | `prospector-native-qt.yaml` | 447 | `0d5b16cdb55e8c0a0b35b4364ec02cf9b4e14964a4c58e50ef41fc18f7da0eea` | `f4c6e8a8c47a204275bfcd94b2819b5f` |
 | `requirements-dev.txt` | 377 | `016b216229f1e7f273e34c26f24e9063453afd1c8a6f9f3b1bf5bfcf6ea5bf72` | `c168fabb66547f4628ca58593ed47d8f` |
@@ -485,13 +528,14 @@ included for context.
 | `scratchpad.py` | 28985 | `5641b10ebf20899c41e24ec9afbaf93ef9b1dc187c17f00fe6bbf2c3f33cd057` | `ea0f233a2d977539a4bad3ee17434e03` |
 | `scratchpad_compat.py` | 476 | `8e51b4a0072fce1868bad96cbe55ad7f845806aaf9fcbe8db9b4f6e6321e73b8` | `ba40e570561b8e38bcef39f701bae2a3` |
 | `scratchpad_contracts.py` | 2733 | `800446dd47d17e313d9d452986ad7cf1d80952a28389cbf7ef72f269207606eb` | `1589b60f9efd937bc1e1e597ce80bd4a` |
-| `scratchpad_core.py` | 36724 | `9230c1ff0f7a70373473fbe794d6ab38c2653344ecb85ec5a56357be27a3a31d` | `21f5390d38b59612bd9449356087d704` |
+| `scratchpad_core.py` | 37598 | `47547515db417720b91356186f777c425197f9ae2379a9ec268f7029036897fe` | `ce026c04508c3049128f5cb2fb27e1bb` |
 | `scratchpad_keys.py` | 36213 | `1d6367144cdbba63b5028f311820aa0938a84d7789c626a7963e96203ca2a193` | `d76d6911d4592c3c1c6ff1b712a4b999` |
 | `scratchpad_qt.py` | 2191 | `c333e870a16a466854bd185d1782c7b90b887da7d73e717d4510484bb1b480e3` | `082f996bea5101c33f0919cfe8932d12` |
-| `scratchpad_quality.py` | 10870 | `4c15f2b8f5192a29797e88a93ea83ce60e3ca955ad50deed7e438ff1d7222d96` | `7e5e75936f59740de3c0a6e343c98df0` |
+| `scratchpad_quality.py` | 10860 | `4bf9c7bfde501a472ad363a5e63fdc1107653299b79d5dec30ccdc247e7af60b` | `daa065fd61aad98db3b77c451a0c2d50` |
 | `tests/__init__.py` | 132 | `95fda5cafebd56f3ce8dda0093c8039d75408801511202416da1736843d865f9` | `ea079ec7dd835b414bcc1bac3de2e37f` |
 | `tests/test_clipboard.py` | 9563 | `9f6877471dbe0a93518a02f0d228cd2241dee1a266b814b4af2302b53b95aff3` | `5825d1fe1bd359925a5ed2daef45d0ec` |
-| `tests/test_contracts.py` | 30730 | `c271a76411249980f010f25362a507fed633bb503c8b7704a0e46a60339ff1fc` | `e735c7ddde93e3b6cee40a3551429b86` |
+| `tests/test_contract_scope.py` | 9183 | `d809667ad8e1400d3ea703845a9eaab67d74242afb0fb88eb3473287fec1e51c` | `d498731b760fad1d5439a2190b85c140` |
+| `tests/test_contracts.py` | 32650 | `7aa8eba259db86a1b84b3712b20b31f7bd4936ac94e360dcb30329891404b0b8` | `b87b790f00cabe2c68d8bb08b9124c93` |
 | `tests/test_deletion.py` | 14493 | `5ce4204323c70ac2a9c91ad847b23e543f740848742ea46df946526a262a7de8` | `081befaa3d0ecd0205602e9c09bac010` |
 | `tests/test_editor_input.py` | 10767 | `78d04aefe31541544061087c47b8171afd92649f2e5b4ec60e8a193e93bfb52f` | `b1be764441010ac1e51f4c1dc204fc07` |
 | `tests/test_qt_compat.py` | 2356 | `cf723b22f8a41b84cf0b0727c1b05c0cc37fb7d8079cd2347902714504aad145` | `26a600f04656f33669b9216bad01804c` |

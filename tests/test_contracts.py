@@ -635,6 +635,49 @@ class ContractTests(unittest.TestCase):
                     bytes(c for c in data if c not in b" \t\r\n"),
                 )
 
+    # Compare library-based byte splitting with the prior two-replace
+    # algorithm in all byte values and sensitive newline contexts.
+    def test_library_normalization_preserves_all_byte_values(self) -> None:
+        """Check CR/LF, NUL, vertical whitespace and arbitrary bytes."""
+        for value in range(256):
+            byte = bytes((value,))
+            for data in (
+                byte,
+                b" \r\n" + byte + b"\r",
+                b"a\r" + byte + b"\nb",
+                b"\t" + byte + b"\r\n\t\n",
+            ):
+                with self.subTest(value=value, data=data):
+                    lines = data.replace(b"\r\n", b"\n").replace(
+                        b"\r", b"\n"
+                    ).split(b"\n")
+                    expected = b"\n".join(
+                        line.rstrip(b" \t") for line in lines
+                    ).strip(b" \t\n")
+                    self.assertEqual(normalize(data), expected)
+
+    # Exercise empty, edge-adjacent, and many disconnected ranges with
+    # reusable tuples as well as lists.
+    def test_streaming_complement_and_selection_boundaries(self) -> None:
+        """Check the library iterator paths against independent byte sets."""
+        data = bytes(range(256))
+        for ranges in (
+            (), ((0, 256),), ((0, 1), (255, 256)),
+            tuple((i, i + 1) for i in range(0, 256, 3)),
+        ):
+            with self.subTest(ranges=ranges):
+                selected = {i for a, b in ranges for i in range(a, b)}
+                expected = set(range(len(data))) - selected
+                self.assertEqual(
+                    {i for a, b in complement(ranges, len(data))
+                     for i in range(a, b)},
+                    expected,
+                )
+                self.assertEqual(
+                    selection_bytes(data, ranges),
+                    bytes(data[i] for i in sorted(selected)),
+                )
+
     # Exercise permitted and rejected modifier and Unicode combinations
     # explicitly.
     def test_keyboard_policy_combinations(self) -> None:

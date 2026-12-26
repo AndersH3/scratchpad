@@ -777,6 +777,68 @@ on computer10. The log does not identify the selected Qt binding or
 show a live Wayland launch. No code, contract, test, analyzer or
 dependency changes are made in this documentation-only follow-up.
 
+## Cycle 9: native byte/iterator refactoring and explicit contract scope (2026-12-26)
+
+Starting revision: `fa910e7a1554862cf4762bd6d7221f4ec46b485a9b77482fa331b568cc419683`.
+All 29 baseline repository blobs were verified before editing.
+
+- Normalize byte line endings using native bytes.splitlines, preserving
+  the existing per-line and boundary trimming. The independent regex
+  contract oracle is retained.
+- Use next with forward/reverse enumeration to find the first/last
+  nonblank contract-oracle lines without materializing an index list.
+- Calculate complement gaps using chain, pairwise and islice; validate
+  intermediate selected-byte segments with islice and accumulated
+  offsets rather than materialized lists.
+- Discover all root-level Python files and all direct tests/*.py instead
+  of relying on the scratchpad filename prefix. The explicit function
+  inventory test also checks this scope, rejects unclassified or
+  duplicate lexical names, and preserves the earlier comment requirements.
+
+No new dependency or application feature was introduced. All 134
+decorator expressions, 111 predicate lambdas, and both original negative-witness tables are AST-identical.
+The explicit classification covers 85 named production functions:
+eight policy functions have 15–20 contracts apiece, and 77 are named
+exceptions under the previously approved scope. There are five new
+regression tests; see CONTRACTS.md.
+
+The old and new unwrapped normalization implementations agreed for
+197,608 byte strings (exhaustive byte pairs in three contexts and 1,000
+seeded random cases). Complement and selection extraction agreed with
+the independent checks over 4,095 exhaustive selection masks of lengths
+0–11. Two additional runtime Deal regressions cover every byte value
+in four newline contexts, and tuple/disconnected ranges.
+
+Illustrative local Python tracemalloc measurements on 100,000 lines or
+ranges, comparing unwrapped policy bodies (not whole-app memory):
+
+| Operation | Prior peak bytes | New peak bytes | Reduction |
+|---|---:|---:|---:|
+| Normalize | 19,203,650 | 14,001,250 | 27.1% |
+| Complement | 8,004,528 | 6,401,304 | 20.0% |
+
+The single-run elapsed times also decreased (0.304 to 0.232 seconds and
+0.147 to 0.100 seconds respectively), but timings under tracemalloc are
+not a general speed guarantee. The benchmark excludes runtime Deal
+overhead and does not measure native Qt allocations.
+
+| Tool | Raw findings | Approved | Actionable | Raw exit |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 0 | 16 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 0 | 1 |
+
+The five-analyzer gate exited 0; Pylint scored 9.995487364620939/10.
+All 98 tests passed in 2.635 seconds and compilation passed. The
+18 Python files are included. No new suppression was added. The
+two unchanged raw findings are the approved mandatory Qt callback
+naming exceptions; actionable findings were already zero, so no
+further percentage reduction is available. This was a local offscreen
+Qt5 run, not a new computer10, live Wayland or Qt6-only test.
+The finite tests and AST comparisons are not formal proofs.
+
 ## Reproduction
 
 The baseline and final checks used Python 3.13.5, PyQt5 5.15.11, Qt 5.15.15,
@@ -806,7 +868,7 @@ they do not apply the approved exception.
 ```bash
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-files=(scratchpad*.py tests/*.py)
+files=(*.py tests/*.py)
 pylint --output-format=json2 "${files[@]}"
 prospector --profile prospector-all-files.yaml --no-blending --die-on-tool-error --output-format=json --show-profile "${files[@]}"
 basedpyright --pythonpath "$(command -v python)" --pythonversion 3.13 --outputjson "${files[@]}"

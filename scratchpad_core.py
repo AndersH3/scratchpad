@@ -12,7 +12,7 @@ import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from itertools import accumulate, chain, pairwise
+from itertools import accumulate, chain, islice, pairwise
 from operator import is_
 from typing import TypedDict, cast
 
@@ -30,8 +30,18 @@ _LINE_BREAK = re.compile(rb"\r\n|\r|\n")
 def _content_lines(data: bytes) -> list[bytes]:
     """Specification helper: locate the first and last nonblank input lines."""
     lines = _LINE_BREAK.split(data)
-    present = [i for i, line in enumerate(lines) if line.strip(_HORIZONTAL)]
-    return lines[present[0]: present[-1] + 1] if present else []
+    # Find only the two ends of the content envelope, not every nonblank
+    # index. Keep the regex-based specification independent of normalize.
+    first = next(
+        (i for i, line in enumerate(lines) if line.strip(_HORIZONTAL)),
+        len(lines),
+    )
+    if first == len(lines):
+        return []
+    trailing = next(
+        i for i, line in enumerate(reversed(lines)) if line.strip(_HORIZONTAL)
+    )
+    return lines[first:len(lines) - trailing]
 
 
 # Check that trimming the first line leaves its meaningful byte content intact.
@@ -163,10 +173,13 @@ _NORMALIZE_PREDICATES: _NormalizePredicates = {
 # other text.
 def normalize(data: bytes) -> bytes:
     """Canonicalize line endings and only the documented ASCII whitespace."""
-    lines = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n").split(b"\n")
-    return b"\n".join(line.rstrip(_HORIZONTAL) for line in lines).strip(
-        b" \t\n"
-    )
+    # bytes.splitlines recognizes LF, CR and CRLF without replacing the
+    # entire buffer twice. It omits a final empty line, which the canonical
+    # edge trim would have removed anyway. The contract uses a separate
+    # regex to check the content envelope.
+    return b"\n".join(
+        line.rstrip(_HORIZONTAL) for line in data.splitlines()
+    ).strip(b" \t\n")
 
 
 # Check interval shape before dependent validators unpack coordinates.
@@ -516,10 +529,13 @@ _COMPLEMENT_PREDICATES: _ComplementPredicates = {
 # Pair neighboring selection boundaries to find all unselected document gaps.
 def complement(ranges: Ranges, length: int) -> list[Range]:
     """Select exactly the gaps in the canonical union within [0, length)."""
-    # Pair adjacent boundaries including the document's two virtual edges.
-    starts = [0, *(end for _, end in ranges)]
-    ends = [*(start for start, _ in ranges), length]
-    return [(a, b) for a, b in zip(starts, ends, strict=True) if a < b]
+    # Flatten the canonical selections between the two virtual edges.
+    # Adjacent boundary pairs alternate gap, selection, gap, selection.
+    # Taking every other pair finds gaps without two temporary lists.
+    boundaries = chain((0,), chain.from_iterable(ranges), (length,))
+    return [
+        (a, b) for a, b in islice(pairwise(boundaries), 0, None, 2) if a < b
+    ]
 
 
 # Check every planned caret against the document extent after replacement.
@@ -534,11 +550,16 @@ def _carets_in_document(
 # Compare interior output segments with their source slices independently.
 def _middle_segments(data: bytes, ranges: Ranges, result: bytes) -> bool:
     """Check intermediate selected segments against the source bytes."""
+    # First and last segments are checked by separate contracts. Use
+    # iterator slicing to avoid materializing intermediate range lists.
+    stop = max(1, len(ranges) - 1)
     offsets = accumulate((b - a for a, b in ranges), initial=0)
     return all(
         result[i:j] == data[a:b]
         for (a, b), (i, j) in zip(
-            ranges[1:-1], list(pairwise(offsets))[1:-1], strict=True
+            islice(ranges, 1, stop),
+            islice(pairwise(offsets), 1, stop),
+            strict=True,
         )
     )
 

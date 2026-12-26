@@ -233,7 +233,7 @@ def analysis_files() -> list[str]:
     """List the complete, deterministic source and test scope."""
     return sorted(
         str(p.relative_to(ROOT))
-        for pattern in ("scratchpad*.py", "tests/*.py")
+        for pattern in ("*.py", "tests/*.py")
         for p in ROOT.glob(pattern)
     )
 

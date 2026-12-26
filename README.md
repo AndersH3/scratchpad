@@ -204,8 +204,9 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 77 test methods, including 67 GUI integration tests and ten
-contract/property tests. The Deal audit exercises all 118 precondition/postcondition predicates with
+There are 98 test methods: 67 GUI integration tests, 13 contract/property
+tests, three contract-scope/comment tests, three Qt compatibility tests
+and 12 quality-gate tests. The Deal audit exercises all 118 precondition/postcondition predicates with
 deliberately invalid inputs or hypothetical incorrect outputs. The full
 contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
 not formal proofs.
@@ -256,6 +257,8 @@ persistence after exit or real desktop input-method behavior.
   native Qt/Scintilla feature and isolation regressions.
 - `tests/widget_fixture.py`: shared native-widget and QtTest fixture.
 - `tests/test_contracts.py`: Deal introspection and negative controls.
+- `tests/test_contract_scope.py`: explicit function classification, minimum
+  contract counts and source-comment coverage.
 - `requirements.txt`: pinned Deal and conditional typing-extensions backport.
 - [CONTRACTS.md](CONTRACTS.md): contract counts, scope and exclusions.
 - [CREDITS.md](CREDITS.md): upstream software credits and license references.
@@ -305,9 +308,12 @@ declaration includes an explanatory source comment. Each project-authored
 source, test, configuration and documentation file starts with a purpose
 comment; the standard AGPL-3.0 LICENSE text is preserved as the sole
 header exception. See [CONTRACTS.md](CONTRACTS.md) for the per-file
-comment audit (207 named functions, 111 predicate lambdas and 134
-Deal declarations). Comments do not change the executable code or
-contract expressions.
+comment audit (213 named functions, 111 predicate lambdas and 134
+Deal declarations). The scope regression checks all 85 named production
+functions: eight contracted policy functions have 15–20 contracts each;
+77 named exemptions are explicitly justified. Test helpers and contract
+predicates are separately exempt. The source-scope checks are in addition
+to the runtime Deal inventory and negative controls.
 
 ## Static analysis
 
@@ -317,16 +323,18 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 8 (local verification): Pylint 1, Prospector 0, BasedPyright 0,
+Cycle 9 (local verification): Pylint 1, Prospector 0, BasedPyright 0,
 Ruff 0 and Flake8 1 (raw counts). Both remaining findings are the
-repository-owner-approved Qt eventFilter naming exceptions. All 93 tests
-pass, including the audit of 134 Deal contracts. The developer-only gate
+repository-owner-approved Qt eventFilter naming exceptions. All 98 tests
+pass, including the audit of 134 Deal contracts and explicit scope checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in
 Pylint/Prospector without suppressing member checks or other rules.
 The gate also verifies JSON summary counts, available scope tallies,
 the expected Prospector tools and its effective Qt allow-list, and
-continues running later tools after a subprocess failure.
+continues running later tools after a subprocess failure. The gate now
+includes every root-level Python source and every Python file directly
+under tests, regardless of filename prefix.
 The owner confirmed the same raw counts and zero actionable findings
 on computer10 at 9b7b180: the gate exited 0 and all 87 tests passed
 in 1.779 seconds. The owner subsequently confirmed the stricter cycle 8 gate at d68b43d:
