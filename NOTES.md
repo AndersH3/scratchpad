@@ -1,3 +1,5 @@
+<!-- Design rationale, platform behavior and historical refactoring decisions. -->
+
 # Design notes
 
 ## Why a direct Scintilla widget?
@@ -222,3 +224,15 @@ decoding failures do not skip later analyzers. All normal raw reports
 remain visible. These checks cannot prove source coverage or detect
 every possible analyzer defect, but incomplete reports cannot pass
 solely because their diagnostic list is empty.
+
+## Source comment coverage
+
+All named functions now have explicit preceding source-level purpose
+comments; original docstrings and inline notes are still present.
+Every Deal attachment has an individual rationale and every dictionary
+lambda validator describes its condition. These two layers distinguish
+the API guarantee from the predicate implementation. The inventory in
+CONTRACTS.md records coverage across source and test modules. The audit
+verified identical Python syntax trees and non-comment token streams
+relative to the verified previous Git revision; the standard external
+license text is unchanged.

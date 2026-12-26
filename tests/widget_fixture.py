@@ -1,3 +1,5 @@
+# Shared native Qt widget fixture and controllable clipboard test double.
+
 """Shared offscreen native-widget fixture and QtTest functions."""
 
 import os
@@ -74,14 +76,20 @@ WAIT = cast(Callable[[int], None], QTest.qWait)
 class MemoryClipboard:
     """Deterministic clipboard double supporting non-text and failed writes."""
 
+    # Initialize an isolated textual clipboard with an independently injectable
+    # write failure.
     def __init__(self) -> None:
         self.data: bytes | None = b""
         self.fail_write: bool = False
 
+    # Provide deterministic bytes or the explicit non-text sentinel to the
+    # editor.
     def read(self) -> bytes | None:
         """Return the simulated clipboard payload."""
         return self.data
 
+    # Simulate successful and rejected clipboard writes without touching the
+    # desktop.
     def write(self, data: bytes) -> bool:
         """Simulate clipboard writes, optionally failing without a change."""
         if self.fail_write:
@@ -96,22 +104,28 @@ class WidgetTestCase(unittest.TestCase):
     app: ClassVar[QtWidgets.QApplication]
 
     @cached_property
+    # Lazily allocate a per-test clipboard to avoid cross-test state leakage.
     def clipboard(self) -> MemoryClipboard:
         """The test's private clipboard, built lazily after Qt starts."""
         return MemoryClipboard()
 
     @cached_property
+    # Construct the widget only when a Qt application is available.
     def window(self) -> Scratchpad:
         """Create the test widget only after setUpClass establishes Qt."""
         return Scratchpad(self.clipboard)
 
     @property
+    # Resolve the native editor from this test's current page rather than
+    # caching stale pages.
     def editor(self) -> Editor:
         """Expose the actual native editor belonging to this test's window."""
         return self.window.editor
 
     @classmethod
     @override
+    # Create or reuse the shared application once before any native widget is
+    # constructed.
     def setUpClass(cls) -> None:
         """Start or reuse the shared Qt application before constructing
         widgets.
@@ -124,6 +138,7 @@ class WidgetTestCase(unittest.TestCase):
         )
 
     @override
+    # Prepare a fresh visible editor and clipboard state for each feature test.
     def setUp(self) -> None:
         """Show a fresh widget with an isolated clipboard for each test."""
         self.window.show()
@@ -131,12 +146,16 @@ class WidgetTestCase(unittest.TestCase):
         self.app.processEvents()
 
     @override
+    # Dispose the test window and advance Qt events to avoid leaking native
+    # objects.
     def tearDown(self) -> None:
         """Close the widget and process pending Qt deletion events."""
         _ = self.window.close()
         self.window.deleteLater()
         self.app.processEvents()
 
+    # Populate the native byte document and configure directed range selections
+    # for a test.
     def document(self, data: bytes, ranges: Sequence[Range] = ()) -> None:
         """Load the test data and set the supplied byte selections."""
         self.editor.replace_ranges([(0, self.editor.length())], data)
@@ -144,15 +163,21 @@ class WidgetTestCase(unittest.TestCase):
         self.window.refresh_buttons()
         self.app.processEvents()
 
+    # Exercise the real common dispatcher rather than a test-only editing
+    # shortcut.
     def action(self, name: str) -> bool:
         """Invoke exactly the same dispatcher as a toolbar button."""
         return self.window.perform(name)
 
+    # Send a native Qt key press and allow pending widget signals to be
+    # processed.
     def key(self, key: Key, mods: ModifierFlags = NO_MODIFIER) -> None:
         """Deliver a real Qt key click and process pending events."""
         KEY_CLICK(self.editor, key, mods)
         self.app.processEvents()
 
+    # Hold a real mouse button through repeat intervals to test GUI command
+    # repeat.
     def hold_repeat_button(self, button: QtWidgets.QPushButton) -> None:
         """Hold a native button through several 30-ms repeat intervals."""
         button.setAutoRepeatDelay(30)
@@ -161,6 +186,8 @@ class WidgetTestCase(unittest.TestCase):
         WAIT(115)
         MOUSE_RELEASE(button, Qt.MouseButton.LeftButton)
 
+    # Deliver an explicit auto-repeat key event and check the filter consumed
+    # it.
     def repeat_key(
         self, key: Key, mods: ModifierFlags = NO_MODIFIER
     ) -> None:

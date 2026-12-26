@@ -1,3 +1,5 @@
+<!-- Static-analysis baselines, refactoring cycles, evidence and reproduction commands. -->
+
 # Static-analysis reductions
 
 ## Cycle 1 (historical baseline)
@@ -718,6 +720,33 @@ remain zero. The transcript does not show a fresh live Wayland launch
 or identify the Qt binding used by the offscreen tests. No code,
 tests, analyzer settings or dependencies are changed in this
 documentation-only follow-up.
+
+## Source documentation pass (2026-12-26)
+
+Starting revision: `083368354182b8e07155f91b5c3a1efcd176907cd43f5c1dea6901635931d5c5`.
+The owner requested explaining comments for every function, every Deal
+contract and every file. The 29 starting repository blobs were verified.
+The pass added purpose headers to all 28 non-license files, explicit
+purpose comments to all 207 named functions, condition explanations to
+all 111 predicate lambdas and individual rationales to all 134 Deal
+decorators. LICENSE remains the original standard text. See the
+per-file audit in CONTRACTS.md.
+
+Comparison of ASTs without source-position attributes and of Python
+token streams excluding comments, non-significant newlines and encoding
+markers found no differences across all 17 Python files. No existing
+docstring, expression, predicate, decorator order, test assertion,
+runtime dependency, analyzer rule or profile value was modified.
+
+The complete pinned five-analyzer gate is rerun against the annotated
+source; the raw counts remain 1/0/0/0/1 with the two previously approved
+Qt naming findings and zero actionable findings. All 93 tests (including
+the contract inventory and 118 original individual negative controls)
+and Python compilation pass locally (2.112 seconds for the test suite;
+Pylint score 9.995335820895523/10; quality gate exit 0).
+The comment pass is not an
+attempt to lower the raw finding count. This is an offscreen Qt5 test
+run, not a new computer10, Qt6-only or live Wayland verification.
 
 ## Reproduction
 

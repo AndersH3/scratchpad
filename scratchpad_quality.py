@@ -1,3 +1,5 @@
+# Developer-only five-analyzer execution and verified diagnostic reports.
+
 """Run the pinned static analyzers and report raw and actionable findings.
 
 Only the two repository-owner-approved diagnostics for Qt's required
@@ -77,6 +79,8 @@ ANALYZERS = (
 )
 
 
+# Derive the mandatory callback's location from source rather than a stale line
+# number.
 def callback_line(source: str) -> int | None:
     """Locate the exception's exact class and method in the source AST."""
     for node in ast.parse(source).body:
@@ -94,6 +98,8 @@ def callback_line(source: str) -> int | None:
     return None
 
 
+# Require the complete approved finding identity before accepting its raw
+# diagnostic.
 def approved_pylint(item: dict[str, object], line: int | None) -> bool:
     """Accept the exact required naming diagnostic, not other methods."""
     return (
@@ -110,6 +116,7 @@ def approved_pylint(item: dict[str, object], line: int | None) -> bool:
     )
 
 
+# Match only the exact callback naming line rather than all naming warnings.
 def approved_flake8(item: str, line: int | None) -> bool:
     """Match Flake8's path, AST-derived definition line, and exact message."""
     parts = item.split(":", 3)
@@ -123,6 +130,7 @@ def approved_flake8(item: str, line: int | None) -> bool:
     )
 
 
+# Narrow JSON values at the parsing boundary before accessing required fields.
 def report_object(value: object) -> dict[str, object]:
     """Narrow a JSON object before reading its required fields."""
     if not isinstance(value, dict):
@@ -130,6 +138,8 @@ def report_object(value: object) -> dict[str, object]:
     return cast(dict[str, object], value)
 
 
+# Reject invalid count types and ranges rather than coercing malformed report
+# values.
 def report_count(value: object) -> int:
     """Reject negative counts, booleans and other non-integer values."""
     if (
@@ -139,6 +149,7 @@ def report_count(value: object) -> int:
     return value
 
 
+# Cross-check completion, diagnostic totals and available scope information.
 def validate_summary(
     name: str, payload: dict[str, object], raw: int, minimum_files: int
 ) -> None:
@@ -180,6 +191,8 @@ def validate_summary(
         raise ValueError("Analyzer reports fewer modules/files than requested")
 
 
+# Preserve the raw diagnostic count and accept at most one permitted naming
+# exception.
 def report_counts(
     analyzer: Analyzer, output: str, line: int | None, minimum_files: int = 1
 ) -> tuple[int, int]:
@@ -215,6 +228,7 @@ def report_counts(
     return len(records), accepted
 
 
+# Derive the deterministic source and test analysis scope from the repository.
 def analysis_files() -> list[str]:
     """List the complete, deterministic source and test scope."""
     return sorted(
@@ -224,6 +238,7 @@ def analysis_files() -> list[str]:
     )
 
 
+# Capture one tool's raw output and isolate failures from subsequent tools.
 def run_analyzer(
     analyzer: Analyzer, files: list[str], line: int | None
 ) -> bool:
@@ -257,6 +272,8 @@ def run_analyzer(
     return status_ok and raw == accepted
 
 
+# Run the entire analyzer list before producing the aggregate pass or failure
+# status.
 def main() -> int:
     """Run all tools; fail closed for unexpected diagnostics or tool errors."""
     files = analysis_files()

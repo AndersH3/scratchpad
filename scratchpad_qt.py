@@ -1,3 +1,5 @@
+# One selected native Qt/QScintilla binding and shared enum compatibility.
+
 """Select one complete Qt/QScintilla binding and share its native types.
 
 Keeping this compatibility boundary separate prevents the editor and keyboard
@@ -34,6 +36,8 @@ S = Qsci.QsciScintillaBase
 _NativeEnum = TypeVar("_NativeEnum")
 
 
+# Resolve once at the binding boundary and reject attributes that are not
+# native enum values.
 def native_enum_member(
     enum_type: type[_NativeEnum], name: str
 ) -> _NativeEnum:

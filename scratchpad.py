@@ -1,3 +1,5 @@
+# Application entry point, native editor and tabbed scratchpad controls.
+
 """Memory-only tabbed scratchpad using native Scintilla."""
 
 import logging
@@ -59,10 +61,12 @@ SELECTION_REQUIRED = frozenset(
 class ClipboardAccess(Protocol):
     """Text clipboard boundary shared with the in-memory test double."""
 
+    # Separate unavailable non-text data from an empty textual clipboard.
     def read(self) -> bytes | None:
         """Return text bytes, or None for a non-text clipboard."""
         raise NotImplementedError
 
+    # Make success observable before callers commit destructive document edits.
     def write(self, data: bytes) -> bool:
         """Return whether the requested clipboard write succeeded."""
         raise NotImplementedError
@@ -73,12 +77,14 @@ class Clipboard:
     data.
     """
 
+    # Acquire the application's existing clipboard after Qt initialization.
     def __init__(self) -> None:
         qt = QtWidgets.QApplication.clipboard()
         if qt is None:
             raise RuntimeError("Qt application clipboard is unavailable")
         self.qt: QtGui.QClipboard = qt
 
+    # Inspect MIME formats before asking Qt to encode its current text.
     def read(self) -> bytes | None:
         """Read UTF-8 text or distinguish non-text clipboard data."""
         mime = self.qt.mimeData()
@@ -88,6 +94,7 @@ class Clipboard:
             return None
         return mime.text().encode("utf-8")
 
+    # Use a read-back check because Qt's setter has no success result.
     def write(self, data: bytes) -> bool:
         """Write plain text and verify the result before destructive edits."""
         self.qt.setText(data.decode("utf-8"))
@@ -99,6 +106,8 @@ class Clipboard:
 class Editor(S):
     """A raw Scintilla widget; no high-level editor or file commands."""
 
+    # Configure a native memory-only editor and intercept forbidden GUI
+    # commands.
     def __init__(
         self,
         dispatch: Callable[[str], bool],
@@ -139,6 +148,8 @@ class Editor(S):
         _ = send(S.SCI_EMPTYUNDOBUFFER)
         self.apply_palette()
 
+    # Keep native editor colors and fixed-width font aligned with desktop
+    # settings.
     def apply_palette(self) -> None:
         """Map desktop palette and fixed font to native Scintilla styles."""
         palette = self.palette()
@@ -147,6 +158,8 @@ class Editor(S):
             QtGui.QFontDatabase.SystemFont.FixedFont
         )
 
+        # Convert Qt RGB channels to the byte order used by Scintilla's
+        # COLORREF.
         def color(which: QtGui.QPalette.ColorRole) -> int:
             # Scintilla accepts COLORREF byte order (red in the low byte).
             rgb = palette.color(which)
@@ -169,10 +182,13 @@ class Editor(S):
         _ = send(S.SCI_SETCARETFORE, color(role.Text))
         _ = send(S.SCI_SETADDITIONALCARETFORE, color(role.Text))
 
+    # Use the editor engine's byte count rather than a decoded character count.
     def length(self) -> int:
         """Return the native document byte length."""
         return self.SendScintilla(S.SCI_GETLENGTH)
 
+    # Copy through a native buffer so embedded NULs are not treated as
+    # terminators.
     def contents(self) -> bytes:
         """Read the complete native byte document, including embedded NULs."""
         # Use a writable buffer and byte lengths rather than QString indices.
@@ -181,6 +197,8 @@ class Editor(S):
         _ = self.SendScintilla(S.SCI_GETTEXT, size + 1, sip.voidptr(data))
         return bytes(data[:size])
 
+    # Read the engine's original selection direction and offsets before
+    # canonicalizing.
     def raw_ranges(self) -> list[Range]:
         """Snapshot native selections and carets before merging."""
         send = self.SendScintilla
@@ -192,10 +210,13 @@ class Editor(S):
             for i in range(send(S.SCI_GETSELECTIONS))
         ]
 
+    # Derive the canonical selected byte union for clipboard and range
+    # operations.
     def ranges(self) -> list[Range]:
         """Return the canonical nonempty selection union."""
         return merge_ranges(self.raw_ranges())
 
+    # Translate application half-open range pairs back into native selections.
     def set_ranges(self, ranges: Sequence[Range]) -> None:
         """Replace the widget selection set with the supplied byte ranges."""
         send = self.SendScintilla
@@ -213,6 +234,8 @@ class Editor(S):
         for start, end in ranges[1:]:
             _ = send(S.SCI_ADDSELECTION, end, start)
 
+    # Remove disjoint ranges from right to left and insert once at the earliest
+    # range.
     def replace_ranges(self, ranges: Sequence[Range], data: bytes) -> None:
         """Remove the selected ranges and insert once at the first start."""
         send = self.SendScintilla
@@ -227,6 +250,8 @@ class Editor(S):
         _ = send(S.SCI_CHOOSECARETX)
         _ = send(S.SCI_SCROLLCARET)
 
+    # Use native Unicode position movement without deleting unrelated
+    # selections.
     def delete_character(self, backwards: bool) -> bool:
         """Delete one Unicode character next to the main caret, preserving
         selections.
@@ -247,6 +272,8 @@ class Editor(S):
             return True
         return False
 
+    # Plan every resulting caret and verify native byte counts before restoring
+    # them.
     def type_text(self, text: str) -> None:
         """Insert UTF-8 directly at each selection or caret, including non-BMP
         text.
@@ -284,11 +311,15 @@ class Editor(S):
         _ = send(S.SCI_CHOOSECARETX)
         _ = send(S.SCI_SCROLLCARET)
 
+    # Map the requested arrow or navigation key to the existing native
+    # operation.
     def move_cursor(self, key: int, extend: bool = False) -> None:
         """Delegate movement, wrapping and Unicode to Scintilla."""
         _ = self.SendScintilla(NAVIGATION[key][extend])
 
     @override
+    # Prevent restricted events from falling through to built-in Scintilla
+    # behavior.
     def eventFilter(
         self, a0: QtCore.QObject | None, a1: QtCore.QEvent | None
     ) -> bool:
@@ -319,6 +350,8 @@ class Editor(S):
             return super().eventFilter(a0, a1)
         return True
 
+    # Classify physical and logical keys before the editor executes one allowed
+    # route.
     def _route_key_event(self, event: QtGui.QKeyEvent) -> None:
         """Dispatch allowed input, including physical keypad identity."""
         # A queued key delivered to a previous tab must not type there
@@ -364,6 +397,8 @@ class Editor(S):
 class Scratchpad(QtWidgets.QWidget):
     """Independent native editors in tabs, with one shared toolbar."""
 
+    # Build one shared toolbar and memory-only tab container with an initial
+    # empty page.
     def __init__(self, clipboard: ClipboardAccess | None = None) -> None:
         super().__init__()
         self.setWindowTitle("Scratchpad")
@@ -385,6 +420,8 @@ class Scratchpad(QtWidgets.QWidget):
         self.resize(920, 400)
 
     @property
+    # Resolve the current page from Qt rather than maintaining competing tab
+    # state.
     def editor(self) -> Editor:
         """Return the current native page; Qt owns all tab membership."""
         page = self.tabs.currentWidget()
@@ -394,6 +431,7 @@ class Scratchpad(QtWidgets.QWidget):
             raise TypeError("Scratchpad tab is not an Editor")
         return page
 
+    # Disable native focus and drop behaviors that could bypass toolbar policy.
     def _configure_tabs(self) -> None:
         """Use native mouse-operated tabs, without close icons."""
         self.tabs.setFocusPolicy(NO_FOCUS)
@@ -409,6 +447,8 @@ class Scratchpad(QtWidgets.QWidget):
             QtWidgets.QTabBar.SelectionBehavior.SelectRightTab
         )
 
+    # Create controls from the shared command table without adding
+    # accelerators.
     def _build_toolbar(self, layout: QtWidgets.QVBoxLayout) -> None:
         """Put the two tab commands first, then the existing editing tools."""
         # Keep tab management out of the keyboard policy: both new commands
@@ -457,9 +497,13 @@ class Scratchpad(QtWidgets.QWidget):
         layout.addLayout(toolbar)
         layout.addLayout(second_row)
 
+    # Attach a separate native document and activate it while preserving other
+    # pages.
     def _create_tab(self) -> bool:
         """Append an empty native editor and immediately activate it."""
 
+        # Bind the callback to this page so queued keys cannot target another
+        # tab.
         def is_active() -> bool:
             """Use Qt's current page to validate keyboard delivery."""
             return self.tabs.currentWidget() is editor
@@ -474,6 +518,8 @@ class Scratchpad(QtWidgets.QWidget):
         self.tabs.setCurrentIndex(index)
         return True
 
+    # Retain the final scratchpad and defer destruction of removed native
+    # pages.
     def _delete_tab(self) -> bool:
         """Discard only the active tab; always retain at least one editor."""
         if self.tabs.count() <= 1:
@@ -485,20 +531,27 @@ class Scratchpad(QtWidgets.QWidget):
         page.deleteLater()
         return True
 
+    # Reconcile active-page controls and focus after Qt changes its current
+    # index.
     def _activate_tab(self, index: int) -> None:
         """Refresh active selection controls and direct typing to that page."""
         if index >= 0:
             self.refresh_buttons()
             self.editor.setFocus()
 
+    # Ignore Qt's checked argument so a mouse press invokes the named action
+    # only.
     def _button_action(self, action: str, _checked: bool = False) -> None:
         """Dispatch the button command independently of its check state."""
         _ = self.perform(action)
 
+    # Use the native movement command even when physical arrow keys are
+    # disabled.
     def _button_arrow(self, key: int, _checked: bool = False) -> None:
         """Move the caret without extending when an arrow button is clicked."""
         self.editor.move_cursor(key)
 
+    # Synchronize the window-wide toggle with every existing native editor.
     def set_shortcuts_enabled(self, enabled: bool) -> None:
         """Toggle keyboard commands; leave mouse-operated commands active."""
         # This is one window-wide toggle, including tabs created later.
@@ -516,6 +569,8 @@ class Scratchpad(QtWidgets.QWidget):
             "Shortcuts: On" if enabled else "Shortcuts: Off"
         )
 
+    # Read the active selection to prevent stale hidden-page signals driving
+    # controls.
     def refresh_buttons(self, *_: object) -> None:
         """Refresh tab deletion and selection buttons from the active page."""
         page = self.tabs.currentWidget()
@@ -526,6 +581,8 @@ class Scratchpad(QtWidgets.QWidget):
         for name in SELECTION_REQUIRED:
             self.buttons[name].setEnabled(selected)
 
+    # Refresh toolbar state even if a command fails or raises while
+    # dispatching.
     def perform(self, action: str) -> bool:
         """Dispatch toolbar actions, including those with keyboard bindings."""
         try:
@@ -533,6 +590,8 @@ class Scratchpad(QtWidgets.QWidget):
         finally:
             self.refresh_buttons()
 
+    # Handle tab and whole-document operations before consulting selected
+    # ranges.
     def _perform(self, action: str) -> bool:
         """Route commands; keep selection requirements in one place."""
         if action in ("create_tab", "delete_tab"):
@@ -558,6 +617,7 @@ class Scratchpad(QtWidgets.QWidget):
             )
         return self._perform_selection_action(editor, action)
 
+    # Route range-based commands through the originating editor snapshot.
     def _perform_selection_action(
         self, editor: Editor, action: str
     ) -> bool:
@@ -578,6 +638,8 @@ class Scratchpad(QtWidgets.QWidget):
             )
         raise ValueError("Unknown scratchpad action: " + action)
 
+    # Verify the clipboard write before removing text and check the original
+    # tab.
     def _copy_selection(
         self, editor: Editor, ranges: list[Range], cut: bool
     ) -> bool:
@@ -593,6 +655,8 @@ class Scratchpad(QtWidgets.QWidget):
             editor.replace_ranges(ranges, b"")
         return True
 
+    # Reject nontext or normalized-empty clipboard data before replacing
+    # ranges.
     def _paste(self, editor: Editor, ranges: Sequence[Range]) -> bool:
         """A non-text or normalization-empty clipboard must not erase text."""
         incoming = self.clipboard.read()
@@ -603,6 +667,8 @@ class Scratchpad(QtWidgets.QWidget):
         editor.replace_ranges(ranges, incoming)
         return True
 
+    # Preserve transaction ordering and verify the page before committing the
+    # replacement.
     def _swap(
         self, editor: Editor, ranges: Sequence[Range], outgoing: bytes
     ) -> bool:
@@ -618,6 +684,8 @@ class Scratchpad(QtWidgets.QWidget):
         return True
 
 
+# Start Qt with only the executable name so file arguments cannot load
+# documents.
 def main() -> int:
     """Start a fresh memory-only tabbed window and run Qt’s event loop."""
     # Ignore positional filenames and application flags: this is not a file

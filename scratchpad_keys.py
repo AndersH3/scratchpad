@@ -1,3 +1,5 @@
+# Keyboard allowlist, Unicode typing, keypad detection and command routing.
+
 """Command tables and contracted keyboard policy.
 
 Keeping the allowlist separate makes the application easier to audit:
@@ -89,6 +91,7 @@ ACTIONS = (
 )
 
 
+# Normalize Qt5 flags and Qt6 enum values to integer lookup keys.
 def enum_value(value: Enum | int | ModifierFlags) -> int:
     """Qt 5 and Qt 6 use different Python representations for flags."""
     if isinstance(value, Enum):
@@ -150,6 +153,7 @@ EDIT_KEYS: dict[int, int] = {
 }
 
 
+# Separate insertable Unicode from control and surrogate characters.
 def _ordinary_text(value: str) -> bool:
     """Qt key events with control or surrogate code points are not typing."""
     return bool(value) and all(
@@ -157,6 +161,8 @@ def _ordinary_text(value: str) -> bool:
     )
 
 
+# Distinguish matching ASCII shortcut letters from actual AltGr-produced
+# symbols.
 def _same_ascii_letter(value: str, key: int) -> bool:
     """Distinguish a Ctrl+Alt letter command from a generated AltGr symbol."""
     return ord("A") <= key <= ord("Z") and value.casefold() == chr(key).lower()
@@ -192,30 +198,31 @@ class _AcceptsTextPredicates(TypedDict):
 
 
 _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
-    # Qt modifier flags
+    # Accept only native Qt modifier values or the native combined-flag type.
     "pre_01": lambda value, key, modifiers: isinstance(
         modifiers, (Mod, type(NO_MODIFIER | Mod.ShiftModifier))
     ),
-    # Qt key code
+    # Require the integer logical key used to look up commands.
     "pre_02": lambda value, key, modifiers: isinstance(key, int),
-    # Qt text is Unicode
+    # Require a Python Unicode string as the event's text payload.
     "pre_03": lambda value, key, modifiers: isinstance(value, str),
-    # other modifier combinations are not typing
+    # If modifiers are outside the known policies and have neither GroupSwitch
+    # nor Meta, reject insertion.
     "ensure_04": lambda value, key, modifiers, result: (
         modifiers
         in _PLAIN + _EMULATED_ALTGR + (Mod.ControlModifier, Mod.AltModifier)
         or bool(modifiers & (Mod.GroupSwitchModifier | Mod.MetaModifier))
         or (not result)
     ),
-    # Alt alone never types
+    # If the numeric modifier is exactly Alt, require a false result.
     "ensure_05": lambda value, key, modifiers, result: (
         enum_value(modifiers) != enum_value(Mod.AltModifier) or not result
     ),
-    # Control alone never types
+    # If the numeric modifier is exactly Control, require a false result.
     "ensure_06": lambda value, key, modifiers, result: (
         enum_value(modifiers) != enum_value(Mod.ControlModifier) or not result
     ),
-    # emulated shifted AltGr symbol
+    # Accept ordinary nonmatching-letter text with emulated AltGr plus Shift.
     "ensure_07": lambda value, key, modifiers, result: (
         not (
             _ordinary_text(value)
@@ -224,7 +231,7 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
         )
         or result
     ),
-    # emulated AltGr symbol
+    # Accept ordinary nonmatching-letter text with emulated AltGr.
     "ensure_08": lambda value, key, modifiers, result: (
         not (
             _ordinary_text(value)
@@ -233,7 +240,8 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
         )
         or result
     ),
-    # Ctrl+Alt letter command is blocked
+    # Reject ordinary text matching its ASCII key under emulated AltGr
+    # combinations.
     "ensure_09": lambda value, key, modifiers, result: (
         not (
             _ordinary_text(value)
@@ -242,11 +250,11 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
         )
         or not result
     ),
-    # Meta never inserts
+    # Require a false result when the Meta bit is present.
     "ensure_10": lambda value, key, modifiers, result: (
         not bool(modifiers & Mod.MetaModifier) or not result
     ),
-    # native AltGr
+    # Accept ordinary GroupSwitch text unless the Meta bit is also present.
     "ensure_11": lambda value, key, modifiers, result: (
         not (
             _ordinary_text(value)
@@ -255,81 +263,102 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
         )
         or result
     ),
-    # shift typing
+    # Require a true result for ordinary text with exactly Shift.
     "ensure_12": lambda value, key, modifiers, result: (
         not (_ordinary_text(value) and modifiers == Mod.ShiftModifier)
         or result
     ),
-    # unmodified typing
+    # Require a true result for ordinary text with no modifier.
     "ensure_13": lambda value, key, modifiers, result: (
         not (_ordinary_text(value) and modifiers == NO_MODIFIER) or result
     ),
-    # reject unpaired surrogates
+    # Reject a payload containing a Unicode surrogate-category code point.
     "ensure_14": lambda value, key, modifiers, result: (
         not any(unicodedata.category(c) == "Cs" for c in value) or not result
     ),
-    # reject control characters
+    # Reject a payload containing a Unicode control-category code point.
     "ensure_15": lambda value, key, modifiers, result: (
         not any(unicodedata.category(c) == "Cc" for c in value) or not result
     ),
-    # empty key text cannot insert
+    # Require a false result whenever the text payload is empty.
     "ensure_16": lambda value, key, modifiers, result: (
         bool(value) or not result
     ),
-    # explicit routing decision
+    # Require the typing classification to be a Boolean.
     "ensure_17": lambda value, key, modifiers, result: isinstance(
         result, bool
     ),
 }
 
 
+# Require real Qt modifier flags before evaluating modifier combinations.
 @deal.pre(_ACCEPTS_TEXT_PREDICATES["pre_01"], message="Qt modifier flags")
+# Require the integer logical key used by the command tables.
 @deal.pre(_ACCEPTS_TEXT_PREDICATES["pre_02"], message="Qt key code")
+# Require Unicode text so character-category checks are well defined.
 @deal.pre(_ACCEPTS_TEXT_PREDICATES["pre_03"], message="Qt text is Unicode")
+# Declare a pure classification; no event dispatch or text insertion occurs.
 @deal.has()
+# Declare no application exceptions for a valid Qt event snapshot.
 @deal.raises()
+# Reject modifier combinations not covered by the explicit typing policies.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_04"],
     message="other modifier combinations are not typing",
 )
+# Reject Alt-only events so menu or command gestures cannot insert text.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_05"], message="Alt alone never types"
 )
+# Reject Control-only events so unbound shortcuts cannot insert letters.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_06"], message="Control alone never types"
 )
+# Allow genuine shifted AltGr symbols while excluding matching ASCII commands.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_07"],
     message="emulated shifted AltGr symbol",
 )
+# Allow an emulated AltGr symbol without confusing it with a letter shortcut.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_08"], message="emulated AltGr symbol"
 )
+# Reject Ctrl+Alt letter gestures even when Qt supplies ordinary text.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_09"],
     message="Ctrl+Alt letter command is blocked",
 )
+# Reject every Meta combination, including otherwise valid AltGr input.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_10"], message="Meta never inserts"
 )
+# Accept genuine GroupSwitch text only when Meta is not also present.
 @deal.ensure(_ACCEPTS_TEXT_PREDICATES["ensure_11"], message="native AltGr")
+# Accept ordinary Shift text, preserving uppercase and shifted symbols.
 @deal.ensure(_ACCEPTS_TEXT_PREDICATES["ensure_12"], message="shift typing")
+# Accept ordinary unmodified Unicode so normal typing remains available.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_13"], message="unmodified typing"
 )
+# Reject surrogate code points that cannot be encoded as valid UTF-8 text.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_14"], message="reject unpaired surrogates"
 )
+# Reject control code points; Return and Tab are routed separately.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_15"], message="reject control characters"
 )
+# An empty event payload describes no text to insert.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_16"],
     message="empty key text cannot insert",
 )
+# Require a Boolean classification rather than an ambiguous truthy result.
 @deal.ensure(
     _ACCEPTS_TEXT_PREDICATES["ensure_17"], message="explicit routing decision"
 )
+# Enforce the typing allowlist before arbitrary Qt key text reaches the
+# document.
 def accepts_text(value: str, key: int, modifiers: ModifierFlags) -> bool:
     """Decide whether an event represents ordinary Unicode input.
 
@@ -370,27 +399,28 @@ class _IsKeypadNavigationPredicates(TypedDict):
 
 
 _IS_KEYPAD_NAVIGATION_PREDICATES: _IsKeypadNavigationPredicates = {
-    # explicit XKB platform flag
+    # Require the XKB backend decision to be a Boolean.
     "pre_01": lambda key, modifiers, keysym, scancode, xkb: isinstance(
         xkb, bool
     ),
-    # nonnegative native scan code
+    # Require the physical scan code to be an integer at least zero.
     "pre_02": lambda key, modifiers, keysym, scancode, xkb: (
         isinstance(scancode, int) and scancode >= 0
     ),
-    # nonnegative native virtual key
+    # Require the native virtual key to be an integer at least zero.
     "pre_03": lambda key, modifiers, keysym, scancode, xkb: (
         isinstance(keysym, int) and keysym >= 0
     ),
-    # Qt keypad modifier representation
+    # Accept native modifier values or the native combined-flag type.
     "pre_04": lambda key, modifiers, keysym, scancode, xkb: isinstance(
         modifiers, (Mod, type(NO_MODIFIER | Mod.ShiftModifier))
     ),
-    # logical Qt key code
+    # Require the logical key to be an integer.
     "pre_05": lambda key, modifiers, keysym, scancode, xkb: isinstance(
         key, int
     ),
-    # XKB events without keypad navigation evidence stay ordinary
+    # When XKB is active and no supported keypad evidence exists, require a
+    # false result.
     "ensure_06": lambda key, modifiers, keysym, scancode, xkb, result: (
         not (
             xkb
@@ -413,7 +443,7 @@ _IS_KEYPAD_NAVIGATION_PREDICATES: _IsKeypadNavigationPredicates = {
         )
         or not result
     ),
-    # non-XKB native codes do not imply keypad navigation
+    # On non-XKB backends allow only compatible portable Qt keypad evidence.
     "ensure_07": lambda key, modifiers, keysym, scancode, xkb, result: (
         xkb
         or bool(
@@ -422,12 +452,12 @@ _IS_KEYPAD_NAVIGATION_PREDICATES: _IsKeypadNavigationPredicates = {
         )
         or (not result)
     ),
-    # XKB keypad corner navigation scancode fallback
+    # Accept an XKB corner scan code paired with a compatible navigation key.
     "ensure_08": lambda key, modifiers, keysym, scancode, xkb, result: (
         not (xkb and key in NAVIGATION and (scancode in _XKB_CORNER_SCANCODES))
         or result
     ),
-    # XKB keypad arrow position scancode fallback
+    # Accept an XKB arrow scan code paired with a plausible logical key.
     "ensure_09": lambda key, modifiers, keysym, scancode, xkb, result: (
         not (
             xkb
@@ -436,15 +466,16 @@ _IS_KEYPAD_NAVIGATION_PREDICATES: _IsKeypadNavigationPredicates = {
         )
         or result
     ),
-    # XKB Num Lock arrow-position digit alias recognized
+    # Accept an XKB keysym explicitly identifying a keypad arrow-position
+    # digit.
     "ensure_10": lambda key, modifiers, keysym, scancode, xkb, result: (
         not (xkb and keysym in _XKB_KEYPAD_ARROW_DIGITS) or result
     ),
-    # XKB native keypad navigation symbol recognized
+    # Accept an XKB keysym explicitly identifying keypad navigation.
     "ensure_11": lambda key, modifiers, keysym, scancode, xkb, result: (
         not (xkb and keysym in _XKB_KEYPAD_NAVIGATION) or result
     ),
-    # Qt keypad-marked arrow or navigation alias recognized
+    # Accept the Qt keypad flag only when paired with a supported logical key.
     "ensure_12": lambda key, modifiers, keysym, scancode, xkb, result: (
         not (
             bool(modifiers & Mod.KeypadModifier)
@@ -452,66 +483,83 @@ _IS_KEYPAD_NAVIGATION_PREDICATES: _IsKeypadNavigationPredicates = {
         )
         or result
     ),
-    # boolean keypad navigation classification
+    # Require the keypad classification to be a Boolean.
     "ensure_13": lambda key, modifiers, keysym, scancode, xkb, result: (
         isinstance(result, bool)
     ),
 }
 
 
+# Require an explicit Boolean platform decision before interpreting XKB codes.
 @deal.pre(
     _IS_KEYPAD_NAVIGATION_PREDICATES["pre_01"],
     message="explicit XKB platform flag",
 )
+# Allow zero for missing scancodes but reject negative or noninteger codes.
 @deal.pre(
     _IS_KEYPAD_NAVIGATION_PREDICATES["pre_02"],
     message="nonnegative native scan code",
 )
+# Allow zero for missing native keysyms but reject invalid negative codes.
 @deal.pre(
     _IS_KEYPAD_NAVIGATION_PREDICATES["pre_03"],
     message="nonnegative native virtual key",
 )
+# Require native Qt flags so the portable KeypadModifier test is meaningful.
 @deal.pre(
     _IS_KEYPAD_NAVIGATION_PREDICATES["pre_04"],
     message="Qt keypad modifier representation",
 )
+# Require the integer logical key used to corroborate physical keypad identity.
 @deal.pre(
     _IS_KEYPAD_NAVIGATION_PREDICATES["pre_05"], message="logical Qt key code"
 )
+# Declare a pure classification, independent of widgets or keyboard state.
 @deal.has()
+# Declare no application exceptions for valid native key metadata.
 @deal.raises()
+# Do not block ordinary keys when none of the supported XKB signals matches.
 @deal.ensure(
     _IS_KEYPAD_NAVIGATION_PREDICATES["ensure_06"],
     message="XKB events without keypad navigation evidence stay ordinary",
 )
+# Do not interpret XKB numbers as keypad evidence on a different backend.
 @deal.ensure(
     _IS_KEYPAD_NAVIGATION_PREDICATES["ensure_07"],
     message="non-XKB native codes do not imply keypad navigation",
 )
+# Recognize keypad corner positions only with a compatible navigation key.
 @deal.ensure(
     _IS_KEYPAD_NAVIGATION_PREDICATES["ensure_08"],
     message="XKB keypad corner navigation scancode fallback",
 )
+# Recognize physical arrow positions when the logical key is a plausible alias.
 @deal.ensure(
     _IS_KEYPAD_NAVIGATION_PREDICATES["ensure_09"],
     message="XKB keypad arrow position scancode fallback",
 )
+# Recognize Num Lock digit aliases from their XKB keypad-specific keysyms.
 @deal.ensure(
     _IS_KEYPAD_NAVIGATION_PREDICATES["ensure_10"],
     message="XKB Num Lock arrow-position digit alias recognized",
 )
+# Recognize explicit native keypad navigation keysyms even without Qt flags.
 @deal.ensure(
     _IS_KEYPAD_NAVIGATION_PREDICATES["ensure_11"],
     message="XKB native keypad navigation symbol recognized",
 )
+# Honor Qt's portable keypad flag only for the supported navigation keys.
 @deal.ensure(
     _IS_KEYPAD_NAVIGATION_PREDICATES["ensure_12"],
     message="Qt keypad-marked arrow or navigation alias recognized",
 )
+# Return a real Boolean for deterministic downstream shortcut suppression.
 @deal.ensure(
     _IS_KEYPAD_NAVIGATION_PREDICATES["ensure_13"],
     message="boolean keypad navigation classification",
 )
+# Identify navigation aliases using portable Qt evidence and platform-scoped
+# XKB codes.
 def is_keypad_navigation(
     key: int, modifiers: ModifierFlags, keysym: int, scancode: int, xkb: bool
 ) -> bool:
@@ -535,16 +583,20 @@ def is_keypad_navigation(
     )
 
 
+# Look up an exact logical key and normalized modifier combination in the
+# toolbar map.
 def _shortcut(key: int, modifiers: ModifierFlags) -> str | None:
     """Look up an exact supported command key and modifier combination."""
     return SHORTCUTS.get((enum_value(key), enum_value(modifiers)))
 
 
+# Keep unmodified or Shift navigation separate from unsupported shortcuts.
 def _native_navigation(key: int, modifiers: ModifierFlags) -> bool:
     """Only plain or Shift-modified navigation is native movement."""
     return modifiers in _PLAIN and key in NAVIGATION
 
 
+# Permit Return and Tab through their known native Scintilla commands only.
 def _native_edit(key: int, modifiers: ModifierFlags) -> bool:
     """Return and Tab are the only unmodified native editing keys."""
     return (
@@ -553,6 +605,8 @@ def _native_edit(key: int, modifiers: ModifierFlags) -> bool:
     )
 
 
+# Check tagged route shape before the native event handler consumes its
+# payload.
 def _valid_route(result: object) -> bool:
     """Check the tag and shape before checking route-specific payloads."""
     if not isinstance(result, tuple):
@@ -594,6 +648,8 @@ class KeyEvent:
     keypad_navigation: bool = False
 
     @property
+    # Expose the original Qt modifier representation without conversion or
+    # copying.
     def modifier_flags(self) -> ModifierFlags:
         """Read the native flag value through its typed Qt boundary.
 
@@ -633,26 +689,28 @@ class _RouteKeyPredicates(TypedDict):
 
 
 _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
-    # Validate the outer record before examining its fields.
+    # Check the outer KeyEvent type before validating dependent event fields.
     "pre_00": lambda event: isinstance(event, KeyEvent),
-    # Unicode event payload
+    # Require the record's text payload to be a Unicode string.
     "pre_01": lambda event: isinstance(cast(object, event.value), str),
-    # explicit auto-repeat state
+    # Require its auto-repeat state to be a Boolean.
     "pre_02": lambda event: isinstance(cast(object, event.repeat), bool),
-    # explicit shortcut state
+    # Require its shortcut toggle state to be a Boolean.
     "pre_03": lambda event: isinstance(cast(object, event.enabled), bool),
-    # Qt modifier representation
+    # Require the stored modifier flags to have the selected native Qt
+    # representation.
     "pre_04": lambda event: isinstance(
         cast(object, event.modifier_flags),
         (Mod, type(NO_MODIFIER | Mod.ShiftModifier)),
     ),
-    # Qt key code
+    # Require its logical key code to be an integer.
     "pre_05": lambda event: isinstance(cast(object, event.key), int),
-    # explicit keypad navigation classification
+    # Require its keypad navigation classification to be a Boolean.
     "pre_06": lambda event: isinstance(
         cast(object, event.keypad_navigation), bool
     ),
-    # all other events consumed
+    # If no supported shortcut, navigation, edit or text route applies, require
+    # the ignore route.
     "ensure_07": lambda event, result: (
         not (
             _shortcut(event.key, event.modifier_flags) is None
@@ -671,7 +729,8 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
         )
         or result == ("ignore", None)
     ),
-    # permitted Unicode input unchanged
+    # If no earlier route applies and typing is permitted, return the event
+    # text unchanged.
     "ensure_08": lambda event, result: (
         not (
             _shortcut(event.key, event.modifier_flags) is None
@@ -688,7 +747,7 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
         )
         or result == ("text", event.value)
     ),
-    # Return and Tab always available
+    # Return the mapped native edit command for permitted Return or Tab events.
     "ensure_09": lambda event, result: (
         not (
             _native_edit(event.key, event.modifier_flags)
@@ -696,7 +755,8 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
         )
         or result == ("native", EDIT_KEYS[event.key])
     ),
-    # permitted ordinary and extended navigation preserved
+    # Return the mapped native movement or extension based on Shift when
+    # navigation is allowed.
     "ensure_10": lambda event, result: (
         not (
             _native_navigation(event.key, event.modifier_flags)
@@ -714,20 +774,21 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
             NAVIGATION[event.key][event.modifier_flags == Mod.ShiftModifier],
         )
     ),
-    # disabled physical arrows consumed regardless of modifiers or repeat
+    # If shortcuts are off and the key is a physical arrow, require ignore.
     "ensure_11": lambda event, result: (
         event.enabled
         or event.key not in ARROW_KEYS
         or result == ("ignore", None)
     ),
-    # disabled keypad navigation aliases consumed before text or commands
+    # If shortcuts are off and a keypad alias is not a physical arrow, require
+    # ignore.
     "ensure_12": lambda event, result: (
         event.enabled
         or not event.keypad_navigation
         or event.key in ARROW_KEYS
         or (result == ("ignore", None))
     ),
-    # other commands never auto-repeat
+    # If enabled and repeating a command other than backspace, require ignore.
     "ensure_13": lambda event, result: (
         not (
             _shortcut(event.key, event.modifier_flags)
@@ -737,7 +798,7 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
         )
         or result == ("ignore", None)
     ),
-    # backwards deletion may auto-repeat
+    # If enabled and repeating backspace, require its action route.
     "ensure_14": lambda event, result: (
         not (
             _shortcut(event.key, event.modifier_flags) == "backspace"
@@ -746,7 +807,8 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
         )
         or result == ("action", "backspace")
     ),
-    # enabled single command dispatch
+    # If enabled and not repeating a recognized command, return that exact
+    # action.
     "ensure_15": lambda event, result: (
         not (
             _shortcut(event.key, event.modifier_flags) is not None
@@ -755,7 +817,7 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
         )
         or result == ("action", _shortcut(event.key, event.modifier_flags))
     ),
-    # disabled commands consumed
+    # If disabled and the event matches a recognized command, require ignore.
     "ensure_16": lambda event, result: (
         not (
             _shortcut(event.key, event.modifier_flags) is not None
@@ -763,73 +825,96 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
         )
         or result == ("ignore", None)
     ),
-    # one recognized route with payload
+    # Delegate tag and payload validation for the returned route.
     "ensure_17": lambda event, result: _valid_route(result),
 }
 
 
+# Validate Unicode payloads before deciding which events can insert text.
 @deal.pre(_ROUTE_KEY_PREDICATES["pre_01"], message="Unicode event payload")
+# Require an explicit repeat flag so held keys cannot silently repeat commands.
 @deal.pre(
     _ROUTE_KEY_PREDICATES["pre_02"], message="explicit auto-repeat state"
 )
+# Require an explicit shortcut toggle rather than implicit truthiness.
 @deal.pre(_ROUTE_KEY_PREDICATES["pre_03"], message="explicit shortcut state")
+# Require compatible native Qt flags before matching the shortcut allowlist.
 @deal.pre(
     _ROUTE_KEY_PREDICATES["pre_04"], message="Qt modifier representation"
 )
+# Require an integer logical code for deterministic key-table lookup.
 @deal.pre(_ROUTE_KEY_PREDICATES["pre_05"], message="Qt key code")
+# Require the explicit keypad classification before routing ambiguous digits.
 @deal.pre(
     _ROUTE_KEY_PREDICATES["pre_06"],
     message="explicit keypad navigation classification",
 )
+# Validate event record shape first so dependent field access is safe.
 @deal.pre(_ROUTE_KEY_PREDICATES["pre_00"], message="keyboard event record")
+# Declare routing as pure; the editor executes the selected action separately.
 @deal.has()
+# Declare no application exceptions for a valid keyboard event record.
 @deal.raises()
+# Consume unsupported events instead of passing them to hidden native commands.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_07"], message="all other events consumed"
 )
+# Preserve the exact permitted Unicode payload rather than rewriting text.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_08"],
     message="permitted Unicode input unchanged",
 )
+# Keep unmodified Return and Tab available except blocked keypad navigation.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_09"],
     message="Return and Tab always available",
 )
+# Return the matching Scintilla movement or extension command when permitted.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_10"],
     message="permitted ordinary and extended navigation preserved",
 )
+# When shortcuts are off, consume physical arrows even with modifiers or
+# repeat.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_11"],
     message=(
         "disabled physical arrows consumed regardless of modifiers or repeat"
     ),
 )
+# Block keypad navigation aliases before they can become digits or commands.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_12"],
     message=(
         "disabled keypad navigation aliases consumed before text or commands"
     ),
 )
+# Ignore auto-repeat for commands other than backwards deletion.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_13"],
     message="other commands never auto-repeat",
 )
+# Allow enabled backwards deletion to repeat one character operation at a time.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_14"],
     message="backwards deletion may auto-repeat",
 )
+# Dispatch a recognized enabled nonrepeating command to its exact action.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_15"],
     message="enabled single command dispatch",
 )
+# Consume recognized commands when keyboard shortcuts are disabled.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_16"], message="disabled commands consumed"
 )
+# Validate the route tag and payload shape before the editor dispatches it.
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_17"],
     message="one recognized route with payload",
 )
+# Decide one deterministic route before the GUI dispatches, inserts or ignores
+# an event.
 def route_key(event: KeyEvent) -> Route:
     """Select exactly one route without modifying a widget or the clipboard."""
     if not event.enabled and (

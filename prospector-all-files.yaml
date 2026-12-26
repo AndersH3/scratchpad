@@ -1,3 +1,4 @@
+# Base Prospector profile used for source and test static analysis.
 strictness: medium
 doc-warnings: false
 test-warnings: true

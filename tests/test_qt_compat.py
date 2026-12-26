@@ -1,3 +1,5 @@
+# Tests of native Qt enum resolution and historical binding exports.
+
 """Native enum and public-binding re-export regressions."""
 
 import unittest
@@ -20,6 +22,8 @@ from scratchpad_qt import (
 class QtCompatibilityTests(unittest.TestCase):
     """The adapter preserves actual Qt values and fails for invalid names."""
 
+    # Compare adapter values directly with the selected library's own native
+    # enum members.
     def test_native_enum_members_are_not_replacements(self) -> None:
         """Match the exact values and types exported by the selected Qt."""
         for enum_type, name, value in (
@@ -33,6 +37,8 @@ class QtCompatibilityTests(unittest.TestCase):
                 self.assertIs(type(value), type(native))
                 self.assertIsInstance(value, enum_type)
 
+    # Challenge the real adapter with an absent member and an attribute of the
+    # wrong type.
     def test_enum_lookup_rejects_absent_or_nonmember_attributes(self) -> None:
         """Check failures independently of an analyzer's inference."""
         sample = Enum("Sample", {"MEMBER": 1})
@@ -42,6 +48,7 @@ class QtCompatibilityTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             _ = native_enum_member(sample, "__name__")
 
+    # Verify old import paths still refer to the same native Qt objects.
     def test_legacy_binding_exports_are_identical(self) -> None:
         """Historical public modules continue exposing the same Qt objects."""
         for name in scratchpad_qt.__all__:

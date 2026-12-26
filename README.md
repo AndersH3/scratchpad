@@ -1,3 +1,5 @@
+<!-- User-facing installation, controls, usage and developer verification guide. -->
+
 # Scratchpad
 
 A minimal, memory-only graphical clipboard scratchpad using the native Scintilla
@@ -295,6 +297,17 @@ tree because they are not used by the standalone application.
 
 QScintilla, Qt and Scintilla remain external dependencies under their own
 licenses. The program does not fork or redistribute their library sources.
+
+## Source comments
+
+Every named Python function, predicate lambda and individual Deal
+declaration includes an explanatory source comment. Each project-authored
+source, test, configuration and documentation file starts with a purpose
+comment; the standard AGPL-3.0 LICENSE text is preserved as the sole
+header exception. See [CONTRACTS.md](CONTRACTS.md) for the per-file
+comment audit (207 named functions, 111 predicate lambdas and 134
+Deal declarations). Comments do not change the executable code or
+contract expressions.
 
 ## Static analysis
 

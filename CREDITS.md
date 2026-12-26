@@ -1,9 +1,13 @@
+<!-- Attribution, upstream dependencies and licensing information. -->
+
 # Software credits and licenses
 
 Scratchpad is maintained in [AndersH3/scratchpad](https://github.com/AndersH3/scratchpad).
 Its project license is [AGPL-3.0](LICENSE). The following independent software
 projects provide the functionality reused by Scratchpad. Their authors and
-contributors deserve credit; their licenses remain their own.
+contributors deserve credit; their licenses remain their own. The standard
+AGPL-3.0 text in LICENSE is kept byte-for-byte unchanged, including its
+original title rather than a project-specific comment header.
 
 | Software / contributors | Use in Scratchpad | Upstream license information |
 |---|---|---|

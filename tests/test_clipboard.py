@@ -1,3 +1,5 @@
+# Regression tests of clipboard exchanges, normalization and selection bytes.
+
 """Clipboard, normalization and multi-selection regressions."""
 
 from typing import cast
@@ -22,6 +24,7 @@ from tests.widget_fixture import (
 class ClipboardTests(WidgetTestCase):
     """Exercise the real Scintilla editor for this feature group."""
 
+    # Exercise byte whitespace and line-ending cases before clipboard transfer.
     def test_normalization(self) -> None:
         """Verify normalization."""
         self.assertEqual(
@@ -34,6 +37,8 @@ class ClipboardTests(WidgetTestCase):
             merge_ranges([(5, 1), (3, 7), (7, 9), (0, 0)]), [(1, 9)]
         )
 
+    # Compare inverse selection coverage with the actual native widget for
+    # small documents.
     def test_exhaustive_complement_real_scintilla(self) -> None:
         """Verify exhaustive complement real scintilla."""
         self.document(b"abcdefgh")
@@ -49,6 +54,8 @@ class ClipboardTests(WidgetTestCase):
             self.assertEqual(self.editor.ranges(), ranges, mask)
             self.assertEqual(self.editor.contents(), b"abcdefgh")
 
+    # Check ordering and removal of disjoint selections with one clipboard
+    # payload.
     def test_copy_and_cut_disconnected(self) -> None:
         """Verify copy and cut disconnected."""
         self.document(b"one two three", [(0, 4), (7, 13)])
@@ -59,6 +66,8 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"two")
         self.assertEqual(self.editor.ranges(), [])
 
+    # Exercise multi-selection replacement with UTF-8 data rather than
+    # character offsets.
     def test_multirange_paste_and_unicode(self) -> None:
         """Verify multirange paste and unicode."""
         data = "å中🙂 Z".encode()
@@ -68,6 +77,7 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), "ö中 Z".encode())
         self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 2)
 
+    # Protect existing selections against whitespace-only clipboard input.
     def test_paste_blank_does_not_erase(self) -> None:
         """Verify paste blank does not erase."""
         self.document(b"abc", [(0, 3)])
@@ -76,6 +86,8 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"abc")
         self.assertEqual(self.editor.ranges(), [(0, 3)])
 
+    # Check that whole-document swap is independent of the current selected
+    # ranges.
     def test_swap_whole_ignores_selection(self) -> None:
         """Verify swap whole ignores selection."""
         self.document(b"  one two  ", [(2, 5)])
@@ -88,6 +100,7 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"one two")
         self.assertEqual(self.clipboard.data, b"new")
 
+    # Verify empty document and clipboard states still permit a whole swap.
     def test_swap_with_empty_clipboard_and_document(self) -> None:
         """Verify swap with empty clipboard and document."""
         self.document(b"abc")
@@ -99,6 +112,8 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"abc")
         self.assertEqual(self.clipboard.data, b"")
 
+    # Check that a segmented selection is exchanged without losing intervening
+    # bytes.
     def test_swap_selected_disconnected(self) -> None:
         """Verify swap selected disconnected."""
         self.document(b"one two three", [(0, 4), (7, 13)])
@@ -109,6 +124,8 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.ranges(), [])
         self.assertFalse(self.window.buttons["swap_selected"].isEnabled())
 
+    # Prevent selected swap from changing the document when nothing is
+    # selected.
     def test_swap_selected_empty_selection(self) -> None:
         """Verify swap selected empty selection."""
         self.document(b"abc")
@@ -117,6 +134,8 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"abc")
         self.assertEqual(self.clipboard.data, b"new")
 
+    # Ensure failed or unsupported clipboard transfers cannot perform
+    # destructive edits.
     def test_nontext_and_failed_clipboard_protect_document(self) -> None:
         """Verify nontext and failed clipboard protect document."""
         self.document(b"abc", [(0, 3)])
@@ -131,6 +150,8 @@ class ClipboardTests(WidgetTestCase):
             self.assertEqual(self.editor.contents(), b"abc")
             self.assertEqual(self.clipboard.data, b"original")
 
+    # Exercise native embedded NUL handling alongside multibyte selection
+    # boundaries.
     def test_nul_and_unicode_byte_boundaries(self) -> None:
         """Verify nul and unicode byte boundaries."""
         data = "å🙂".encode() + b"\x00" + "中".encode()
@@ -146,6 +167,8 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"A\x00B")
         self.assertEqual(self.clipboard.data, data)
 
+    # Perform the swap using Qt's real clipboard instead of the simulated
+    # backend.
     def test_actual_clipboard_swap_integration(self) -> None:
         """Verify actual clipboard swap integration."""
         clipboard = Clipboard()
@@ -161,6 +184,7 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), "å middle 中".encode())
         self.assertEqual(clipboard.read(), "🙂".encode())
 
+    # Ensure a held swap shortcut cannot immediately undo its own exchange.
     def test_auto_repeat_does_not_swap_repeatedly(self) -> None:
         """Verify auto repeat does not swap repeatedly."""
         self.document(b"abc")
@@ -176,6 +200,7 @@ class ClipboardTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"abc")
         self.assertEqual(self.clipboard.data, b"X")
 
+    # Check real clipboard encoding and nontext behavior through the adapter.
     def test_actual_qt_clipboard_roundtrip(self) -> None:
         """Verify actual qt clipboard roundtrip."""
         clipboard = Clipboard()

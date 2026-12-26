@@ -1,3 +1,5 @@
+<!-- Inventory, purpose and audit scope of the project's Deal contracts. -->
+
 # Design-by-contract inventory
 
 The project requires **at least 15 meaningful Deal contracts per applicable
@@ -22,6 +24,55 @@ exceptions are empty `deal.raises()` declarations (no exceptions expected for
 valid inputs). Each addresses a different aspect than the input and output
 checks. Deal's effect checking has a limited runtime scope; it is not a
 proof of the absence of every possible side effect.
+
+## Source explanation coverage
+
+The repository owner requested explicit explaining comments for every
+function, every Deal contract and every file. Each named function
+(including nested helpers, native API adapters, protocol methods and
+tests) now has a purpose comment immediately before its definition.
+Existing Python docstrings are preserved. Every predicate lambda has an
+adjacent condition explanation. Each individual Deal decorator has its
+own explanation of the contract's purpose, including the effect and
+exception declarations, not merely a heading for the decorator stack.
+
+| Python file | Named functions commented | Predicate lambdas commented | Deal decorators commented |
+|---|---:|---:|---:|
+| `scratchpad.py` | 38 | 0 | 0 |
+| `scratchpad_compat.py` | 0 | 0 | 0 |
+| `scratchpad_contracts.py` | 5 | 0 | 0 |
+| `scratchpad_core.py` | 20 | 63 | 80 |
+| `scratchpad_keys.py` | 11 | 48 | 54 |
+| `scratchpad_qt.py` | 1 | 0 | 0 |
+| `scratchpad_quality.py` | 10 | 0 | 0 |
+| `tests/__init__.py` | 0 | 0 | 0 |
+| `tests/test_clipboard.py` | 14 | 0 | 0 |
+| `tests/test_contracts.py` | 16 | 0 | 0 |
+| `tests/test_deletion.py` | 17 | 0 | 0 |
+| `tests/test_editor_input.py` | 12 | 0 | 0 |
+| `tests/test_qt_compat.py` | 3 | 0 | 0 |
+| `tests/test_quality.py` | 14 | 0 | 0 |
+| `tests/test_scratchpad.py` | 16 | 0 | 0 |
+| `tests/test_tabs.py` | 16 | 0 | 0 |
+| `tests/widget_fixture.py` | 14 | 0 | 0 |
+| **Total** | **207** | **111** | **134** |
+
+An AST-based audit checked every named function, lambda and Deal
+decorator location and confirmed the immediately preceding source line
+is a comment. Python token-stream comparison (excluding comments,
+non-significant newlines and the encoding token) and AST comparison
+without source positions confirmed all 17 Python files have unchanged
+executable syntax, all existing docstrings, and unchanged predicates,
+messages and decorator order. This is an automated location and
+source-equivalence check, not a proof of the accuracy of every English
+comment. The explanations were reviewed against the source.
+
+All 28 non-license tracked files start with a purpose comment in their
+own file syntax (Python/configuration comments or Markdown HTML
+comments). The remaining file, LICENSE, starts with the standard
+AGPL-3.0 license title and is preserved verbatim to avoid modifying the
+legal text. No new contract, test, dependency or application behavior
+is introduced by this documentation-only revision.
 
 ## Why the predicates matter
 

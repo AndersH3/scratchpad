@@ -1,3 +1,5 @@
+# Compatibility import for the standard override decorator and backport.
+
 """Shared standard typing override, with the supported backport."""
 
 # Detect the API rather than hard-coding interpreter version numbers.

@@ -1,3 +1,5 @@
+# Native text insertion, event filtering and input-method regressions.
+
 """Native input, editing isolation and memory-only regressions."""
 
 from collections.abc import Callable
@@ -25,6 +27,8 @@ from tests.widget_fixture import (
 class EditorInputTests(WidgetTestCase):
     """Exercise the real Scintilla editor for this feature group."""
 
+    # Drive the native editor with real key and selection events rather than
+    # direct text writes.
     def test_typing_navigation_and_selection(self) -> None:
         """Verify typing navigation and selection."""
         self.document(b"")
@@ -41,6 +45,8 @@ class EditorInputTests(WidgetTestCase):
         self.key(Key.Key_Backspace)
         self.assertEqual(self.editor.contents(), b"abC\te")
 
+    # Inject an inconsistent planned extent and check native caret restoration
+    # is withheld.
     def test_typing_length_mismatch_does_not_restore_carets(self) -> None:
         """A native length mismatch must leave native selections in place."""
         self.document(b"abc", [(1, 2)])
@@ -56,12 +62,16 @@ class EditorInputTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"axyc")
         self.assertIn("differs from planned 4", log.output[0])
 
+    # Simulate a native insertion failure and verify subsequent replacements
+    # are not attempted.
     def test_typing_native_replacement_failure_stops_edits(self) -> None:
         """Stop immediately if the native replacement reports failure."""
         self.document(b"abcde", [(0, 1), (3, 4)])
         native_send = cast(Callable[..., int], self.editor.SendScintilla)
         attempts: list[int] = []
 
+        # Intercept only the targeted native replacement while delegating other
+        # messages normally.
         def fail_replace(message: int, *args: object) -> int:
             """Inject failure only into the first native replacement."""
             if message == S.SCI_REPLACETARGET:
@@ -82,12 +92,16 @@ class EditorInputTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"abcde")
         self.assertIn("inserted -1 bytes; expected 2", log.output[0])
 
+    # Exercise simultaneous native selection replacement through the allowed
+    # typing path.
     def test_native_multiple_selection_typing(self) -> None:
         """Verify native multiple selection typing."""
         self.document(b"one two three", [(0, 3), (8, 13)])
         KEY_CLICKS(self.editor, "X")
         self.assertEqual(self.editor.contents(), b"X two X")
 
+    # Distinguish genuine international text entry from Ctrl+Alt command
+    # gestures.
     def test_altgr_and_unicode_input(self) -> None:
         """Verify altgr and unicode input."""
         self.document(b"")
@@ -110,6 +124,8 @@ class EditorInputTests(WidgetTestCase):
             _ = self.app.sendEvent(self.editor, event)
         self.assertEqual(self.editor.contents(), "@€å🙂".encode())
 
+    # Deliver text through Qt's input-method path as well as ordinary key
+    # events.
     def test_input_method_commit(self) -> None:
         """Verify input method commit."""
         self.document(b"")
@@ -118,6 +134,8 @@ class EditorInputTests(WidgetTestCase):
         _ = self.app.sendEvent(self.editor, event)
         self.assertEqual(self.editor.contents(), "å🙂中".encode())
 
+    # Verify selection-only controls reflect the engine's actual selection
+    # state.
     def test_text_tools_disabled_without_selection(self) -> None:
         """Verify text tools disabled without selection."""
         self.document(b"abc")
@@ -131,6 +149,7 @@ class EditorInputTests(WidgetTestCase):
         for action in ("cut", "copy", "delete_selected", "swap_selected"):
             self.assertFalse(self.window.buttons[action].isEnabled())
 
+    # Test that non-toolbar paste mechanisms cannot modify the scratchpad.
     def test_middle_button_and_drop_do_not_paste(self) -> None:
         """Verify middle button and drop do not paste."""
         self.document(b"abc")
@@ -144,6 +163,7 @@ class EditorInputTests(WidgetTestCase):
         self.assertFalse(viewport.acceptDrops())
         self.assertFalse(self.window.acceptDrops())
 
+    # Check native undo storage and context menu remain unavailable.
     def test_undo_not_collected_and_context_menu_disabled(self) -> None:
         """Verify undo not collected and context menu disabled."""
         self.document(b"abc")
@@ -154,6 +174,7 @@ class EditorInputTests(WidgetTestCase):
             Qt.ContextMenuPolicy.PreventContextMenu,
         )
 
+    # Confirm a newly created window has no persisted document content.
     def test_fresh_window_starts_empty(self) -> None:
         """Verify fresh window starts empty."""
         self.document(b"not persistent")
@@ -164,6 +185,8 @@ class EditorInputTests(WidgetTestCase):
             _ = second.close()
             second.deleteLater()
 
+    # Deliver forbidden events to both native targets to catch alternate widget
+    # event paths.
     def test_restricted_events_filtered_on_editor_and_viewport(self) -> None:
         """Reject editing bypasses even if a forbidden event is delivered."""
         data = b"abc"

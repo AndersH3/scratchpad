@@ -1,3 +1,5 @@
+# Developer gate report-schema, exception and subprocess failure tests.
+
 """Regression tests for the exact development-only diagnostic exception."""
 
 import io
@@ -21,6 +23,8 @@ from scratchpad_quality import (
 )
 
 
+# Build an independent fixture that represents the exact permitted raw
+# diagnostic.
 def pylint_callback(line: int) -> dict[str, object]:
     """Provide a representative raw record from the pinned Pylint."""
     return {
@@ -34,6 +38,8 @@ def pylint_callback(line: int) -> dict[str, object]:
     }
 
 
+# Construct the pinned tool summary shapes without relying on the production
+# parser.
 def valid_reports(
     pylint_records: list[dict[str, object]], flake8: str = ""
 ) -> tuple[str, ...]:
@@ -82,6 +88,8 @@ def valid_reports(
 class QualityTests(unittest.TestCase):
     """Check that unrelated diagnostics can never count as accepted."""
 
+    # Check that source shifts work but similarly named methods cannot acquire
+    # the exception.
     def test_callback_exception_requires_expected_class_and_override(
         self,
     ) -> None:
@@ -98,6 +106,8 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(callback_line(source), 3)
         self.assertEqual(callback_line("\n\n" + source), 5)
 
+    # Mutate raw diagnostic identity fields individually to test narrow
+    # acceptance.
     def test_only_exact_pylint_diagnostic_is_accepted(self) -> None:
         """Reject wrong object, source path, diagnostic code or line."""
         good = pylint_callback(305)
@@ -112,6 +122,8 @@ class QualityTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertFalse(approved_pylint({**good, key: wrong}, 305))
 
+    # Challenge location, text and duplicate handling without weakening the
+    # approved exception.
     def test_only_exact_flake8_diagnostic_is_accepted(self) -> None:
         """Reject another file, line, diagnostic or method."""
         good = (
@@ -138,6 +150,7 @@ class QualityTests(unittest.TestCase):
             (2, 1),
         )
 
+    # Pass malformed JSON and wrong object shapes to the real report parser.
     def test_invalid_report_is_not_treated_as_empty(self) -> None:
         """Malformed tool reports fail instead of reporting zero findings."""
         with self.assertRaises(ValueError):
@@ -147,6 +160,7 @@ class QualityTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             _ = report_counts(ANALYZERS[0], '{"messages": {}}', 305)
 
+    # Simulate a failing analyzer in every position and verify later tools run.
     def test_gate_fails_closed_on_tool_failure(self) -> None:
         """Even with empty JSON, failed tools cannot yield a passing gate."""
         # Simulate all five tool outputs. A nonzero exit with an empty
@@ -171,6 +185,8 @@ class QualityTests(unittest.TestCase):
                     self.assertEqual(main(), 1)
                     self.assertEqual(runner.call_count, len(ANALYZERS))
 
+    # Check that the approved raw diagnostic remains visible and duplicates
+    # still fail.
     def test_gate_reports_raw_and_actionable_counts(self) -> None:
         """An approved diagnostic stays in raw counts; another one fails."""
         line = 305
@@ -208,6 +224,8 @@ class QualityTests(unittest.TestCase):
                 self.assertIn(expected, out.getvalue())
                 self.assertIn(outputs[0], out.getvalue())
 
+    # Ensure an empty diagnostic list alone cannot establish a valid complete
+    # report.
     def test_clean_report_requires_complete_summary(self) -> None:
         """Reject incomplete otherwise clean JSON for summary-based tools."""
         for analyzer, key in zip(
@@ -217,6 +235,8 @@ class QualityTests(unittest.TestCase):
             with self.subTest(tool=analyzer.name), self.assertRaises(KeyError):
                 _ = report_counts(analyzer, json.dumps({key: []}), None)
 
+    # Inject nonzero summaries against clean lists to prevent inconsistent
+    # false passes.
     def test_summaries_must_match_diagnostic_counts(self) -> None:
         """A valid empty list cannot hide the summary's nonzero count."""
         outputs = valid_reports([])
@@ -231,6 +251,8 @@ class QualityTests(unittest.TestCase):
             ):
                 _ = report_counts(analyzer, output.replace(old, new), None)
 
+    # Challenge invalid and insufficient scope tallies with representative
+    # report fixtures.
     def test_summaries_reject_bad_counts_and_incomplete_scope(self) -> None:
         """Negative, non-integer and too-small file tallies fail closed."""
         outputs = valid_reports([])
@@ -249,6 +271,8 @@ class QualityTests(unittest.TestCase):
                 ):
                     _ = report_counts(analyzer, changed, None, 2)
 
+    # Remove a required tool or alter the effective Qt list to exercise profile
+    # drift detection.
     def test_prospector_requires_tools_and_native_allowlist(self) -> None:
         """Detect an omitted tool or drift in the effective Qt allow-list."""
         output = valid_reports([])[1]
@@ -260,6 +284,8 @@ class QualityTests(unittest.TestCase):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 _ = report_counts(ANALYZERS[1], output.replace(old, new), None)
 
+    # Simulate launch and decoding failures to verify subsequent subprocess
+    # calls still occur.
     def test_execution_failure_still_runs_other_analyzers(self) -> None:
         """A launch or decoding failure never skips subsequent tools."""
         reports = [
@@ -282,6 +308,8 @@ class QualityTests(unittest.TestCase):
                 self.assertIn("execution failure", out.getvalue())
                 self.assertIn(str(failure), err.getvalue())
 
+    # Exercise non-object diagnostics through the per-tool execution failure
+    # boundary.
     def test_direct_tool_run_rejects_malformed_record(self) -> None:
         """A non-object Ruff diagnostic is not interpreted as clean."""
         result = subprocess.CompletedProcess(["ruff"], 0, "[null]", "")

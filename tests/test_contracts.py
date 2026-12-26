@@ -1,3 +1,5 @@
+# Deal introspection inventory, negative controls and pure-policy checks.
+
 """Contract audit and deliberate negative controls.
 
 Each precondition/postcondition is challenged individually through Deal's
@@ -48,12 +50,16 @@ from scratchpad_qt import NO_MODIFIER
 class _IntrospectionAPI(Protocol):
     """Public Deal contract enumeration used by the audit."""
 
+    # Specify the library introspection entry point used to enumerate actual
+    # wrappers.
     def get_contracts(
         self, func: Callable[..., object]
     ) -> Iterator[Contract]:
         """Iterate over the original library contract wrappers."""
         raise NotImplementedError
 
+    # Describe access to the original function behind Deal's decorated
+    # callable.
     def unwrap(self, func: Callable[..., object]) -> Callable[..., object]:
         """Obtain the original function behind Deal's runtime wrapper."""
         raise NotImplementedError
@@ -63,10 +69,13 @@ class _ResultValidator(Protocol):
     """Subset of the native validator used to challenge postconditions."""
 
     @property
+    # Expose the actual wrapper's exception metadata to the inventory audit.
     def exception_type(self) -> type[Exception]:
         """Expose the exception declared by the real contract wrapper."""
         raise NotImplementedError
 
+    # Describe the library operation that checks a hypothetical postcondition
+    # result.
     def validate(self, *args: object, result: object) -> None:
         """Validate a hypothetical result against the original predicate."""
         raise NotImplementedError
@@ -416,6 +425,8 @@ POST: dict[
 }
 
 
+# Use the actual library validation API rather than duplicating predicates in
+# tests.
 def _validate_result(
     contract: _ResultValidator, args: tuple[object, ...], incorrect: object
 ) -> None:
@@ -428,6 +439,8 @@ def _validate_result(
 class ContractTests(unittest.TestCase):
     """Audit Deal contract coverage and independent policy behavior."""
 
+    # Verify every declared contract and challenge each individual predicate
+    # with a witness.
     def test_contract_inventory_and_all_predicate_negative_controls(
         self,
     ) -> None:
@@ -473,6 +486,8 @@ class ContractTests(unittest.TestCase):
                         with self.assertRaises(deal.PostContractError):
                             _validate_result(post[name], args, incorrect)
 
+    # Ensure malformed and unhashable route tags fail cleanly before payload
+    # use.
     def test_route_shape_rejects_malformed_tags(self) -> None:
         """Non-string and unhashable tags fail the shape contract cleanly."""
         shape = next(
@@ -496,6 +511,8 @@ class ContractTests(unittest.TestCase):
             ):
                 _validate_result(shape, args, incorrect)
 
+    # Check native flags and standard Python enum representations at the
+    # compatibility boundary.
     def test_enum_value_accepts_only_integer_enum_payloads(self) -> None:
         """Qt6-style standard Enum values and native Qt5 flags both work."""
         enum_type = Enum("Example", {"INTEGER": 7, "TEXT": "7"})
@@ -504,6 +521,8 @@ class ContractTests(unittest.TestCase):
         with self.assertRaisesRegex(TypeError, "must be an integer"):
             _ = enum_value(enum_type.TEXT)
 
+    # Exercise deceptive coordinate objects as well as integer subclasses and
+    # booleans.
     def test_byte_geometry_requires_exact_builtin_int(self) -> None:
         """Reject subclasses and proxies that pass isinstance checks."""
 
@@ -539,6 +558,8 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(union_ranges([(0, 1)], False), [(0, 1)])
         self.assertEqual(typing_carets([], 0, 1), TypingPlan([], 1))
 
+    # Compare contracted interval policies with independent byte coverage
+    # across seeded cases.
     def test_random_interval_union_complement_and_extraction(self) -> None:
         """Verify random interval union complement and extraction."""
         rng = random.Random(231)
@@ -583,6 +604,8 @@ class ContractTests(unittest.TestCase):
                 self.assertEqual(a, b)
                 self.assertEqual(output[a - len(replacement):a], replacement)
 
+    # Check predicted caret positions and final length for edits at both byte
+    # boundaries.
     def test_typing_plan_empty_and_boundary_edits(self) -> None:
         """Predict byte lengths for edits at both document boundaries."""
         self.assertEqual(typing_carets([], 3, 9), TypingPlan([], 9))
@@ -598,6 +621,8 @@ class ContractTests(unittest.TestCase):
             TypingPlan([(2, 2), (6, 6)], 6),
         )
 
+    # Challenge small byte sequences and verify repeating normalization is
+    # stable.
     def test_exhaustive_small_normalization_and_idempotence(self) -> None:
         """Verify exhaustive small normalization and idempotence."""
         for size in range(5):
@@ -610,6 +635,8 @@ class ContractTests(unittest.TestCase):
                     bytes(c for c in data if c not in b" \t\r\n"),
                 )
 
+    # Exercise permitted and rejected modifier and Unicode combinations
+    # explicitly.
     def test_keyboard_policy_combinations(self) -> None:
         """Verify keyboard policy combinations."""
         for flags in itertools.product((False, True), repeat=5):
@@ -638,6 +665,8 @@ class ContractTests(unittest.TestCase):
                     if not enabled:
                         self.assertNotEqual(route, "action")
 
+    # Verify movement routing is conditioned on the shortcut toggle for plain
+    # and extended arrows.
     def test_arrow_routes_obey_toggle(self) -> None:
         """Verify arrow routes obey toggle."""
         # Cover all modifier combinations, auto-repeat and even a synthetic
@@ -678,6 +707,8 @@ class ContractTests(unittest.TestCase):
                     ("native", NAVIGATION[key][mods == SHIFT]),
                 )
 
+    # Challenge native keysym and scancode evidence, including ambiguous
+    # ordinary digits.
     def test_keypad_aliases_and_native_fallback(self) -> None:
         """Verify keypad aliases and native fallback."""
         # The keycodes are independently specified by the XKB evdev map.
@@ -750,6 +781,8 @@ class ContractTests(unittest.TestCase):
                 is_keypad_navigation(int(key), Mod.KeypadModifier, 0, 0, True)
             )
 
+    # Verify the currently supported KeyEvent construction and default
+    # classification behavior.
     def test_route_keyword_binding_and_default_keypad_state(self) -> None:
         """Keyword binding and default keypad state remain explicit."""
         event = KeyEvent(

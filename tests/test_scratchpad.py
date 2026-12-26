@@ -1,3 +1,5 @@
+# Toolbar layout, physical keys, shortcut toggling and command tests.
+
 """Toolbar, keyboard routing and shortcut toggle regressions."""
 
 from typing import cast
@@ -28,10 +30,14 @@ from tests.widget_fixture import (
 class ScratchpadControlsTests(WidgetTestCase):
     """Exercise the real Scintilla editor for this feature group."""
 
+    # Check that synthetic Qt events use the same binding selected by the
+    # application.
     def test_qt_test_uses_application_binding(self) -> None:
         """Verify qt test uses application binding."""
         self.assertEqual(QTest.__module__.split(".")[0], QtCore.__package__)
 
+    # Compare the expected toolbar layout and button inventory with the actual
+    # widget.
     def test_exactly_seventeen_buttons(self) -> None:
         """Verify the two tab buttons precede the original fifteen controls."""
         self.assertEqual(
@@ -57,6 +63,8 @@ class ScratchpadControlsTests(WidgetTestCase):
         self.assertTrue(self.window.shortcut_toggle.isChecked())
         self.assertEqual(self.window.shortcut_toggle.text(), "Shortcuts: On")
 
+    # Verify mouse navigation controls cannot steal the native editor's
+    # keyboard focus.
     def test_arrow_buttons_available_and_focusless(self) -> None:
         """Verify arrow buttons available and focusless."""
         self.assertEqual(
@@ -71,6 +79,8 @@ class ScratchpadControlsTests(WidgetTestCase):
         for button in self.window.arrow_buttons.values():
             self.assertTrue(button.isEnabled())
 
+    # Exercise mouse-operated arrows independently from the physical shortcut
+    # toggle.
     def test_arrows_when_shortcuts_off(self) -> None:
         """Verify arrows when shortcuts off."""
         # Equal-width lines provide unambiguous native vertical movement.
@@ -98,6 +108,8 @@ class ScratchpadControlsTests(WidgetTestCase):
                 self.assertEqual(self.clipboard.data, b"untouched")
                 self.assertFalse(self.editor.shortcuts_enabled)
 
+    # Compare mouse movement with native allowed key movement from identical
+    # selection states.
     def test_arrow_buttons_match_native_keys_with_selections(self) -> None:
         """Verify arrow buttons match native keys with selections."""
         data = "å中🙂\nabc\ndef".encode()
@@ -134,6 +146,8 @@ class ScratchpadControlsTests(WidgetTestCase):
                     )
                     self.assertEqual(self.editor.contents(), data)
 
+    # Exercise blocked physical events across multiple modifier and caret
+    # configurations.
     def test_physical_arrows_blocked_with_shortcuts_off(self) -> None:
         """Verify physical arrows blocked with shortcuts off."""
         data = "åbc\ndef\nghi".encode()
@@ -141,6 +155,8 @@ class ScratchpadControlsTests(WidgetTestCase):
         self.clipboard.data = b"untouched"
         send = self.editor.SendScintilla
 
+        # Snapshot document, clipboard, main caret and directed selections to
+        # detect any mutation.
         def state():
             return (
                 self.editor.contents(),
@@ -205,6 +221,8 @@ class ScratchpadControlsTests(WidgetTestCase):
             _ = self.app.sendEvent(self.editor, event)
             self.assertEqual(send(S.SCI_GETCURRENTPOS), position)
 
+    # Deliver physical keypad aliases and ordinary digit events to distinguish
+    # their behavior.
     def test_keypad_native_aliases_blocked_without_disabling_regular_digits(
         self,
     ) -> None:
@@ -216,6 +234,8 @@ class ScratchpadControlsTests(WidgetTestCase):
         self.window.shortcut_toggle.click()
         send = self.editor.SendScintilla
 
+        # Construct extended native metadata for a synthetic Qt event and
+        # deliver it to the editor.
         def post(
             fields: tuple[int, ModifierFlags, int, int, str],
             *,
@@ -293,6 +313,8 @@ class ScratchpadControlsTests(WidgetTestCase):
             post((Key.Key_Left, Mod.KeypadModifier, 83, 0xFF96, ""))
             self.assertEqual(send(S.SCI_GETCURRENTPOS), 8)
 
+    # Hold a GUI arrow button to verify movement repeat bypasses only the
+    # keyboard toggle.
     def test_arrow_button_repeats_with_shortcuts_off(self) -> None:
         """Verify arrow button repeats with shortcuts off."""
         self.document(b"abcdefgh", [(8, 8)])
@@ -302,6 +324,7 @@ class ScratchpadControlsTests(WidgetTestCase):
         self.assertLessEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 6)
         self.assertEqual(self.editor.contents(), b"abcdefgh")
 
+    # Exercise every allowed command binding through actual keyboard events.
     def test_all_nine_shortcuts(self) -> None:
         """Verify all nine shortcuts."""
         for name, _, key, mods, _ in ACTIONS:
@@ -336,6 +359,8 @@ class ScratchpadControlsTests(WidgetTestCase):
                     expected[name],
                 )
 
+    # Verify the disabled mode consumes all command bindings, including
+    # repeated deletion.
     def test_toggle_blocks_every_command_shortcut_and_backspace(self) -> None:
         """Verify toggle blocks every command shortcut and backspace."""
         self.document(b"abcdef", [(2, 4)])
@@ -373,6 +398,8 @@ class ScratchpadControlsTests(WidgetTestCase):
         self.key(Key.Key_C, Mod.ControlModifier)
         self.assertEqual(self.clipboard.data, b"c")
 
+    # Check mouse actions are still available while their keyboard equivalents
+    # are disabled.
     def test_toggle_off_keeps_all_toolbar_commands_available(self) -> None:
         """Verify toggle off keeps all toolbar commands available."""
         self.window.shortcut_toggle.click()
@@ -408,6 +435,8 @@ class ScratchpadControlsTests(WidgetTestCase):
                 )
                 self.assertFalse(self.editor.shortcuts_enabled)
 
+    # Verify basic typing and permitted navigation survive disabling command
+    # shortcuts.
     def test_toggle_off_keeps_ordinary_typing_and_home_end(self) -> None:
         """Verify toggle off keeps ordinary typing and home end."""
         self.document(b"")
@@ -427,6 +456,7 @@ class ScratchpadControlsTests(WidgetTestCase):
         self.key(Key.Key_Tab)
         self.assertEqual(self.editor.contents(), b"a\n\tc")
 
+    # Check toggle state is per new window rather than stored across sessions.
     def test_new_window_defaults_to_shortcuts_enabled(self) -> None:
         """Verify new window defaults to shortcuts enabled."""
         self.window.shortcut_toggle.click()
@@ -439,6 +469,8 @@ class ScratchpadControlsTests(WidgetTestCase):
             _ = other.close()
             other.deleteLater()
 
+    # Exercise unapproved keyboard commands and check their attempted edits are
+    # blocked.
     def test_disallowed_shortcuts(self) -> None:
         """Verify disallowed shortcuts."""
         self.document(b"abc", [(0, 3)])

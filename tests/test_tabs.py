@@ -1,3 +1,5 @@
+# Native tab lifecycle, independent state and reentrant clipboard tests.
+
 """Native tab lifecycle, editor isolation and window-wide keyboard policy."""
 
 from typing import cast
@@ -18,6 +20,8 @@ from tests.widget_fixture import (
 class TabTests(WidgetTestCase):
     """Exercise actual Qt tabs and independent QScintilla documents."""
 
+    # Use a native mouse event on the tab bar to test the same page-switch path
+    # as a user.
     def _click_tab(self, index: int) -> None:
         """Select a tab through its native mouse hit target."""
         tab_bar = self.window.tabs.tabBar()
@@ -32,6 +36,8 @@ class TabTests(WidgetTestCase):
         self.app.processEvents()
         self.assertEqual(self.window.tabs.currentIndex(), index)
 
+    # Invoke the actual tab creation control rather than constructing an editor
+    # directly.
     def _create_tab(self) -> None:
         """Press the actual Create Tab toolbar button."""
         MOUSE_CLICK(
@@ -39,6 +45,8 @@ class TabTests(WidgetTestCase):
         )
         self.app.processEvents()
 
+    # Invoke the actual deletion control to verify native ownership and button
+    # state.
     def _delete_tab(self) -> None:
         """Press the actual Delete Tab toolbar button."""
         MOUSE_CLICK(
@@ -46,6 +54,7 @@ class TabTests(WidgetTestCase):
         )
         self.app.processEvents()
 
+    # Verify the initial page and tab-command placement in the visible toolbar.
     def test_initial_tab_and_first_two_toolbar_buttons(self) -> None:
         """Start with one blank page and the tab buttons first in the row."""
         tabs = self.window.tabs
@@ -69,6 +78,8 @@ class TabTests(WidgetTestCase):
             self.assertEqual(button.focusPolicy(), NO_FOCUS)
             self.assertFalse(button.autoRepeat())
 
+    # Switch among actual pages and check each native selection and document
+    # snapshot.
     def test_create_and_switch_preserve_independent_native_state(self) -> None:
         """Each page retains its text, directed selections and main caret."""
         self.document(b"abcdef", [(1, 3), (4, 5)])
@@ -104,6 +115,8 @@ class TabTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"xyz")
         self.assertFalse(self.window.buttons["cut"].isEnabled())
 
+    # Exercise native removal plus deferred deletion without disposing
+    # unrelated pages.
     def test_delete_tab_discards_only_active_page_and_frees_it(self) -> None:
         """Remove a middle tab, activate its right neighbor, and free it."""
         self.document(b"first")
@@ -131,6 +144,8 @@ class TabTests(WidgetTestCase):
         self.assertEqual(self.window.tabs.tabText(2), "Tab 4")
         self.assertEqual(self.editor.contents(), b"")
 
+    # Verify the only remaining native page cannot be discarded by the toolbar
+    # or dispatcher.
     def test_delete_last_tab_is_rejected_without_data_loss(self) -> None:
         """Do not discard the final page or close the window."""
         self.document(b"keep this", [(0, 4)])
@@ -146,6 +161,7 @@ class TabTests(WidgetTestCase):
         self.assertEqual(self.window.tabs.count(), 1)
         self.assertFalse(self.window.buttons["delete_tab"].isEnabled())
 
+    # Check global clipboard access leaves inactive native documents unchanged.
     def test_clipboard_commands_apply_only_to_current_tab(self) -> None:
         """Share the clipboard, never the document or selection state."""
         self.document(b"alpha", [(0, 5)])
@@ -172,6 +188,8 @@ class TabTests(WidgetTestCase):
         self.assertEqual(self.clipboard.data, b"lp")
         self.assertEqual(first.contents(), b"beta")
 
+    # Inject a tab switch during clipboard writes to protect the wrong document
+    # from removal.
     def test_clipboard_write_tab_switch_never_redirects_edits(self) -> None:
         """Abort cut and both swaps rather than edit a different tab."""
         self.document(b"first", [(1, 4)])
@@ -181,6 +199,8 @@ class TabTests(WidgetTestCase):
         second = self.editor
         native_write = self.clipboard.write
 
+        # Model a reentrant clipboard backend that activates a different page
+        # mid-command.
         def write_and_switch(data: bytes) -> bool:
             """Simulate a clipboard write that changes the active tab."""
             result = native_write(data)
@@ -201,6 +221,8 @@ class TabTests(WidgetTestCase):
                 expected = b"first" if command == "swap_clipboard" else b"irs"
                 self.assertEqual(self.clipboard.data, expected)
 
+    # Inject a page change during clipboard reads before paste or swap can
+    # commit.
     def test_clipboard_read_tab_switch_never_redirects_edits(self) -> None:
         """Abort paste and swaps if clipboard read changes the active tab."""
         self.document(b"first", [(1, 4)])
@@ -209,6 +231,8 @@ class TabTests(WidgetTestCase):
         self.document(b"second", [(0, 3)])
         second = self.editor
 
+        # Model a clipboard read that changes the active tab before returning
+        # data.
         def read_and_switch() -> bytes:
             """Simulate a clipboard read that changes the active tab."""
             self.window.tabs.setCurrentIndex(1)
@@ -227,6 +251,8 @@ class TabTests(WidgetTestCase):
                 self.assertEqual(second.contents(), b"second")
                 self.assertEqual(self.clipboard.data, b"keep")
 
+    # Verify the single toggle applies to existing and subsequently created
+    # native pages.
     def test_shortcut_toggle_is_window_wide_including_new_tabs(self) -> None:
         """Both old and new pages respect one shortcut toggle."""
         self.document(b"abc", [(2, 2)])
@@ -254,6 +280,8 @@ class TabTests(WidgetTestCase):
         self.assertEqual(second.contents(), b"xz")
         self.assertEqual(first.contents(), b"abc")
 
+    # Challenge Qt's built-in tab keyboard paths rather than only testing the
+    # toolbar.
     def test_native_tab_shortcuts_do_not_bypass_allowlist(self) -> None:
         """Ctrl+Tab, Ctrl+T/W and Alt+digit must not manage tabs."""
         self._create_tab()
@@ -281,6 +309,8 @@ class TabTests(WidgetTestCase):
         self.key(Key.Key_Tab)
         self.assertEqual(active.contents(), b"a\tbc")
 
+    # Deliver input and state updates from an inactive page to test stale-event
+    # isolation.
     def test_stale_keyboard_and_update_signals_cannot_affect_active_tab(
         self,
     ) -> None:
@@ -302,6 +332,7 @@ class TabTests(WidgetTestCase):
         self._click_tab(0)
         self.assertTrue(self.window.buttons["cut"].isEnabled())
 
+    # Confirm closing a scratchpad cannot persist its pages or toggle setting.
     def test_new_window_does_not_restore_tabs_or_shortcut_state(self) -> None:
         """All tabs and the shortcut setting remain memory-only."""
         self.document(b"one")
