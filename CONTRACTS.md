@@ -65,15 +65,16 @@ with violating cases belonging to their relevant domain.
 | `merge_ranges` | One-shot iterable snapshot adapter to the contracted union. |
 | `enum_value` | Single Qt5/Qt6 representation adapter. |
 | `_ordinary_text`, `_same_ascii_letter`, `_shortcut`, `_native_navigation`, `_native_edit`, `_valid_route` | Small library/predicate helpers used in the contracted input and routing policies. |
-| `_content_lines`, `_first_body`, `_last_body`, `_middle_bodies`, `_pairs`, `_integers`, `_separate`, `_active`, `_contains_inputs`, `_no_fabricated_coverage`, `_disjoint`, `_carets_in_document`, `_middle_segments` | Internal contract specification helpers/shared predicates. Some perform nontrivial verification but are not separate public policy functions. Adding runtime contracts recursively to validators is not useful: Deal suspends nested checks while validating. Their outputs are exercised by the deliberate negative controls and property tests. |
+| `_exact_int`, `_content_lines`, `_first_body`, `_last_body`, `_middle_bodies`, `_pairs`, `_integers`, `_separate`, `_active`, `_contains_inputs`, `_no_fabricated_coverage`, `_disjoint`, `_carets_in_document`, `_middle_segments` | Internal contract specification helpers/shared predicates. Some perform nontrivial verification but are not separate public policy functions. Adding runtime contracts recursively to validators is not useful: Deal suspends nested checks while validating. Their outputs are exercised by the deliberate negative controls and property tests. |
 | `Clipboard.__init__`, `read`, `write` | Native Qt clipboard adapter. The read/write ordering and failure cases are separately integration-tested. |
 | `Editor.__init__`, `apply_palette` (including local `color`) | Declarative widget configuration and palette mapping. |
 | `Editor.length`, `contents`, `raw_ranges`, `ranges`, `set_ranges` | Native Scintilla document and selection adapters. No independent selection algorithm here. |
 | `Editor.replace_ranges`, `delete_character`, `type_text`, `move_cursor` | Native byte-range editing and navigation adapters. Multi-caret planning and union are contracted; native mutation/position/selection semantics are checked on actual Scintilla widgets. |
 | `Editor.event`, `keyPressEvent`, `mousePressEvent`, `mouseReleaseEvent`, `contextMenuEvent`, `dragEnterEvent`, `dragMoveEvent`, `dropEvent` | Qt event delivery, dispatch or suppression wrappers; key policy is contracted separately. |
-| `Scratchpad.__init__`, `set_shortcuts_enabled`, `refresh_buttons`, `perform`, `_perform` | Widget construction, signal connections, button state and command dispatch. |
+| `Scratchpad.__init__`, `_button_action`, `_button_arrow`, `set_shortcuts_enabled`, `refresh_buttons`, `perform`, `_perform` | Widget construction, signal connections, button state and command dispatch. |
 | `Scratchpad._copy_selection`, `_paste`, `_swap` | Thin I/O orchestration of contracted text operations, verified by real/fake clipboard tests; must not be declared pure. |
 | `main` | Qt event-loop bootstrap, not a pure transformation. |
+| `ClipboardAccess`, `_RoutePre`, `_RoutePost` protocol declarations and typed predicate records | Static interface/specification declarations with no additional application policy. |
 | Test methods and fixtures | Verification code, not application policy functions. |
 
 The Qt methods are not claimed to have 15 Deal contracts each. They are
@@ -83,6 +84,10 @@ or introducing meaningless contracts. This scope can be tightened if new
 substantive application logic is added.
 
 ## Verification
+
+The static-analysis refactor assigns predicates to typed records with their
+original messages and order. All runtime contract counts and negative
+controls remain unchanged. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
 
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of

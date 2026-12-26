@@ -8,15 +8,29 @@ reject invalid values; they are not a formal proof of logical independence.
 import itertools
 import random
 import unittest
+from collections.abc import Callable
+from typing import cast
 
 import deal
 from deal.introspection import Ensure, Has, Pre, Raises, get_contracts
 
-from scratchpad_keys import (ARROW_KEYS, Key, Mod, NAVIGATION,
-                             accepts_text, is_keypad_navigation, route_key)
-from scratchpad_core import (complement, normalize, selection_bytes,
-                             typing_carets, union_ranges)
-
+from scratchpad_core import (
+    complement,
+    normalize,
+    selection_bytes,
+    typing_carets,
+    union_ranges,
+)
+from scratchpad_keys import (
+    ARROW_KEYS,
+    NAVIGATION,
+    Key,
+    Mod,
+    ModifierFlags,
+    accepts_text,
+    is_keypad_navigation,
+    route_key,
+)
 
 # Each row names a real decorator and supplies its own invalid input or
 # hypothetical incorrect result. Do not execute any incorrect implementation.
@@ -32,7 +46,7 @@ LEFT = int(Key.Key_Left)
 TAB = int(Key.Key_Tab)
 
 # Precondition witnesses: the actual decorated function must reject them.
-PRE = {
+PRE: dict[Callable[..., object], list[tuple[str, tuple[object, ...]]]] = {
     normalize: [("clipboard payload is bytes", ("x",))],
     union_ranges: [
         ("repeatable range snapshot", (None, False)),
@@ -67,7 +81,10 @@ PRE = {
         ("nonnegative integer insertion size", ([], -1, 2)),
         ("nonnegative integer document size", ([], 1, -2)),
         ("valid oriented positions", ([(0, 3)], 1, 2)),
-        ("coalesced ranges, including standalone carets", ([(0, 1), (1, 2)], 1, 2)),
+        (
+            "coalesced ranges, including standalone carets",
+            ([(0, 1), (1, 2)], 1, 2),
+        ),
     ],
     accepts_text: [
         ("Qt text is Unicode", (b"a", A, N)),
@@ -76,13 +93,19 @@ PRE = {
     ],
     is_keypad_navigation: [
         ("logical Qt key code", ("2", N, 0, 0, True)),
-        ("Qt keypad modifier representation", (int(Key.Key_2), "none", 0, 0, True)),
+        (
+            "Qt keypad modifier representation",
+            (int(Key.Key_2), "none", 0, 0, True),
+        ),
         ("nonnegative native virtual key", (int(Key.Key_2), N, -1, 0, True)),
         ("nonnegative native scan code", (int(Key.Key_2), N, 0, -1, True)),
         ("explicit XKB platform flag", (int(Key.Key_2), N, 0, 0, 1)),
     ],
     route_key: [
-        ("explicit keypad navigation classification", (A, N, True, False, "a", 1)),
+        (
+            "explicit keypad navigation classification",
+            (A, N, True, False, "a", 1),
+        ),
         ("Qt key code", ("A", N, True, False, "a")),
         ("Qt modifier representation", (A, "none", True, False, "a")),
         ("explicit shortcut state", (A, N, 1, False, "a")),
@@ -92,7 +115,9 @@ PRE = {
 }
 
 # Postcondition witnesses: (contract label, valid arguments, wrong result).
-POST = {
+POST: dict[
+    Callable[..., object], list[tuple[str, tuple[object, ...], object]]
+] = {
     normalize: [
         ("byte result", (b"a",), "a"),
         ("LF line endings", (b"a\rb",), b"a\rb"),
@@ -105,17 +130,29 @@ POST = {
         ("interior line count", (b"a\n\nb",), b"a\nb"),
         ("first line body preserved", (b"a\nb",), b"x\nb"),
         ("last line body and indentation preserved", (b"a\n b",), b"a\nb"),
-        ("interior bodies, indentation and blank lines preserved", (b"a\n b\nc",), b"a\nb\nc"),
+        (
+            "interior bodies, indentation and blank lines preserved",
+            (b"a\n b\nc",),
+            b"a\nb\nc",
+        ),
     ],
     union_ranges: [
         ("editable range list", ([(1, 2)], False), ((1, 2),)),
         ("integer interval tuples", ([(1, 2)], False), [(1, 2.5)]),
         ("forward orientation", ([(1, 2)], True), [(2, 1)]),
-        ("exclude empty selections when requested", ([(1, 1)], False), [(1, 1)]),
+        (
+            "exclude empty selections when requested",
+            ([(1, 1)], False),
+            [(1, 1)],
+        ),
         ("sorted separated components", ([(1, 3)], False), [(1, 2), (2, 3)]),
         ("every retained input interval covered", ([(1, 4)], False), [(1, 2)]),
         ("no unselected gap introduced", ([(0, 1), (2, 3)], False), [(0, 3)]),
-        ("every component starts at a source start", ([(1, 3)], False), [(0, 3)]),
+        (
+            "every component starts at a source start",
+            ([(1, 3)], False),
+            [(0, 3)],
+        ),
         ("every component ends at a source end", ([(1, 3)], False), [(1, 4)]),
     ],
     complement: [
@@ -123,7 +160,11 @@ POST = {
         ("integer interval tuples", ([], 2), [(0, 1.5)]),
         ("no empty or out-of-document gaps", ([], 2), [(0, 0)]),
         ("canonical gap order", ([], 2), [(1, 2), (0, 1)]),
-        ("selected and inverted ranges do not overlap", ([(0, 1)], 2), [(0, 1)]),
+        (
+            "selected and inverted ranges do not overlap",
+            ([(0, 1)], 2),
+            [(0, 1)],
+        ),
         ("complete document partition", ([(0, 1)], 2), []),
     ],
     selection_bytes: [
@@ -131,7 +172,11 @@ POST = {
         ("no separator or omitted bytes", (b"abc", [(0, 1), (2, 3)]), b"a c"),
         ("first selected segment", (b"abc", [(0, 1), (2, 3)]), b"xc"),
         ("last selected segment", (b"abc", [(0, 1), (2, 3)]), b"ax"),
-        ("every intermediate selected segment in order", (b"abcde", [(0, 1), (2, 3), (4, 5)]), b"axe"),
+        (
+            "every intermediate selected segment in order",
+            (b"abcde", [(0, 1), (2, 3), (4, 5)]),
+            b"axe",
+        ),
     ],
     typing_carets: [
         ("list for Scintilla", ([(0, 1)], 1, 2), ((1, 1),)),
@@ -140,8 +185,11 @@ POST = {
         ("collapse selections after typing", ([(0, 1)], 1, 2), [(0, 1)]),
         ("carets inside resulting document", ([(0, 1)], 1, 2), [(3, 3)]),
         ("first caret follows inserted text", ([(0, 1)], 1, 2), [(0, 0)]),
-        ("each later caret preserves intervening unedited bytes",
-         ([(0, 1), (2, 3)], 1, 3), [(1, 1), (2, 2)]),
+        (
+            "each later caret preserves intervening unedited bytes",
+            ([(0, 1), (2, 3)], 1, 3),
+            [(1, 1), (2, 2)],
+        ),
     ],
     accepts_text: [
         ("explicit routing decision", ("a", A, N), 1),
@@ -152,114 +200,249 @@ POST = {
         ("shift typing", ("A", A, SHIFT), False),
         ("native AltGr", ("@", A, GROUP), False),
         ("Meta never inserts", ("a", A, META), True),
-        ("Ctrl+Alt letter command is blocked", ("a", A, CTRL | ALT), True),
-        ("emulated AltGr symbol", ("@", A, CTRL | ALT), False),
-        ("emulated shifted AltGr symbol", ("@", A, CTRL | ALT | SHIFT), False),
+        (
+            "Ctrl+Alt letter command is blocked",
+            ("a", A, cast(ModifierFlags, CTRL | ALT)),
+            True,
+        ),
+        (
+            "emulated AltGr symbol",
+            ("@", A, cast(ModifierFlags, CTRL | ALT)),
+            False,
+        ),
+        (
+            "emulated shifted AltGr symbol",
+            ("@", A, cast(ModifierFlags, CTRL | ALT) | SHIFT),
+            False,
+        ),
         ("Control alone never types", ("a", A, CTRL), True),
         ("Alt alone never types", ("a", A, ALT), True),
-        ("other modifier combinations are not typing", ("a", A, CTRL | SHIFT), True),
+        (
+            "other modifier combinations are not typing",
+            ("a", A, cast(ModifierFlags, CTRL | SHIFT)),
+            True,
+        ),
     ],
     is_keypad_navigation: [
-        ("boolean keypad navigation classification", (int(Key.Key_2), N, 0, 0, True), 1),
-        ("Qt keypad-marked arrow or navigation alias recognized",
-         (int(Key.Key_2), Mod.KeypadModifier, 0, 0, False), False),
-        ("XKB native keypad navigation symbol recognized",
-         (int(Key.Key_Home), N, 0xff95, 0, True), False),
-        ("XKB Num Lock arrow-position digit alias recognized",
-         (int(Key.Key_2), N, 0xffb2, 0, True), False),
-        ("XKB keypad arrow position scancode fallback",
-         (int(Key.Key_2), N, 0, 88, True), False),
-        ("XKB keypad corner navigation scancode fallback",
-         (int(Key.Key_Home), N, 0, 79, True), False),
-        ("non-XKB native codes do not imply keypad navigation",
-         (int(Key.Key_2), N, 0xffb2, 88, False), True),
-        ("XKB events without keypad navigation evidence stay ordinary",
-         (int(Key.Key_2), N, 0x32, 11, True), True),
+        (
+            "boolean keypad navigation classification",
+            (int(Key.Key_2), N, 0, 0, True),
+            1,
+        ),
+        (
+            "Qt keypad-marked arrow or navigation alias recognized",
+            (int(Key.Key_2), Mod.KeypadModifier, 0, 0, False),
+            False,
+        ),
+        (
+            "XKB native keypad navigation symbol recognized",
+            (int(Key.Key_Home), N, 0xFF95, 0, True),
+            False,
+        ),
+        (
+            "XKB Num Lock arrow-position digit alias recognized",
+            (int(Key.Key_2), N, 0xFFB2, 0, True),
+            False,
+        ),
+        (
+            "XKB keypad arrow position scancode fallback",
+            (int(Key.Key_2), N, 0, 88, True),
+            False,
+        ),
+        (
+            "XKB keypad corner navigation scancode fallback",
+            (int(Key.Key_Home), N, 0, 79, True),
+            False,
+        ),
+        (
+            "non-XKB native codes do not imply keypad navigation",
+            (int(Key.Key_2), N, 0xFFB2, 88, False),
+            True,
+        ),
+        (
+            "XKB events without keypad navigation evidence stay ordinary",
+            (int(Key.Key_2), N, 0x32, 11, True),
+            True,
+        ),
     ],
     route_key: [
-        ("disabled keypad navigation aliases consumed before text or commands",
-         (int(Key.Key_2), N, False, False, "2", True), ("text", "2")),
-        ("one recognized route with payload", (A, N, True, False, "a"), ("invalid", None)),
-        ("disabled commands consumed", (A, CTRL, False, False, "a"), ("text", "a")),
-        ("enabled single command dispatch", (A, CTRL, True, False, "a"), ("ignore", None)),
-        ("backwards deletion may auto-repeat", (BACK, N, True, True, ""), ("ignore", None)),
-        ("other commands never auto-repeat", (A, CTRL, True, True, ""), ("action", "select_all")),
-        ("permitted ordinary and extended navigation preserved", (LEFT, SHIFT, True, False, ""), ("ignore", None)),
-        ("disabled physical arrows consumed regardless of modifiers or repeat",
-         (LEFT, SHIFT, False, True, ""), ("native", NAVIGATION[LEFT][True])),
-        ("Return and Tab always available", (TAB, N, False, False, "\t"), ("ignore", None)),
-        ("permitted Unicode input unchanged", (A, N, False, False, "å"), ("text", "a")),
-        ("all other events consumed", (A, META, False, False, "a"), ("text", "a")),
+        (
+            ("disabled keypad navigation aliases "
+             "consumed before text or commands"),
+            (int(Key.Key_2), N, False, False, "2", True),
+            ("text", "2"),
+        ),
+        (
+            "one recognized route with payload",
+            (A, N, True, False, "a"),
+            ("invalid", None),
+        ),
+        (
+            "disabled commands consumed",
+            (A, CTRL, False, False, "a"),
+            ("text", "a"),
+        ),
+        (
+            "enabled single command dispatch",
+            (A, CTRL, True, False, "a"),
+            ("ignore", None),
+        ),
+        (
+            "backwards deletion may auto-repeat",
+            (BACK, N, True, True, ""),
+            ("ignore", None),
+        ),
+        (
+            "other commands never auto-repeat",
+            (A, CTRL, True, True, ""),
+            ("action", "select_all"),
+        ),
+        (
+            "permitted ordinary and extended navigation preserved",
+            (LEFT, SHIFT, True, False, ""),
+            ("ignore", None),
+        ),
+        (
+            ("disabled physical arrows consumed "
+             "regardless of modifiers or repeat"),
+            (LEFT, SHIFT, False, True, ""),
+            ("native", NAVIGATION[LEFT][True]),
+        ),
+        (
+            "Return and Tab always available",
+            (TAB, N, False, False, "\t"),
+            ("ignore", None),
+        ),
+        (
+            "permitted Unicode input unchanged",
+            (A, N, False, False, "å"),
+            ("text", "a"),
+        ),
+        (
+            "all other events consumed",
+            (A, META, False, False, "a"),
+            ("text", "a"),
+        ),
     ],
 }
 
 
 class ContractTests(unittest.TestCase):
-    def test_contract_inventory_and_all_predicate_negative_controls(self):
-        for function in PRE:
+    """Audit Deal contract coverage and independent policy behavior."""
+
+    def test_contract_inventory_and_all_predicate_negative_controls(
+        self,
+    ) -> None:
+        """Verify contract inventory and all predicate negative controls."""
+        for function, cases in PRE.items():
             with self.subTest(function=function.__name__):
                 contracts = list(get_contracts(function))
                 self.assertGreaterEqual(len(contracts), 15)
                 pre = {c.message: c for c in contracts if isinstance(c, Pre)}
-                post = {c.message: c for c in contracts if isinstance(c, Ensure)}
+                post = {
+                    c.message: c for c in contracts if isinstance(c, Ensure)
+                }
                 self.assertEqual(len(pre) + len(post) + 2, len(contracts))
-                self.assertEqual(set(pre), {name for name, _ in PRE[function]})
-                self.assertEqual(set(post), {name for name, _, _ in POST[function]})
-                self.assertTrue(any(isinstance(c, Has) and not c.markers for c in contracts))
-                self.assertTrue(any(isinstance(c, Raises) and not c.exceptions for c in contracts))
-                for name, args in PRE[function]:
-                    with self.subTest(pre=name):
-                        with self.assertRaisesRegex(deal.PreContractError, name.split(",")[0]):
-                            function(*args)
+                self.assertEqual(set(pre), {name for name, _ in cases})
+                self.assertEqual(
+                    set(post), {name for name, _, _ in POST[function]}
+                )
+                self.assertTrue(
+                    any(
+                        isinstance(c, Has) and not c.markers for c in contracts
+                    )
+                )
+                self.assertTrue(
+                    any(
+                        isinstance(c, Raises) and not c.exceptions
+                        for c in contracts
+                    )
+                )
+                for name, args in cases:
+                    with (
+                        self.subTest(pre=name),
+                        self.assertRaisesRegex(
+                            deal.PreContractError, name.split(",")[0]
+                        ),
+                    ):
+                        function(*args)
                 for name, args, incorrect in POST[function]:
                     with self.subTest(ensure=name):
-                        # Verify the inputs themselves satisfy every precondition.
+                        # Verify the inputs themselves satisfy every
+                        # precondition.
                         function(*args)
                         with self.assertRaises(deal.PostContractError):
                             post[name].validate(*args, result=incorrect)
 
-    def test_random_interval_union_complement_and_extraction(self):
+    def test_random_interval_union_complement_and_extraction(self) -> None:
+        """Verify random interval union complement and extraction."""
         rng = random.Random(231)
         data = bytes(range(32))
         for _ in range(300):
-            raw = [(rng.randrange(33), rng.randrange(33)) for _ in range(rng.randrange(15))]
+            raw = [
+                (rng.randrange(33), rng.randrange(33))
+                for _ in range(rng.randrange(15))
+            ]
             expected = {i for a, b in raw for i in range(min(a, b), max(a, b))}
             ranges = union_ranges(raw, False)
-            self.assertEqual({i for a,b in ranges for i in range(a,b)}, expected)
+            self.assertEqual(
+                {i for a, b in ranges for i in range(a, b)}, expected
+            )
             gaps = complement(ranges, len(data))
-            self.assertEqual({i for a,b in gaps for i in range(a,b)}, set(range(32)) - expected)
-            self.assertEqual(selection_bytes(data, ranges), bytes(data[i] for i in sorted(expected)))
+            self.assertEqual(
+                {i for a, b in gaps for i in range(a, b)},
+                set(range(32)) - expected,
+            )
+            self.assertEqual(
+                selection_bytes(data, ranges),
+                bytes(data[i] for i in sorted(expected)),
+            )
             with_carets = union_ranges(raw, True)
-            for a,b in raw:
-                self.assertTrue(any(c <= min(a,b) <= max(a,b) <= d for c,d in with_carets))
-            self.assertEqual({i for a,b in with_carets for i in range(a,b)}, expected)
+            for a, b in raw:
+                self.assertTrue(
+                    any(
+                        c <= min(a, b) <= max(a, b) <= d
+                        for c, d in with_carets
+                    )
+                )
+            self.assertEqual(
+                {i for a, b in with_carets for i in range(a, b)}, expected
+            )
             replacement = b"XYZ"
             output = data
-            for a,b in reversed(with_carets):
+            for a, b in reversed(with_carets):
                 output = output[:a] + replacement + output[b:]
             carets = typing_carets(with_carets, len(replacement), len(data))
-            for a,b in carets:
+            for a, b in carets:
                 self.assertEqual(a, b)
-                self.assertEqual(output[a-len(replacement):a], replacement)
+                self.assertEqual(output[a - len(replacement): a], replacement)
 
-    def test_exhaustive_small_normalization_and_idempotence(self):
+    def test_exhaustive_small_normalization_and_idempotence(self) -> None:
+        """Verify exhaustive small normalization and idempotence."""
         for size in range(5):
             for chars in itertools.product(b"a \t\r\n\0", repeat=size):
                 data = bytes(chars)
                 result = normalize(data)
                 self.assertEqual(normalize(result), result)
-                self.assertEqual(bytes(c for c in result if c not in b" \t\r\n"),
-                                 bytes(c for c in data if c not in b" \t\r\n"))
+                self.assertEqual(
+                    bytes(c for c in result if c not in b" \t\r\n"),
+                    bytes(c for c in data if c not in b" \t\r\n"),
+                )
 
-    def test_keyboard_policy_combinations(self):
+    def test_keyboard_policy_combinations(self) -> None:
+        """Verify keyboard policy combinations."""
         for flags in itertools.product((False, True), repeat=5):
-            mods = N
-            for bit, flag in zip(flags, (SHIFT, CTRL, ALT, META, GROUP), strict=True):
+            mods: ModifierFlags = N
+            for bit, flag in zip(
+                flags, (SHIFT, CTRL, ALT, META, GROUP), strict=True
+            ):
                 if bit:
-                    mods |= flag
+                    mods = cast(ModifierFlags, mods | flag)
             for value in ("", "a", "@", "å", "🙂", "\t", "\ud800"):
                 decision = accepts_text(value, A, mods)
-                for enabled, repeat in itertools.product((False, True), repeat=2):
+                for enabled, repeat in itertools.product(
+                    (False, True), repeat=2
+                ):
                     route, payload = route_key(A, mods, enabled, repeat, value)
                     if route == "text":
                         self.assertTrue(decision)
@@ -267,29 +450,55 @@ class ContractTests(unittest.TestCase):
                     if not enabled:
                         self.assertNotEqual(route, "action")
 
-    def test_arrow_routes_obey_toggle(self):
+    def test_arrow_routes_obey_toggle(self) -> None:
+        """Verify arrow routes obey toggle."""
         # Cover all modifier combinations, auto-repeat and even a synthetic
         # printable payload: disabled arrow events must never become typing.
         for flags in itertools.product((False, True), repeat=6):
-            mods = N
-            for bit, flag in zip(flags, (SHIFT, CTRL, ALT, META, GROUP, Mod.KeypadModifier), strict=True):
+            mods: ModifierFlags = N
+            for bit, flag in zip(
+                flags,
+                (SHIFT, CTRL, ALT, META, GROUP, Mod.KeypadModifier),
+                strict=True,
+            ):
                 if bit:
-                    mods |= flag
-            for key, repeat, value in itertools.product(ARROW_KEYS, (False, True), ("", "x")):
-                self.assertEqual(route_key(int(key), mods, False, repeat, value), ("ignore", None))
-        for key, mods, repeat in itertools.product(ARROW_KEYS, (N, SHIFT), (False, True)):
-            self.assertEqual(route_key(int(key), mods, True, repeat, ""),
-                             ("native", NAVIGATION[key][mods == SHIFT]))
+                    mods = cast(ModifierFlags, mods | flag)
+            for key, repeat, value in itertools.product(
+                ARROW_KEYS, (False, True), ("", "x")
+            ):
+                self.assertEqual(
+                    route_key(int(key), mods, False, repeat, value),
+                    ("ignore", None),
+                )
+        for key, mods, repeat in itertools.product(
+            ARROW_KEYS, (N, SHIFT), (False, True)
+        ):
+            self.assertEqual(
+                route_key(int(key), mods, True, repeat, ""),
+                ("native", NAVIGATION[key][mods == SHIFT]),
+            )
         # The request applies only to arrow keys, not Home/End/Page navigation.
-        for key in (Key.Key_Home, Key.Key_End, Key.Key_PageUp, Key.Key_PageDown):
+        for key in (
+            Key.Key_Home,
+            Key.Key_End,
+            Key.Key_PageUp,
+            Key.Key_PageDown,
+        ):
             for mods in (N, SHIFT):
-                self.assertEqual(route_key(int(key), mods, False, False, ""),
-                                 ("native", NAVIGATION[key][mods == SHIFT]))
+                self.assertEqual(
+                    route_key(int(key), mods, False, False, ""),
+                    ("native", NAVIGATION[key][mods == SHIFT]),
+                )
 
-    def test_keypad_aliases_and_native_fallback(self):
+    def test_keypad_aliases_and_native_fallback(self) -> None:
+        """Verify keypad aliases and native fallback."""
         # The keycodes are independently specified by the XKB evdev map.
-        for digit, keysym, scancode in ((2, 0xffb2, 88), (4, 0xffb4, 83),
-                                      (6, 0xffb6, 85), (8, 0xffb8, 80)):
+        for digit, keysym, scancode in (
+            (2, 0xFFB2, 88),
+            (4, 0xFFB4, 83),
+            (6, 0xFFB6, 85),
+            (8, 0xFFB8, 80),
+        ):
             key = int(getattr(Key, f"Key_{digit}"))
             for mods, native, scan, xkb in (
                 (Mod.KeypadModifier, 0, 0, False),
@@ -297,22 +506,54 @@ class ContractTests(unittest.TestCase):
                 (N, 0, scancode, True),
                 (SHIFT, keysym, scancode, True),
             ):
-                self.assertTrue(is_keypad_navigation(key, mods, native, scan, xkb))
+                self.assertTrue(
+                    is_keypad_navigation(key, mods, native, scan, xkb)
+                )
                 for repeat in (False, True):
-                    self.assertEqual(route_key(key, N, False, repeat, str(digit), True),
-                                     ("ignore", None))
-                    self.assertEqual(route_key(key, N, True, repeat, str(digit), True),
-                                     ("text", str(digit)))
-            self.assertFalse(is_keypad_navigation(key, N, digit + 48, digit + 9, True))
-            self.assertFalse(is_keypad_navigation(key, N, keysym, scancode, False))
-            self.assertEqual(route_key(key, N, False, False, str(digit)),
-                             ("text", str(digit)))
-        for key, keysym, scan in ((Key.Key_Home, 0xff95, 79),
-                                  (Key.Key_End, 0xff9c, 87),
-                                  (Key.Key_PageUp, 0xff9a, 81),
-                                  (Key.Key_PageDown, 0xff9b, 89)):
-            self.assertTrue(is_keypad_navigation(int(key), N, keysym, scan, True))
-            self.assertEqual(route_key(int(key), N, False, False, "", True), ("ignore", None))
-            self.assertEqual(route_key(int(key), N, False, False, ""), ("native", NAVIGATION[key][0]))
-        for key in (Key.Key_0, Key.Key_1, Key.Key_3, Key.Key_5, Key.Key_7, Key.Key_9, Key.Key_Plus):
-            self.assertFalse(is_keypad_navigation(int(key), Mod.KeypadModifier, 0, 0, True))
+                    self.assertEqual(
+                        route_key(key, N, False, repeat, str(digit), True),
+                        ("ignore", None),
+                    )
+                    self.assertEqual(
+                        route_key(key, N, True, repeat, str(digit), True),
+                        ("text", str(digit)),
+                    )
+            self.assertFalse(
+                is_keypad_navigation(key, N, digit + 48, digit + 9, True)
+            )
+            self.assertFalse(
+                is_keypad_navigation(key, N, keysym, scancode, False)
+            )
+            self.assertEqual(
+                route_key(key, N, False, False, str(digit)),
+                ("text", str(digit)),
+            )
+        for key, keysym, scan in (
+            (Key.Key_Home, 0xFF95, 79),
+            (Key.Key_End, 0xFF9C, 87),
+            (Key.Key_PageUp, 0xFF9A, 81),
+            (Key.Key_PageDown, 0xFF9B, 89),
+        ):
+            self.assertTrue(
+                is_keypad_navigation(int(key), N, keysym, scan, True)
+            )
+            self.assertEqual(
+                route_key(int(key), N, False, False, "", True),
+                ("ignore", None),
+            )
+            self.assertEqual(
+                route_key(int(key), N, False, False, ""),
+                ("native", NAVIGATION[key][0]),
+            )
+        for key in (
+            Key.Key_0,
+            Key.Key_1,
+            Key.Key_3,
+            Key.Key_5,
+            Key.Key_7,
+            Key.Key_9,
+            Key.Key_Plus,
+        ):
+            self.assertFalse(
+                is_keypad_navigation(int(key), Mod.KeypadModifier, 0, 0, True)
+            )

@@ -1,0 +1,8 @@
+# Optional static-analysis dependencies; not required for the application.
+-r requirements.txt
+pylint==4.2.1
+prospector==1.21.0
+basedpyright==1.40.3
+ruff==0.17.8
+flake8==7.5.0
+pep8-naming==0.10.0

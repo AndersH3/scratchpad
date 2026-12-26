@@ -222,3 +222,11 @@ tree because they are not used by the standalone application.
 
 QScintilla, Qt and Scintilla remain external dependencies under their own
 licenses. The program does not fork or redistribute their library sources.
+
+## Static analysis
+
+See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) for the measured reduction
+cycle, remaining diagnostics, exact analyzer versions and reproducible
+commands. Optional analysis dependencies are listed in
+[requirements-dev.txt](requirements-dev.txt). The analysis includes the
+tests, including all deliberate contract-negative controls.
