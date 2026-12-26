@@ -206,3 +206,19 @@ confirmed genuinely missing members are still reported. The only
 approved findings are the existing mandatory Qt callback naming
 exceptions. The computer10 follow-up is still required to confirm
 dual-binding behavior.
+
+## Cycle 8: validate analyzer reports before accepting them
+
+The quality gate now checks the pinned JSON summaries as well as raw
+lists. It checks reported file/module-count lower bounds where present,
+verifies the expected Prospector tool roster and effective Qt allow-list,
+and rejects invalid counts and diagnostic record shapes. The required
+Pylint naming exception matches the actual message, category and symbol
+as well as its prior source location. This is fail-closed report
+validation, not a new suppression or a change to the analyzer rules.
+
+Per-tool execution is separate from the overall gate and launch or
+decoding failures do not skip later analyzers. All normal raw reports
+remain visible. These checks cannot prove source coverage or detect
+every possible analyzer defect, but incomplete reports cannot pass
+solely because their diagnostic list is empty.

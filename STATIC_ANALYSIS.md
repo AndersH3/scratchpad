@@ -500,7 +500,7 @@ three analyzers exit 0. The gate separately reports the actionable result.
   facade, original test modules, and runtime requirements are
   byte-identical to cycle 5. No application behavior was redesigned.
 
-## Cycle 7 (current): native Qt inference on computer10
+## Cycle 7 (historical): native Qt inference on computer10
 
 Date: 2026-12-26. Starting revision:
 `635ab06aa52e0905791861f0a2c2bec8ef960bb2ae2c19f3d9f081318a6964fa`.
@@ -618,6 +618,77 @@ a live Wayland launch, and the transcript does not identify which
 binding was selected by the tests. No application code, analyzer
 settings, dependency pins or tests are changed in this documentation
 follow-up.
+
+## Cycle 8 (current): quality-gate verification hardening
+
+Date: 2026-12-26. Starting revision:
+`c3fea85befe298b4133aafd2dad3778d797bd773931bcabe6e51404f5c22ddeb`.
+
+The repository owner requested continued refactoring targeting 50%
+reduction per analyzer. Cycle 7 had already reached zero actionable
+findings on both the local Qt5 environment and computer10. Further
+raw-count reduction would require changing the mandatory Qt API
+callback or hiding its approved diagnostics. Neither is done.
+
+The AI verified all 29 starting repository blobs and inspected the
+development gate. The old parser could accept an empty diagnostic
+list even when the tool's summary was absent or reported errors;
+a subprocess launch or text-decoding exception could skip later
+analyzers. Cycle 8 corrects these weaknesses without changing the
+analyzer commands, profile, allow-list, dependency versions, or
+application code:
+
+- Check Pylint, Prospector and BasedPyright summary counts against
+  the raw diagnostic lists. Require nonnegative integer counts.
+  Require Pylint's reported module count and BasedPyright's analyzed
+  file count to be at least the number of requested files. This is a
+  lower-bound sanity check, not proof of complete analysis; the pinned
+  Prospector summary has no per-file count.
+- Require Prospector's expected enabled tool names and confirm its
+  effective native Qt extension allow-list matches Pylint's list.
+  This detects a missing tool or profile drift. It does not suppress
+  any diagnostics.
+- Require JSON diagnostic records to be objects, and match Pylint's
+  approved exception by category, symbol and exact diagnostic message
+  in addition to the prior path, method, code and line checks.
+- Extract the per-tool execution and reporting from the overall gate.
+  Execution or decoding failures are reported and fail the gate;
+  subsequent analyzers still run. Valid raw outputs and exit statuses
+  remain visible. No rule settings are changed.
+- Expand the existing gate tests from six to twelve. The six added
+  tests exercise absent summaries, inconsistent totals, invalid
+  file counts, insufficient analyzed scope, missing Prospector
+  tools/profile drift, launch and decoding failures, and malformed
+  diagnostic records. The original tests now use representative
+  pinned-format report fixtures, including actual summary fields.
+
+| Tool | Cycle 7 local raw | Cycle 8 local raw | Approved | Actionable | Raw reduction |
+|---|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 0% |
+| Prospector | 0 | 0 | 0 | 0 | already zero |
+| BasedPyright | 0 | 0 | 0 | 0 | already zero |
+| Ruff | 0 | 0 | 0 | 0 | already zero |
+| Flake8 | 1 | 1 | 1 | 0 | 0% |
+
+The 50% raw reduction target cannot be met locally for the two
+remaining approved diagnostics without hiding or altering them; there
+are no actionable findings left to reduce. The original analyzer
+outputs are still reported. The final gate passes in the pinned local
+Python 3.13.5/PyQt5 environment and Python compilation passes.
+Pylint's score is 9.995335820895523/10. All 93 tests pass in
+2.033 seconds during parallel verification; the 134 Deal contracts
+and 118 original deliberate
+negative controls are preserved. Application code and application test
+modules are byte-identical to cycle 7.
+
+The five raw analyzer outputs in the owner's earlier computer10
+transcript (cycle 7, identified above) were also replayed through the
+new parser with the current source scope; all returned the expected
+raw and approved counts. This is a compatibility check of the stored
+reports, not a fresh computer10 execution. A temporary control
+confirmed the old parser accepted a deliberately inconsistent report
+that the new tests reject. Qt6-only and live Wayland remain untested
+in this cycle. No new analyzer or runtime dependency is required.
 
 ## Reproduction
 

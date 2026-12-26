@@ -304,16 +304,21 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 7 (local verification): Pylint 1, Prospector 0, BasedPyright 0,
+Cycle 8 (local verification): Pylint 1, Prospector 0, BasedPyright 0,
 Ruff 0 and Flake8 1 (raw counts). Both remaining findings are the
-repository-owner-approved Qt eventFilter naming exceptions. All 87 tests
+repository-owner-approved Qt eventFilter naming exceptions. All 93 tests
 pass, including the audit of 134 Deal contracts. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in
 Pylint/Prospector without suppressing member checks or other rules.
+The gate also verifies JSON summary counts, available scope tallies,
+the expected Prospector tools and its effective Qt allow-list, and
+continues running later tools after a subprocess failure.
 The owner confirmed the same raw counts and zero actionable findings
 on computer10 at 9b7b180: the gate exited 0 and all 87 tests passed
-in 1.779 seconds. Use trusted installed dependencies:
+in 1.779 seconds. That raw transcript also passes the stricter cycle 8
+parser; a fresh cycle 8 computer10 run has not yet been reported.
+Use trusted installed dependencies:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt

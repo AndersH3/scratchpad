@@ -132,6 +132,14 @@ policy is introduced. All 134 contracts and 118 original negative
 controls are retained; the only substitutions in policy and witness
 references are aliases for the corresponding native enum values.
 
+Cycle 8 changes only developer analysis execution and analysis-report
+verification, within the documented verification-tool exception.
+The eight contracted application functions, 134 contracts, application
+tests and 118 original individual negative controls are byte-identical
+to cycle 7. The six new gate regressions test actual report validation
+and failure handling rather than adding artificial Deal contracts to
+the development wrapper.
+
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of
 the 43 preconditions rejects a deliberately invalid argument set, and

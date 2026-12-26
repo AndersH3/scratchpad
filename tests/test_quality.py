@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -9,12 +10,73 @@ from unittest.mock import patch
 
 from scratchpad_quality import (
     ANALYZERS,
+    NATIVE_QT_MODULES,
+    analysis_files,
     approved_flake8,
     approved_pylint,
     callback_line,
     main,
     report_counts,
+    run_analyzer,
 )
+
+
+def pylint_callback(line: int) -> dict[str, object]:
+    """Provide a representative raw record from the pinned Pylint."""
+    return {
+        "path": "scratchpad.py", "obj": "Editor.eventFilter",
+        "messageId": "C0103", "line": line, "type": "convention",
+        "symbol": "invalid-name",
+        "message": (
+            "Method name \"eventFilter\" doesn't conform to snake_case "
+            "naming style"
+        ),
+    }
+
+
+def valid_reports(
+    pylint_records: list[dict[str, object]], flake8: str = ""
+) -> tuple[str, ...]:
+    """Independent fixture for each pinned tool's required report fields."""
+    files = len(analysis_files())
+    return (
+        json.dumps({
+            "messages": pylint_records,
+            "statistics": {
+                "messageTypeCount": {
+                    "fatal": 0, "error": 0, "warning": 0, "refactor": 0,
+                    "convention": len(pylint_records), "info": 0,
+                },
+                "modulesLinted": files + 2,
+            },
+        }),
+        json.dumps({
+            "messages": [],
+            "summary": {
+                "message_count": 0,
+                "tools": [
+                    "dodgy", "mccabe", "profile-validator", "pycodestyle",
+                    "pyflakes", "pylint",
+                ],
+            },
+            "profile": {"pylint": {"options": {
+                "extension-pkg-allow-list": (
+                    "PyQt5.QtCore,PyQt5.QtGui,PyQt5.QtWidgets,PyQt5.Qsci,"
+                    "PyQt5.sip,PyQt5.QtTest,PyQt6.QtCore,PyQt6.QtGui,"
+                    "PyQt6.QtWidgets,PyQt6.Qsci,PyQt6.sip,PyQt6.QtTest"
+                ),
+            }}},
+        }),
+        json.dumps({
+            "generalDiagnostics": [],
+            "summary": {
+                "filesAnalyzed": files, "errorCount": 0,
+                "warningCount": 0, "informationCount": 0,
+            },
+        }),
+        "[]",
+        flake8,
+    )
 
 
 class QualityTests(unittest.TestCase):
@@ -38,15 +100,14 @@ class QualityTests(unittest.TestCase):
 
     def test_only_exact_pylint_diagnostic_is_accepted(self) -> None:
         """Reject wrong object, source path, diagnostic code or line."""
-        good: dict[str, object] = {
-            "path": "scratchpad.py", "obj": "Editor.eventFilter",
-            "messageId": "C0103", "line": 305,
-        }
+        good = pylint_callback(305)
         self.assertTrue(approved_pylint(good, 305))
         self.assertFalse(approved_pylint(good, None))
         for key, wrong in (
             ("path", "other.py"), ("obj", "Other.eventFilter"),
             ("messageId", "E0103"), ("line", 304),
+            ("symbol", "other"), ("type", "error"),
+            ("message", "A different naming finding"),
         ):
             with self.subTest(key=key):
                 self.assertFalse(approved_pylint({**good, key: wrong}, 305))
@@ -90,10 +151,7 @@ class QualityTests(unittest.TestCase):
         """Even with empty JSON, failed tools cannot yield a passing gate."""
         # Simulate all five tool outputs. A nonzero exit with an empty
         # diagnostic list must be treated as a tool failure, not a pass.
-        outputs = (
-            '{"messages": []}', '{"messages": []}',
-            '{"generalDiagnostics": []}', "[]", "",
-        )
+        outputs = valid_reports([])
         for index, analyzer in enumerate(ANALYZERS):
             with self.subTest(tool=analyzer.name):
                 reports = [
@@ -116,19 +174,14 @@ class QualityTests(unittest.TestCase):
     def test_gate_reports_raw_and_actionable_counts(self) -> None:
         """An approved diagnostic stays in raw counts; another one fails."""
         line = 305
-        item = {
-            "path": "scratchpad.py", "obj": "Editor.eventFilter",
-            "messageId": "C0103", "line": line,
-        }
+        item = pylint_callback(line)
         flake8 = (
             f"scratchpad.py:{line}:10: N802 "
             "function name 'eventFilter' should be lowercase"
         )
         for extra in (False, True):
-            pylint = {"messages": [item, item] if extra else [item]}
-            outputs = (
-                json.dumps(pylint), '{"messages": []}',
-                '{"generalDiagnostics": []}', "[]", flake8,
+            outputs = valid_reports(
+                [item, item] if extra else [item], flake8
             )
             reports = [
                 subprocess.CompletedProcess(
@@ -153,4 +206,92 @@ class QualityTests(unittest.TestCase):
                     + f"actionable: {int(extra)}"
                 )
                 self.assertIn(expected, out.getvalue())
-                self.assertIn(json.dumps(pylint), out.getvalue())
+                self.assertIn(outputs[0], out.getvalue())
+
+    def test_clean_report_requires_complete_summary(self) -> None:
+        """Reject incomplete otherwise clean JSON for summary-based tools."""
+        for analyzer, key in zip(
+            ANALYZERS[:3], ("messages", "messages", "generalDiagnostics"),
+            strict=True,
+        ):
+            with self.subTest(tool=analyzer.name), self.assertRaises(KeyError):
+                _ = report_counts(analyzer, json.dumps({key: []}), None)
+
+    def test_summaries_must_match_diagnostic_counts(self) -> None:
+        """A valid empty list cannot hide the summary's nonzero count."""
+        outputs = valid_reports([])
+        for analyzer, old, new, output in zip(
+            ANALYZERS[:3],
+            ('"error": 0', '"message_count": 0', '"warningCount": 0'),
+            ('"error": 1', '"message_count": 1', '"warningCount": 1'),
+            outputs[:3], strict=True,
+        ):
+            with (
+                self.subTest(tool=analyzer.name), self.assertRaises(ValueError)
+            ):
+                _ = report_counts(analyzer, output.replace(old, new), None)
+
+    def test_summaries_reject_bad_counts_and_incomplete_scope(self) -> None:
+        """Negative, non-integer and too-small file tallies fail closed."""
+        outputs = valid_reports([])
+        for analyzer, field, output in (
+            (ANALYZERS[0], "modulesLinted", outputs[0]),
+            (ANALYZERS[2], "filesAnalyzed", outputs[2]),
+        ):
+            # Replace the actual reported file count without relying on a
+            # specific current source tree size.
+            for wrong in ("-1", "true", '"5"', "0", "1.5"):
+                changed = re.sub(f'"{field}": [0-9]+', f'"{field}": {wrong}',
+                                 output)
+                with (
+                    self.subTest(tool=analyzer.name, count=wrong),
+                    self.assertRaises(ValueError),
+                ):
+                    _ = report_counts(analyzer, changed, None, 2)
+
+    def test_prospector_requires_tools_and_native_allowlist(self) -> None:
+        """Detect an omitted tool or drift in the effective Qt allow-list."""
+        output = valid_reports([])[1]
+        for old, new in (
+            ('"pyflakes", ', ""),
+            ("PyQt6.QtTest", "PyQt6.QtUnknown"),
+            (",".join(NATIVE_QT_MODULES), "*"),
+        ):
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                _ = report_counts(ANALYZERS[1], output.replace(old, new), None)
+
+    def test_execution_failure_still_runs_other_analyzers(self) -> None:
+        """A launch or decoding failure never skips subsequent tools."""
+        reports = [
+            subprocess.CompletedProcess([entry.name], 0, output, "")
+            for entry, output in zip(ANALYZERS, valid_reports([]), strict=True)
+        ]
+        for failure in (
+            OSError("Cannot launch analyzer"),
+            UnicodeError("Cannot decode output"),
+        ):
+            with (
+                self.subTest(error=failure),
+                patch("scratchpad_quality.subprocess.run",
+                      side_effect=[failure, *reports[1:]]) as runner,
+                redirect_stdout(io.StringIO()) as out,
+                redirect_stderr(io.StringIO()) as err,
+            ):
+                self.assertEqual(main(), 1)
+                self.assertEqual(runner.call_count, len(ANALYZERS))
+                self.assertIn("execution failure", out.getvalue())
+                self.assertIn(str(failure), err.getvalue())
+
+    def test_direct_tool_run_rejects_malformed_record(self) -> None:
+        """A non-object Ruff diagnostic is not interpreted as clean."""
+        result = subprocess.CompletedProcess(["ruff"], 0, "[null]", "")
+        with (
+            patch("scratchpad_quality.subprocess.run", return_value=result),
+            redirect_stdout(io.StringIO()) as out,
+            redirect_stderr(io.StringIO()) as err,
+        ):
+            self.assertFalse(
+                run_analyzer(ANALYZERS[3], analysis_files(), None)
+            )
+            self.assertIn("[null]", out.getvalue())
+            self.assertIn("Expected diagnostic objects", err.getvalue())

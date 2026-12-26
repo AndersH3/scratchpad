@@ -6,7 +6,7 @@
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `9b7b18075ce14791b5551d06ea390201f03f89f986862296e39d505b49eac7b9`
+  `c3fea85befe298b4133aafd2dad3778d797bd773931bcabe6e51404f5c22ddeb`
 
 ## Scope and provenance
 
@@ -303,6 +303,35 @@ configuration was modified. The computer10 test run was offscreen
 and its selected Qt binding is not identified in the transcript;
 this is not independent Qt6-only or live Wayland verification.
 
+## Static-analysis revision, cycle 8 (2026-12-26)
+
+Starting commit: `c3fea85befe298b4133aafd2dad3778d797bd773931bcabe6e51404f5c22ddeb`.
+The owner requested further refactoring targeting 50% reduction per
+category. Since cycle 7 had no actionable findings, the AI elected to
+correct weaknesses in the developer quality gate instead of changing
+lint rules, suppressing diagnostics or altering the Qt API. The AI
+verified all 29 baseline Git blobs, identified summary/count and
+execution-failure handling gaps, designed the per-tool execution and
+report-validation refactor, and expanded the gate tests. The stricter
+gate checks required counts and reported scope, expected Prospector
+tools and effective allow-list, diagnostic object types and exact
+Pylint exception metadata. A failed subprocess cannot skip later
+analyzers. Test fixtures were expanded for the pinned report schemas.
+
+The AI ran all five analyzers, the combined gate, compilation and
+93 tests in the local PyQt5 offscreen environment. The raw counts
+remain 1/0/0/0/1 and no actionable findings remain; the 50% raw target
+is not met for the two mandatory-name diagnostics. All application
+code, dependencies, analyzer rule settings, 134 Deal contracts and
+118 original negative controls are unchanged. The AI replayed the
+five raw analyzer reports from the owner's cycle 7 computer10 log
+through the new parser, preserving their counts; that does not
+constitute a fresh computer10 analyzer run. The AI also demonstrated
+that the old parser accepted an inconsistent empty report, which the
+new regressions reject. Qt6-only and actual Wayland testing were not
+performed. The AI chose the developer-gate refactoring, added six
+tests, and updated the documentation and file-integrity digests.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -340,7 +369,8 @@ third-party service as part of this revision.
   and compilation; cycle 4 passed 66 tests and compilation; the native
   tab feature passed 77 tests and compilation; cycle 5 passed 78 tests
   and compilation; cycle 6 passed 84 tests and compilation; cycle 7
-  passed 87 tests and compilation. The current 134 contracts and 118 original
+  passed 87 tests and compilation; cycle 8 passed 93 tests and compilation.
+  The current 134 contracts and 118 original
   individual negative controls were retained.
   Python compilation also passed. No formal verification, exhaustive large
   document testing, independent comprehensive security audit,
@@ -378,12 +408,12 @@ included for context.
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
 | `.gitignore` | 73 | `42c74a266546cb735ff3aa927f8268eb74ab97dc56a9888e272278c78f012ffb` | `f22b4a9deea54f84ea0d4d2118fc954e` |
-| `CONTRACTS.md` | 10781 | `c568e50e79f854cc879cde61f1b659af135993942e741bb248b1b7fa2fd15d5f` | `99003f7b7d629509e7e43438d8c8ec82` |
+| `CONTRACTS.md` | 11224 | `a4e1a35b20e9e0b9bafb6575448af0c57214b139c425e7a584a4929ecc54d401` | `af0152b36872bd1d142ff9e7348ab556` |
 | `CREDITS.md` | 4971 | `148625a07e8e924fb07111815607a0ea71a4efca5eee4da73269effa8e21a8a3` | `4bfd7b1eca8f6fdd6bcfa6ec75db7613` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 11629 | `e484d1b1e9ad793a78893092ed3fb39bb4f9a72b3aabaadfa31194a5fa6128bf` | `ef022bc0b6548f840def467183ccb230` |
-| `README.md` | 17237 | `89affd251ed54422858f25de1a87540f3fb417cb5335415750fbec0d65e85b58` | `a892b8cb6ba26fd3d7277a0fb807d585` |
-| `STATIC_ANALYSIS.md` | 38242 | `956d2272a3f5f20e7051f53da04cfff8e2b375963e191dd035739cdca21f28bd` | `0265341ff89f12dd179edd207df88d46` |
+| `NOTES.md` | 12502 | `4577f89a5ec7e37b4d264b7232c6b6fabf762d081e5df62f8e86aee5c828002d` | `f64d48c15852e9dd5fa86f62aabcbfca` |
+| `README.md` | 17550 | `fc545bdf3c8a9c93d32d091e2c6939ec614a350a0b494beca80c14388062ea49` | `6e06ebc4a698795941d49dc634216df4` |
+| `STATIC_ANALYSIS.md` | 42057 | `8f99a949f98ea5f236d799c4de09072154fd9cb66b75ae419818302e2e74b91c` | `f95c2610e0001f147a939864511b70dd` |
 | `prospector-all-files.yaml` | 99 | `70a9dc42a2aff8d2846bc7865702e1da2a89d867d782dea0c6da2afba6afcebe` | `03504f10fa5dd8cc094e79322901e8b3` |
 | `prospector-native-qt.yaml` | 387 | `d72b98e572c6ed55fea184eadd336ee36e1909d5c14a90d114ce700fd8ec7f9d` | `62045744fa2d85ca24c297f7abbf5d3b` |
 | `requirements-dev.txt` | 300 | `8618df27f8e9364e5e2a73cba71dbd822869bd7531b1ae5d6c971de1a8b44e5a` | `868a57a70d4ab55262669bdb6be6c4b7` |
@@ -394,14 +424,14 @@ included for context.
 | `scratchpad_core.py` | 26664 | `04a4a4a4376575176c67eb77b995cf25ea9468d51b4d38fbe33211a765663360` | `9f0dc4dc073c2ee870ec7821b399480a` |
 | `scratchpad_keys.py` | 29550 | `e2898c7ef2de34cfb2bfddb94b0946494c82b8bbb50c9105fe26cfaf8fef346b` | `a327cc03d98267b2f3182d224ba96df6` |
 | `scratchpad_qt.py` | 2019 | `a83a8a5af610a84010e6e20d282ef719dc42e2d7445b10f60a73af5e95fcb073` | `6f8ec3b9b2ad497b2379eed8e3cb103a` |
-| `scratchpad_quality.py` | 5999 | `f3845a168a7f926ff694fc0ba7c4becce9804455f1842bd32c650504af3cb7fa` | `4a44d653bafddbd2da1b48e3fb87b54b` |
+| `scratchpad_quality.py` | 9964 | `c062f2841a8d9968a44b93534125515d39701e2825816cc16a1083f3fc6085a3` | `133383dc19841bd0677793236c65c792` |
 | `tests/__init__.py` | 58 | `f67e1f4e13f56a15c30fd71843c9715be288d1c2f87afe531e4084163d8501ba` | `30a98a1c1fc86e36c92eaf50e02e07bb` |
 | `tests/test_clipboard.py` | 8270 | `7a499dfca8ad4a007ddabb129e9494da4939c86b5911907887b0f2cd77a56afc` | `2dc9893c3964a273ec30add10be1d55a` |
 | `tests/test_contracts.py` | 29156 | `bd7f587350db31b2e5c1cb53acda92b41683393dda4db76ffab67939e80e2ea2` | `115ce9d7fb578c5bb24b62bf14f1dfc5` |
 | `tests/test_deletion.py` | 12857 | `62c38dc7dfa24678bb67227af9198e0102ed0c895e0f9c832cc13e727fd36dc9` | `0550a777be6641c2d8ce2e5d09f76dd0` |
 | `tests/test_editor_input.py` | 9607 | `41bd1b983a0a786f4c952f5260c9d28228c78c92808ebb4b6de7ba6e4c9f4b46` | `56377ad508960384f27650caad10462f` |
 | `tests/test_qt_compat.py` | 2019 | `3fdc4f3a9ac7dfee5e6e120aaab1fd2c03f1e95ab62b3b1d30d92a5d6d9654fe` | `b4b79f93e3393d385c81c6f13104bdfb` |
-| `tests/test_quality.py` | 6249 | `c42c07771eda19939b1eca58d0c4a44acd1aeb6aa79c99b2fc918ae645541393` | `c0340c0dc25c324851ba4666db04452e` |
+| `tests/test_quality.py` | 12056 | `8545395cd36c211afb34a32ddb7acdcddd4c5693387d8b1668e4cdaf183cfa35` | `c21aadab9c1e3d56be3ec6495e52d18b` |
 | `tests/test_scratchpad.py` | 20552 | `867eb90eaa237df7d7dd47a21edb4d411d27e0c5a41894f6d33de288c8c26108` | `3aec65fc6d1e3c34106d7f8facf6259a` |
 | `tests/test_tabs.py` | 13598 | `4bfbc6752462ac3692ecef003bdc10a2923480d7a9660cd62c9617c84b91b3ec` | `7d94bef613a20f87a740ad3ddb42fdb9` |
 | `tests/widget_fixture.py` | 5387 | `4971a634ee4f5cce20917e87de8cd4f4849cdf2f3cd8144864c97e7a278a9c7f` | `7c7332801bab17951dba7a400eff5dff` |
