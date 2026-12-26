@@ -3,7 +3,7 @@
 ## Why a direct Scintilla widget?
 
 The scratchpad requires multiple disconnected selections and a minimal,
-single-document, clipboard-only interface. Starting from a full editor such
+clipboard-only interface with independent memory-only documents. Starting from a full editor such
 as SciTE or Textadept adds file, session, scripting, configuration and other
 application code that must then be removed or disabled.
 
@@ -136,3 +136,23 @@ count, and checks the resulting document length before installing carets.
 A mismatch stops further planned activity and logs only counts. Already
 completed native edits cannot be rolled back automatically because undo
 is disabled. Length agreement alone does not prove byte-for-byte equality.
+
+## Native tabs
+
+The window owns a QTabWidget, each page an independent, fully configured
+QScintilla Editor. Qt owns membership, current selection, focus and
+neighbor selection on removal. There is no parallel document registry or
+manual text/selection serialization. The historical window.editor accessor
+now resolves to the current page. The Create Tab and Delete Tab buttons
+precede the existing editing buttons; deleting the last remaining page is
+disabled, and removing any other page schedules its native editor for
+deletion. The monotonically assigned labels are stable for surviving tabs.
+No close button, context menu, tab reorder or keyboard shortcut is added.
+
+One shortcut toggle controls every page and new pages inherit it. Each
+editor's keyboard delivery predicate queries the actual current Qt page,
+so even a stale key event aimed at an inactive page cannot call a command
+on the new page. Clipboard commands carry an explicit originating editor;
+a tab change during a clipboard call aborts any subsequent destructive
+document edit. A completed clipboard write cannot in general be rolled
+back. This protects page isolation, not atomicity or secure erasure.

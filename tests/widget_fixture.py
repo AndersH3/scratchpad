@@ -36,6 +36,7 @@ __all__ = [
     "KEY_CLICK",
     "KEY_CLICKS",
     "MOUSE_CLICK",
+    "MOUSE_CLICK_AT",
     "MOUSE_PRESS",
     "MOUSE_RELEASE",
     "WAIT",
@@ -52,6 +53,13 @@ KEY_CLICK = cast(
 KEY_CLICKS = cast(Callable[[QtWidgets.QWidget, str], None], QTest.keyClicks)
 MOUSE_CLICK = cast(
     Callable[[QtWidgets.QWidget | None, Qt.MouseButton], None],
+    QTest.mouseClick,
+)
+MOUSE_CLICK_AT = cast(
+    Callable[
+        [QtWidgets.QWidget, Qt.MouseButton, ModifierFlags, QtCore.QPoint],
+        None,
+    ],
     QTest.mouseClick,
 )
 MOUSE_PRESS = cast(

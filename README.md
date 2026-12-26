@@ -3,10 +3,11 @@
 A minimal, memory-only graphical clipboard scratchpad using the native Scintilla
 editing widget through QScintilla. It is not a general-purpose text editor.
 
-There is one text area and exactly fifteen buttons (ten editing commands, four arrow buttons and a shortcut toggle). True disconnected selections
-are supported. The application does not open or save documents, restore sessions,
-offer menus, or maintain undo history. Closing it discards the scratchpad without
-a prompt.
+The window has native tabs and exactly seventeen buttons (two tab commands,
+ten editing commands, four arrow buttons and a shortcut toggle). Each tab is
+an independent memory-only text area supporting true disconnected selections.
+The application does not open or save documents, restore sessions, offer menus,
+or maintain undo history. Closing the window discards all tabs without a prompt.
 
 ## Run on Debian 13
 
@@ -81,21 +82,41 @@ display is not cured by reinstalling the editor.
 
 | Button | Shortcut (Linux) | Operation |
 |---|---|---|
+| Create Tab | Mouse only | Append and activate an empty tab. |
+| Delete Tab | Mouse only | Discard the current tab; disabled when only one remains. |
 | Cut | Ctrl+X | Copy selected text and remove the selected ranges. |
 | Copy | Ctrl+C | Copy selected text in document order. |
 | Paste | Ctrl+V | Insert clipboard text, replacing selected ranges if present. |
 | Delete Selected | Delete | Remove selected text without changing the clipboard. |
 | Delete Backwards | Backspace | Delete one Unicode code point before the main caret, preserving surviving selections. |
 | Delete Forward | Mouse only | Delete one Unicode code point after the main caret, preserving surviving selections. |
-| Select All | Ctrl+A | Select the entire scratchpad. |
+| Select All | Ctrl+A | Select the entire active tab. |
 | Invert Selection | Ctrl+I | Select all text not currently selected. |
-| Swap Clipboard | Ctrl+Shift+X | Exchange the entire scratchpad and clipboard, regardless of selection. |
+| Swap Clipboard | Ctrl+Shift+X | Exchange the entire active tab and clipboard, regardless of selection. |
 | Swap Selected | Ctrl+Shift+I | Exchange selected text and clipboard; leave all unselected text intact. |
 | Shortcuts: On/Off | Mouse only | Toggle all nine command keys and the four physical arrow keys. |
 | ← | Left | Move the caret left. |
 | ↑ | Up | Move the caret up, using native visual-line navigation. |
 | ↓ | Down | Move the caret down, using native visual-line navigation. |
 | → | Right | Move the caret right. |
+
+### Tabs
+
+- The window opens with one empty **Tab 1**. The first two toolbar buttons
+  are **Create Tab** and **Delete Tab**, in that order.
+- Create Tab appends a new empty, active tab. Click the native tab label to
+  switch documents; each retains its text, caret positions and selections.
+  Tab numbers are stable within the window and new numbers are not reused.
+- Delete Tab immediately discards the active tab and switches to its right
+  neighbor (or its left neighbor if there is no right neighbor). It is
+  disabled when only one tab remains, so the window always has a text area.
+  There is no deletion confirmation, file saving, session restoration, or
+  secure erasure guarantee.
+- The ten editing commands and arrow buttons apply only to the active tab.
+  All tabs share the system clipboard and the one window-wide shortcut
+  toggle. New tabs inherit its current setting. The new tab buttons have
+  no keyboard shortcuts; native Ctrl+Tab, Ctrl+T/W and mnemonic tab
+  switching are not added to the existing allowlist.
 
 Cut, Copy, Delete Selected and Swap Selected are disabled when no text is
 selected. Delete does nothing if no selected text exists.
@@ -123,7 +144,8 @@ keypad arrows and held-key auto-repeat. The four keypad arrow positions
 Page Up and Page Down in navigation mode are also blocked. Ordinary number-row
 digits still type. Click again to re-enable them. All ten editing buttons remain
 usable with the mouse according to their usual selection requirements. The
-toggle has no keyboard shortcut, and its state is not saved to disk.
+toggle applies to every existing and new tab in the window, has no keyboard
+shortcut, and its state is not saved to disk.
 
 The four arrow buttons work in either shortcut mode, retain the editor's
 focus, support holding the button to repeat, and use exactly the same
@@ -166,6 +188,11 @@ preserved, and non-ASCII whitespace is not automatically stripped.
   asynchronously; a clipboard exchange is not an OS-level atomic transaction.
 
 The scratchpad itself does not write document contents to persistent files.
+Clipboard commands capture the originating tab and recheck it before
+destructive edits; if a clipboard backend switches tabs during a read
+or write, the document mutation is aborted. A successfully completed
+clipboard write may remain even when the document edit is aborted.
+This is not a transactional clipboard exchange.
 Clipboard managers, operating system memory/swap and other applications can
 retain clipboard data; this is not a secure text-destruction guarantee.
 
@@ -175,7 +202,7 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 66 test methods, including 56 GUI integration tests and ten
+There are 77 test methods, including 67 GUI integration tests and ten
 contract/property tests. The Deal audit exercises all 118 precondition/postcondition predicates with
 deliberately invalid inputs or hypothetical incorrect outputs. The full
 contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
@@ -201,6 +228,10 @@ editor/viewport event filtering is checked for middle press/release/double
 click, context menus and rejected drag/drop events. The typing planner
 and native edit adapter also test empty/boundary edits, a reported native
 insertion failure, and a mismatch between predicted and observed length.
+Eleven tab tests cover activation, focus, independent selections, last-tab
+protection, native page destruction, shared clipboard operations, tab
+changes during clipboard reads/writes, shortcut inheritance and blocked
+native tab shortcuts.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
@@ -210,13 +241,14 @@ persistence after exit or real desktop input-method behavior.
 
 ## Source and history
 
-- `scratchpad.py`: Qt window, native editing adapter, clipboard transactions.
+- `scratchpad.py`: native Qt tabbed window, editing adapter, clipboard transactions.
 - `scratchpad_core.py`: contracted byte/range transformations and TypingPlan.
 - `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
 - `scratchpad_compat.py`: shared standard-library/official-backport override.
 - `scratchpad_keys.py`: command allowlist, KeyEvent and contracted event routing.
 - `scratchpad_contracts.py`: typed facade for the installed Deal decorators.
 - `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
+- `tests/test_tabs.py`: native tab lifecycle, focus, policy and isolation tests.
 - `tests/test_clipboard.py`, `test_deletion.py`, `test_editor_input.py`:
   native Qt/Scintilla feature and isolation regressions.
 - `tests/widget_fixture.py`: shared native-widget and QtTest fixture.

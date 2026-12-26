@@ -222,7 +222,7 @@ diagnostics to reach a numeric target, this cycle retains and explains
 the remaining findings. Future work should distinguish actionable defects
 from justified interface/contract findings, while reporting raw counts.
 
-## Cycle 4 (current)
+## Cycle 4 (historical)
 
 Date: 2026-12-26. Starting revision:
 `45ee60477be475ae7642ab5c13383e88767424d265ee436874eaf3d08e6554b5`.
@@ -305,6 +305,44 @@ suppression. The remaining Flake8 finding has a required library name;
 removing it by a naming exception would be a rules change rather than a
 raw finding reduction.
 
+## Native tab feature (current)
+
+Date: 2026-12-26. Starting revision:
+`a0f707670aaf396c9b314ed8f22834586fe9701fcd8460aa8cc7ff591795fea4`.
+
+The user requested native tab support with Create Tab and Delete Tab
+at the beginning of the toolbar. This is a feature revision rather than
+a findings-reduction cycle. All fourteen Python files were analyzed,
+including the eleven new tab tests, with the same tools, rule settings
+and profile.
+
+| Tool | Cycle 4 | Tab feature | Change |
+|---|---:|---:|---:|
+| Pylint | 2 | 2 | 0 |
+| Prospector | 1 | 1 | 0 |
+| BasedPyright | 3 | 3 | 0 |
+| Ruff | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 0 |
+
+No new findings or analyzer errors were introduced; the two convention
+findings, one Prospector finding, three BasedPyright warnings (zero errors)
+and required Qt callback naming finding remain as described in cycle 4.
+No suppressions or exclusions were introduced.
+
+All 77 tests passed on the offscreen real Qt5/QScintilla binding: the
+66 existing tests (the toolbar-count test updated from 15 to 17 buttons)
+and eleven tab regressions. Python compilation passed. The new tests
+verify focus, text/selection isolation, creation and deletion of tabs,
+native widget destruction, last-tab protection, shared clipboard,
+window-wide shortcut state, blocked native tab shortcuts, stale events,
+fresh-window state and injected tab switches during clipboard calls.
+The original 134 contracts and 118 individual negative controls remain
+unchanged: scratchpad_core.py, scratchpad_keys.py, scratchpad_contracts.py
+and tests/test_contracts.py are byte-identical to cycle 4 (the runtime
+audit still passes). No new library dependencies were introduced.
+The revision has not been tested on the user's physical Wayland desktop,
+Qt6, or Python 3.10/3.11.
+
 ## Reproduction
 
 The baseline and final checks used Python 3.13.5, PyQt5 5.15.11, Qt 5.15.15,
@@ -337,6 +375,8 @@ showing all 59 cycle-1 tests passed on computer10 and normal Wayland
 application launch/exit. The user subsequently reported all 61 cycle-2 tests passing and a clean
 Wayland launch/exit on computer10. The user then reported all 63 cycle-3
 tests passing in 1.871 seconds and a clean Wayland launch/exit at 45ee6047.
-Cycle 4 has not yet been tested on that desktop, against Qt6, or on Python
-3.10/3.11. The static and runtime checks are not a
+The user then reported all 66 cycle-4 tests passing in 1.652 seconds
+on computer10 and a clean Wayland launch/exit at a0f7076. The new tab
+feature has not yet been tested on that desktop, against Qt6, or on
+Python 3.10/3.11. The static and runtime checks are not a
 formal proof or a security audit.

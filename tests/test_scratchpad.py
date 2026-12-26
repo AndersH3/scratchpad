@@ -31,13 +31,14 @@ class ScratchpadControlsTests(WidgetTestCase):
         """Verify qt test uses application binding."""
         self.assertEqual(QTest.__module__.split(".")[0], QtCore.__package__)
 
-    def test_exactly_fifteen_buttons(self) -> None:
-        """Verify exactly fifteen buttons."""
+    def test_exactly_seventeen_buttons(self) -> None:
+        """Verify the two tab buttons precede the original fifteen controls."""
         self.assertEqual(
-            list(self.window.buttons), [action[0] for action in ACTIONS]
+            list(self.window.buttons),
+            ["create_tab", "delete_tab", *(action[0] for action in ACTIONS)]
         )
         self.assertEqual(
-            len(self.window.findChildren(QtWidgets.QPushButton)), 15
+            len(self.window.findChildren(QtWidgets.QPushButton)), 17
         )
         self.assertEqual(
             sum(key is not None for _, _, key, _, _ in ACTIONS), 9

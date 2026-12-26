@@ -73,9 +73,9 @@ with violating cases belonging to their relevant domain.
 | `Editor.__init__`, `apply_palette` (including local `color`) | Declarative widget configuration and palette mapping. |
 | `Editor.length`, `contents`, `raw_ranges`, `ranges`, `set_ranges` | Native Scintilla document and selection adapters. No independent selection algorithm here. |
 | `Editor.replace_ranges`, `delete_character`, `type_text`, `move_cursor` | Native byte-range editing and navigation adapters. Multi-caret planning and union are contracted; actual native insertion counts and final length are checked before restoring planned carets, including injected failure tests. |
-| `Editor.eventFilter`, `_route_key_event` | Qt event delivery, dispatch or suppression wrappers; key policy is contracted separately. |
-| `Scratchpad.__init__`, `_button_action`, `_button_arrow`, `set_shortcuts_enabled`, `refresh_buttons`, `perform`, `_perform`, `_perform_selection_action` | Widget construction, signal connections, button state and command dispatch. |
-| `Scratchpad._copy_selection`, `_paste`, `_swap` | Thin I/O orchestration of contracted text operations, verified by real/fake clipboard tests; must not be declared pure. |
+| `Editor.eventFilter`, `_route_key_event` | Qt event delivery, active-page gating, dispatch or suppression wrappers; key policy is contracted separately. |
+| `Scratchpad.__init__`, `editor`, `_configure_tabs`, `_build_toolbar`, `_create_tab` (including local `is_active`), `_delete_tab`, `_activate_tab`, `_button_action`, `_button_arrow`, `set_shortcuts_enabled`, `refresh_buttons`, `perform`, `_perform`, `_perform_selection_action` | Native Qt page construction/ownership, focus, signal connections, button state and command dispatch. The tab tests verify one remaining page, page identity, lifetime, and independent editor state. |
+| `Scratchpad._copy_selection`, `_paste`, `_swap` | Thin I/O orchestration of contracted text operations, including active-page checks after clipboard calls, verified by real/fake clipboard and injected tab-switch tests; must not be declared pure. |
 | `main` | Qt event-loop bootstrap, not a pure transformation. |
 | `ClipboardAccess`, `_PredicateAPI`, `_RoutePre`, `_RoutePost`, typed predicate records, `KeyEvent` and `TypingPlan` | Static interface/specification declarations and standard-library data records; their relevant fields are validated by the contracted policies. |
 | `scratchpad_contracts.pre`, `ensure`, `_require_predicate_api` | Thin runtime capability check and typed delegates that return Deal’s original decorators; no application policy or replacement validation engine. |
@@ -102,7 +102,10 @@ predicate still computes the expected document extent independently.
 All 114 original witnesses were compared by value and are preserved.
 Four new independently challenged predicates check the event/plan shape,
 exact integer final length and final-length accounting. See
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). The tab feature leaves all eight
+contracted functions, predicate definitions and all 118 negative controls
+byte-identical to cycle 4. No new independent pure policy function was
+introduced; the tab work is native widget and I/O orchestration.
 
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of

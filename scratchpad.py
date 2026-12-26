@@ -1,4 +1,4 @@
-"""Memory-only fifteen-button scratchpad using native Scintilla."""
+"""Memory-only tabbed scratchpad using native Scintilla."""
 
 import logging
 import sys
@@ -112,9 +112,17 @@ class Clipboard:
 class Editor(S):
     """A raw Scintilla widget; no high-level editor or file commands."""
 
-    def __init__(self, dispatch: Callable[[str], bool]) -> None:
+    def __init__(
+        self,
+        dispatch: Callable[[str], bool],
+        is_active: Callable[[], bool] | None = None,
+    ) -> None:
         super().__init__()
         self.dispatch: Callable[[str], bool] = dispatch
+        # Standalone editors retain their original behavior. Tabbed editors
+        # receive a predicate querying Qt's current page, not a second
+        # independently maintained selection index.
+        self._is_active: Callable[[], bool] | None = is_active
         self.shortcuts_enabled: bool = True
         self.setAcceptDrops(False)
         viewport = self.viewport()
@@ -326,6 +334,11 @@ class Editor(S):
 
     def _route_key_event(self, event: QtGui.QKeyEvent) -> None:
         """Dispatch allowed input, including physical keypad identity."""
+        # A queued key delivered to a previous tab must not type there
+        # or invoke a shortcut on whichever tab is now current.
+        if self._is_active is not None and not self._is_active():
+            event.accept()
+            return
         # Record physical keypad identity before normalizing modifier flags.
         # Linux Qt's native keysym and XKB scancode distinguish keypad aliases
         # from identical digits on the ordinary keyboard.
@@ -362,7 +375,7 @@ class Editor(S):
 
 
 class Scratchpad(QtWidgets.QWidget):
-    """One editor, ten editing commands, four arrows and a shortcut toggle."""
+    """Independent native editors in tabs, with one shared toolbar."""
 
     def __init__(self, clipboard: ClipboardAccess | None = None) -> None:
         super().__init__()
@@ -371,15 +384,56 @@ class Scratchpad(QtWidgets.QWidget):
         self.clipboard: ClipboardAccess = (
             clipboard if clipboard is not None else Clipboard()
         )
-        self.editor: Editor = Editor(self.perform)
         self.buttons: dict[str, QtWidgets.QPushButton] = {}
         self.arrow_buttons: dict[str, QtWidgets.QPushButton] = {}
+        self.tabs: QtWidgets.QTabWidget = QtWidgets.QTabWidget(self)
+        self._next_tab_number: int = 1
+        self._configure_tabs()
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(6, 6, 6, 6)
-        # Two rows keep the expanded toolbar usable on a narrower window.
+        self._build_toolbar(layout)
+        layout.addWidget(self.tabs)
+        _ = self.tabs.currentChanged.connect(self._activate_tab)
+        _ = self._create_tab()
+        self.resize(920, 400)
+
+    @property
+    def editor(self) -> Editor:
+        """Return the current native page; Qt owns all tab membership."""
+        page = self.tabs.currentWidget()
+        if page is None:
+            raise RuntimeError("Scratchpad has no active editor tab")
+        if not isinstance(page, Editor):
+            raise TypeError("Scratchpad tab is not an Editor")
+        return page
+
+    def _configure_tabs(self) -> None:
+        """Use native mouse-operated tabs, without close icons."""
+        self.tabs.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.tabs.setTabsClosable(False)
+        self.tabs.setMovable(False)
+        self.tabs.setAcceptDrops(False)
+        tab_bar = self.tabs.tabBar()
+        if tab_bar is None:
+            raise RuntimeError("Qt tab bar is unavailable")
+        tab_bar.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        tab_bar.setAcceptDrops(False)
+        tab_bar.setSelectionBehaviorOnRemove(
+            QtWidgets.QTabBar.SelectionBehavior.SelectRightTab
+        )
+
+    def _build_toolbar(self, layout: QtWidgets.QVBoxLayout) -> None:
+        """Put the two tab commands first, then the existing editing tools."""
+        # Keep tab management out of the keyboard policy: both new commands
+        # are mouse-only. The existing ten editing commands are unchanged.
+        commands = (
+            ("create_tab", "Create Tab", "Create an empty scratchpad tab"),
+            ("delete_tab", "Delete Tab", "Discard the active tab"),
+            *((name, label, hint) for name, label, _, _, hint in ACTIONS),
+        )
         toolbar = QtWidgets.QHBoxLayout()
         second_row = QtWidgets.QHBoxLayout()
-        for index, (name, label, _, _, shortcut) in enumerate(ACTIONS):
+        for index, (name, label, shortcut) in enumerate(commands):
             button = QtWidgets.QPushButton(label)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.setToolTip(shortcut)
@@ -387,7 +441,7 @@ class Scratchpad(QtWidgets.QWidget):
                 button.setAutoRepeat(True)
             _ = button.clicked.connect(partial(self._button_action, name))
             self.buttons[name] = button
-            (toolbar if index < 6 else second_row).addWidget(button)
+            (toolbar if index < 8 else second_row).addWidget(button)
         self.shortcut_toggle: QtWidgets.QPushButton = QtWidgets.QPushButton(
             "Shortcuts: On"
         )
@@ -415,11 +469,40 @@ class Scratchpad(QtWidgets.QWidget):
         second_row.addStretch()
         layout.addLayout(toolbar)
         layout.addLayout(second_row)
-        layout.addWidget(self.editor)
-        _ = self.editor.SCN_UPDATEUI.connect(self.refresh_buttons)
-        self.refresh_buttons()
-        self.resize(920, 400)
-        self.editor.setFocus()
+
+    def _create_tab(self) -> bool:
+        """Append an empty native editor and immediately activate it."""
+
+        def is_active() -> bool:
+            """Use Qt's current page to validate keyboard delivery."""
+            return self.tabs.currentWidget() is editor
+
+        editor = Editor(self.perform, is_active)
+        editor.shortcuts_enabled = self.shortcut_toggle.isChecked()
+        # Even a hidden document's update signal recomputes button state
+        # from the active page, never from the signal-emitting editor.
+        _ = editor.SCN_UPDATEUI.connect(self.refresh_buttons)
+        index = self.tabs.addTab(editor, f"Tab {self._next_tab_number}")
+        self._next_tab_number += 1
+        self.tabs.setCurrentIndex(index)
+        return True
+
+    def _delete_tab(self) -> bool:
+        """Discard only the active tab; always retain at least one editor."""
+        if self.tabs.count() <= 1:
+            return False
+        page = self.editor
+        self.tabs.removeTab(self.tabs.currentIndex())
+        # removeTab alone does not destroy a Qt page. Defer destruction
+        # safely until pending native events have finished.
+        page.deleteLater()
+        return True
+
+    def _activate_tab(self, index: int) -> None:
+        """Refresh active selection controls and direct typing to that page."""
+        if index >= 0:
+            self.refresh_buttons()
+            self.editor.setFocus()
 
     def _button_action(self, action: str, _checked: bool = False) -> None:
         """Dispatch the button command independently of its check state."""
@@ -431,14 +514,28 @@ class Scratchpad(QtWidgets.QWidget):
 
     def set_shortcuts_enabled(self, enabled: bool) -> None:
         """Toggle keyboard commands; leave mouse-operated commands active."""
-        self.editor.shortcuts_enabled = enabled
+        # This is one window-wide toggle, including tabs created later.
+        # Also synchronize a direct call to this public setter.
+        if self.shortcut_toggle.isChecked() != enabled:
+            # A direct call updates button and editors without recursively
+            # re-entering the setter through the button's toggled signal.
+            with QtCore.QSignalBlocker(self.shortcut_toggle):
+                self.shortcut_toggle.setChecked(enabled)
+        for index in range(self.tabs.count()):
+            page = self.tabs.widget(index)
+            if isinstance(page, Editor):
+                page.shortcuts_enabled = enabled
         self.shortcut_toggle.setText(
             "Shortcuts: On" if enabled else "Shortcuts: Off"
         )
 
     def refresh_buttons(self, *_: object) -> None:
-        """Enable selection-dependent buttons only when a selection exists."""
-        selected = not self.editor.SendScintilla(S.SCI_GETSELECTIONEMPTY)
+        """Refresh tab deletion and selection buttons from the active page."""
+        page = self.tabs.currentWidget()
+        selected = page is not None and not self.editor.SendScintilla(
+            S.SCI_GETSELECTIONEMPTY
+        )
+        self.buttons["delete_tab"].setEnabled(self.tabs.count() > 1)
         for name in SELECTION_REQUIRED:
             self.buttons[name].setEnabled(selected)
 
@@ -451,6 +548,12 @@ class Scratchpad(QtWidgets.QWidget):
 
     def _perform(self, action: str) -> bool:
         """Route commands; keep selection requirements in one place."""
+        if action in ("create_tab", "delete_tab"):
+            return (
+                self._create_tab()
+                if action == "create_tab"
+                else self._delete_tab()
+            )
         editor = self.editor
         if action in ("backspace", "delete_forward"):
             return editor.delete_character(action == "backspace")
@@ -463,12 +566,15 @@ class Scratchpad(QtWidgets.QWidget):
 
         if action == "swap_clipboard":
             # A whole-document swap must not consult the selected ranges.
-            return self._swap([(0, editor.length())], editor.contents())
-        return self._perform_selection_action(action)
+            return self._swap(
+                editor, [(0, editor.length())], editor.contents()
+            )
+        return self._perform_selection_action(editor, action)
 
-    def _perform_selection_action(self, action: str) -> bool:
-        """Apply a selection command or paste at the caret."""
-        editor = self.editor
+    def _perform_selection_action(
+        self, editor: Editor, action: str
+    ) -> bool:
+        """Apply a selection command or paste in the originating editor."""
         ranges = editor.ranges()
         if action in SELECTION_REQUIRED and not ranges:
             return False
@@ -476,45 +582,57 @@ class Scratchpad(QtWidgets.QWidget):
             editor.replace_ranges(ranges, b"")
             return True
         if action in ("cut", "copy"):
-            return self._copy_selection(ranges, cut=action == "cut")
+            return self._copy_selection(editor, ranges, cut=action == "cut")
         if action == "paste":
-            return self._paste(ranges)
+            return self._paste(editor, ranges)
         if action == "swap_selected":
             return self._swap(
-                ranges, selection_bytes(editor.contents(), ranges)
+                editor, ranges, selection_bytes(editor.contents(), ranges)
             )
         raise ValueError("Unknown scratchpad action: " + action)
 
-    def _copy_selection(self, ranges: list[Range], cut: bool) -> bool:
-        """Verify the clipboard write before any destructive cut."""
-        outgoing = normalize(selection_bytes(self.editor.contents(), ranges))
+    def _copy_selection(
+        self, editor: Editor, ranges: list[Range], cut: bool
+    ) -> bool:
+        """Verify clipboard write and active page before destructive cut."""
+        outgoing = normalize(selection_bytes(editor.contents(), ranges))
         if not self.clipboard.write(outgoing):
             return False
         if cut:
-            self.editor.replace_ranges(ranges, b"")
+            # A clipboard backend may process events while it owns the
+            # clipboard. Never redirect an edit to a newly selected tab.
+            if self.tabs.currentWidget() is not editor:
+                return False
+            editor.replace_ranges(ranges, b"")
         return True
 
-    def _paste(self, ranges: Sequence[Range]) -> bool:
+    def _paste(self, editor: Editor, ranges: Sequence[Range]) -> bool:
         """A non-text or normalization-empty clipboard must not erase text."""
         incoming = self.clipboard.read()
         if incoming is None or not (incoming := normalize(incoming)):
             return False
-        self.editor.replace_ranges(ranges, incoming)
+        if self.tabs.currentWidget() is not editor:
+            return False
+        editor.replace_ranges(ranges, incoming)
         return True
 
-    def _swap(self, ranges: Sequence[Range], outgoing: bytes) -> bool:
+    def _swap(
+        self, editor: Editor, ranges: Sequence[Range], outgoing: bytes
+    ) -> bool:
         """Read old clipboard first; replace only after verified write."""
         incoming = self.clipboard.read()
-        if incoming is None:
+        if incoming is None or self.tabs.currentWidget() is not editor:
             return False
         if not self.clipboard.write(normalize(outgoing)):
             return False
-        self.editor.replace_ranges(ranges, normalize(incoming))
+        if self.tabs.currentWidget() is not editor:
+            return False
+        editor.replace_ranges(ranges, normalize(incoming))
         return True
 
 
 def main() -> int:
-    """Start a new memory-only document and run Qt’s event loop."""
+    """Start a fresh memory-only tabbed window and run Qt’s event loop."""
     # Ignore positional filenames and application flags: this is not a file
     # editor.
     app = QtWidgets.QApplication([sys.argv[0]])
