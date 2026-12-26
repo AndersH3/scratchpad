@@ -577,6 +577,48 @@ computer10 environment were not exercised locally. Confirm the gate
 and application on computer10 before claiming the reported findings
 have been eliminated there.
 
+### Computer10 follow-up (owner-reported, 2026-12-26)
+
+The owner supplied the terminal transcript showing a successful
+fast-forward to `9b7b18075ce14791b5551d06ea390201f03f89f986862296e39d505b49eac7b9` and execution of the
+combined native-aware quality gate and the full offscreen test suite.
+The AI reviewed the transcript and verified the repository revision.
+The transcript (not redistributed here) is 28781 bytes, SHA-256
+`cefa2a7438df4fd5020eade10505d5e11f8d63e1c3ed73465f1de5d212c44ee2`, MD5
+`fdcbae8a61f184a49f1bce3b8cf6e376`.
+
+| Tool | Cycle 6 earlier raw | Cycle 7 raw | Approved | Actionable | Raw reduction |
+|---|---:|---:|---:|---:|---:|
+| Pylint | 160 | 1 | 1 | 0 | 99.375% |
+| Prospector | 156 | 0 | 0 | 0 | 100.0% |
+| BasedPyright | 0 | 0 | 0 | 0 | already zero |
+| Ruff | 0 | 0 | 0 | 0 | already zero |
+| Flake8 | 1 | 1 | 1 | 0 | 0.0% |
+| **Total** | **317** | **2** | **2** | **0** | **99.37%** |
+
+The intermediate Pylint diagnostic run, using the same explicit
+extension allow-list as cycle 7, had 42 raw findings; the new count
+of one is a 97.62% reduction relative to that intermediate run.
+Both raw residual diagnostics refer to the exact approved
+Editor.eventFilter override. Pylint reported a score of
+9.995136186770427/10, no fatal/error/warning/refactor/info findings,
+and raw exit 16. Prospector, BasedPyright and Ruff exited 0;
+Flake8 retained raw exit 1. The combined gate exited 0.
+All 87 tests passed in 1.779 seconds on computer10, including the
+native compatibility regressions and the contract audit.
+
+The earlier raw Pylint/Prospector runs lacked the native inspection
+configuration, so their reductions reflect both the refactor and
+the explicit allow-list change, not a fixed-configuration code-only
+comparison. Flake8 cannot meet the numeric raw target without
+eliminating its mandatory Qt API naming finding; no further
+exception is introduced. The actionable count is zero for every
+tool. The follow-up did not separately test a Qt6-only runtime or
+a live Wayland launch, and the transcript does not identify which
+binding was selected by the tests. No application code, analyzer
+settings, dependency pins or tests are changed in this documentation
+follow-up.
+
 ## Reproduction
 
 The baseline and final checks used Python 3.13.5, PyQt5 5.15.11, Qt 5.15.15,

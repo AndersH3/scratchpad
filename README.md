@@ -311,9 +311,9 @@ pass, including the audit of 134 Deal contracts. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in
 Pylint/Prospector without suppressing member checks or other rules.
-The owner reported extra native-member diagnostics on computer10 in
-cycle 6; the new compatibility layer addresses these, and the new
-computer10 results are pending. Use trusted installed dependencies:
+The owner confirmed the same raw counts and zero actionable findings
+on computer10 at 9b7b180: the gate exited 0 and all 87 tests passed
+in 1.779 seconds. Use trusted installed dependencies:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
