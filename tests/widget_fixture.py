@@ -1,17 +1,11 @@
 """Shared offscreen native-widget fixture and QtTest functions."""
 
 import os
-import sys
 import unittest
 from collections.abc import Callable, Sequence
 from functools import cached_property
 from importlib import import_module
 from typing import TYPE_CHECKING, ClassVar, cast
-
-if sys.version_info >= (3, 12):
-    from typing import override
-else:
-    from typing_extensions import override
 
 from scratchpad import (
     Editor,
@@ -23,6 +17,7 @@ from scratchpad import (
     QtWidgets,
     Scratchpad,
 )
+from scratchpad_compat import override
 from scratchpad_core import Range
 from scratchpad_keys import ModifierFlags
 

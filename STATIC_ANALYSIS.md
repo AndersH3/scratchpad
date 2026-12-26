@@ -156,7 +156,7 @@ compatibility merely to reach an arbitrary zero raw count. A subsequent
 cycle should again report raw counts and any unavoidable interface
 requirements separately.
 
-## Cycle 3 (current)
+## Cycle 3 (historical)
 
 Date: 2026-12-26. Starting revision:
 `ea4960f0b3286192d7afe2720a1cb39b20b5d681266466ea57f8038954fd8c32`.
@@ -222,6 +222,89 @@ diagnostics to reach a numeric target, this cycle retains and explains
 the remaining findings. Future work should distinguish actionable defects
 from justified interface/contract findings, while reporting raw counts.
 
+## Cycle 4 (current)
+
+Date: 2026-12-26. Starting revision:
+`45ee60477be475ae7642ab5c13383e88767424d265ee436874eaf3d08e6554b5`.
+
+All thirteen Python files were analyzed with the same rule settings,
+tool versions, profile, and raw-count method. No rules were suppressed,
+no severity levels changed, no tests or contracts were discarded,
+and no source files excluded.
+
+| Tool | Cycle 3 | Target maximum | Cycle 4 | Reduction | Target |
+|---|---:|---:|---:|---:|---|
+| Pylint | 5 | 2 | 2 | 60.0% | Met |
+| Prospector | 4 | 2 | 1 | 75.0% | Met |
+| BasedPyright | 7 | 3 | 3 | 57.1% | Met |
+| Ruff | 0 | 0 | 0 | Remains zero | Met |
+| Flake8 | 1 | 0 | 1 | 0% | Not met |
+
+Pylint score: 9.9872/10 (two convention findings, zero fatal, errors,
+warnings or refactor findings); BasedPyright has zero errors. The
+Flake8 naming diagnostic is retained because Qt requires that callback
+name. Ruff passes. Other tools retain nonzero exit statuses.
+
+### Refactoring and verification
+
+- The repository owner explicitly approved two public Python helper API
+  changes. Immutable KeyEvent records replace the former six separate
+  route_key arguments, and typing_carets now returns a TypingPlan record
+  with both a caret list and predicted final byte length. GUI semantics,
+  default keypad behavior, and the existing native bindings are retained.
+- The plan predicts the final document length in the same linear pass
+  as its caret coordinates. The native editor checks the inserted-byte
+  count after each replacement and the actual document length before
+  restoring planned carets. Failure stops further planned editing or
+  caret restoration and logs counts, not document contents. This is not
+  rollback or an atomic transaction.
+- A shared, version-guarded override import avoids duplicated compatibility
+  code. The installed Deal module is checked for the required predicate
+  decorator entry points using a runtime-checkable typed protocol. The
+  actual Deal decorators remain in use; the presence check alone does
+  not verify third-party signatures. The native flag property narrows
+  incomplete Qt5 SIP attribute typing without converting the stored flags.
+- All 66 tests pass on real offscreen Qt5/QScintilla widgets (63 existing
+  tests, with their API call sites migrated, plus three new tests).
+  Python compilation passes. New tests verify empty/boundary typing
+  plans, injected native replacement failure and observed-length mismatch.
+- Installed Deal's static contract extractor verifies all 130 previous
+  decorators in their original relative order and with their original
+  messages; four additional meaningful predicates raise the total to 134
+  across the same eight functions. The original inline predicate ASTs
+  match after reversing just the record-field migration. The 114
+  original witness values match after unwrapping the new records and
+  filling the previous default keypad flag. All 118 negative witnesses
+  now pass, and all 16 original effect/exception declarations remain.
+- Differential run with active Deal checks compared both revisions over
+  86,016 route inputs: the union of command, arrow, navigation, edit,
+  and additional B/0/2/4/6/8 key codes; all 64 combinations of Shift,
+  Control, Alt, Meta, GroupSwitch and Keypad modifiers; enabled, repeat,
+  and keypad classification booleans; seven payloads (empty, a, @, å,
+  emoji, tab and a lone surrogate). The SHA-256 of newline-separated
+  JSON route results was identical:
+  `b24ead185778e71561fb22ae6e97ff685d1c6a5891a42a46d7a63656899439cb`.
+  The 6,000 deterministic randomized caret cases (Random(24001), document
+  lengths 0–100, insertion sizes 0–15, 0–19 arbitrary pairs canonicalized
+  by union_ranges) produced identical caret-list SHA-256:
+  `651a9a731bdc72d892324cf88f59edd537a8166320c33718fe81939cef413d66`.
+  The new final lengths also matched independently computed byte counts.
+
+### Remaining raw findings
+
+| Tool / class | Count | Reason |
+|---|---:|---|
+| Pylint invalid-name / Flake8 N802 | 1 each | Qt requires eventFilter as the virtual callback name. |
+| Pylint and Prospector unidiomatic-typecheck | 1 each | Exact integer validation rejects bool and integer subclasses. |
+| BasedPyright reportUnreachable | 1 | Official override backport is required only before Python 3.12. |
+| BasedPyright reportUnknownMemberType | 1 | Installed Deal introspection validate signature. |
+| BasedPyright reportUnknownVariableType | 1 | Installed Deal get_contracts signature. |
+
+All numerical targets except Flake8 were achieved without diagnostic
+suppression. The remaining Flake8 finding has a required library name;
+removing it by a naming exception would be a rules change rather than a
+raw finding reduction.
+
 ## Reproduction
 
 The baseline and final checks used Python 3.13.5, PyQt5 5.15.11, Qt 5.15.15,
@@ -252,6 +335,8 @@ checks were performed in an offscreen Debian-style environment, not on
 computer10's live Wayland desktop. The user reported the preceding keypad fix working, and provided a log
 showing all 59 cycle-1 tests passed on computer10 and normal Wayland
 application launch/exit. The user subsequently reported all 61 cycle-2 tests passing and a clean
-Wayland launch/exit on computer10. Cycle 3 has not been retested on that
-desktop or against Qt6. The static and runtime checks are not a
+Wayland launch/exit on computer10. The user then reported all 63 cycle-3
+tests passing in 1.871 seconds and a clean Wayland launch/exit at 45ee6047.
+Cycle 4 has not yet been tested on that desktop, against Qt6, or on Python
+3.10/3.11. The static and runtime checks are not a
 formal proof or a security audit.

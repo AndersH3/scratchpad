@@ -175,8 +175,8 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 61 test methods, including 54 GUI integration tests and seven
-contract/property tests. The Deal audit exercises all 114 precondition/postcondition predicates with
+There are 66 test methods, including 56 GUI integration tests and ten
+contract/property tests. The Deal audit exercises all 118 precondition/postcondition predicates with
 deliberately invalid inputs or hypothetical incorrect outputs. The full
 contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
 not formal proofs.
@@ -198,7 +198,9 @@ for every possible main selection in those masks, and tested on multibyte
 Unicode characters, reversed selections and empty carets. Delete Selected is
 tested with disconnected selections and an unchanged clipboard. Native
 editor/viewport event filtering is checked for middle press/release/double
-click, context menus and rejected drag/drop events.
+click, context menus and rejected drag/drop events. The typing planner
+and native edit adapter also test empty/boundary edits, a reported native
+insertion failure, and a mismatch between predicted and observed length.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
@@ -209,9 +211,10 @@ persistence after exit or real desktop input-method behavior.
 ## Source and history
 
 - `scratchpad.py`: Qt window, native editing adapter, clipboard transactions.
-- `scratchpad_core.py`: contracted byte/range transformations.
+- `scratchpad_core.py`: contracted byte/range transformations and TypingPlan.
 - `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
-- `scratchpad_keys.py`: command allowlist and contracted event routing.
+- `scratchpad_compat.py`: shared standard-library/official-backport override.
+- `scratchpad_keys.py`: command allowlist, KeyEvent and contracted event routing.
 - `scratchpad_contracts.py`: typed facade for the installed Deal decorators.
 - `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
 - `tests/test_clipboard.py`, `test_deletion.py`, `test_editor_input.py`:
@@ -224,6 +227,34 @@ persistence after exit or real desktop input-method behavior.
 - [AI_DISCLOSURE.md](AI_DISCLOSURE.md): AI contribution, validation and file hashes.
 - `NOTES.md`: design rationale and limitations.
 - `LICENSE`: AGPL-3.0 license of this project.
+
+### Python helper interface migration (cycle 4)
+
+The graphical controls and shortcut policy are unchanged. Two Python
+helper interfaces intentionally changed with the repository owner's approval.
+Direct Python callers should construct a record instead of passing six
+routing arguments, and read the plan's caret list rather than using the
+returned value itself as a list:
+
+```python
+from scratchpad import Key, KeyEvent, Mod, route_key, typing_carets
+
+decision = route_key(
+    KeyEvent(
+        key=int(Key.Key_A), modifiers=Mod.NoModifier,
+        enabled=True, repeat=False, value="a",
+    )
+)
+plan = typing_carets([(1, 2)], size=2, length=3)
+assert plan.carets == [(3, 3)]
+assert plan.final_length == 4
+```
+
+The editor checks the byte count reported by each native replacement and
+the final document length before restoring the planned carets. If the
+native result disagrees, no further planned edits/caret restoration are
+attempted, and a warning (counts only, not scratchpad contents) is emitted.
+This is failure detection, not transactional rollback: undo is disabled.
 
 The original Textadept Lua configuration, GTK/Qt patch snippets and Tkinter
 prototype are preserved in Git history, but removed from the current source

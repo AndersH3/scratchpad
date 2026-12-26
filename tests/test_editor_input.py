@@ -1,6 +1,8 @@
 """Native input, editing isolation and memory-only regressions."""
 
+from collections.abc import Callable
 from typing import cast
+from unittest.mock import patch
 
 from scratchpad import (
     Key,
@@ -37,6 +39,47 @@ class EditorInputTests(WidgetTestCase):
         self.assertEqual(self.editor.contents(), b"abC\t\ne")
         self.key(Key.Key_Backspace)
         self.assertEqual(self.editor.contents(), b"abC\te")
+
+    def test_typing_length_mismatch_does_not_restore_carets(self) -> None:
+        """A native length mismatch must leave native selections in place."""
+        self.document(b"abc", [(1, 2)])
+        # The widget still performs the actual replacement. Challenge the
+        # invariant at the observation boundary, not the production planner.
+        with (
+            patch.object(self.editor, "length", side_effect=[3, 99]),
+            patch.object(self.editor, "set_ranges") as restore,
+            self.assertLogs("scratchpad", level="WARNING") as log,
+        ):
+            self.editor.type_text("xy")
+            restore.assert_not_called()
+        self.assertEqual(self.editor.contents(), b"axyc")
+        self.assertIn("differs from planned 4", log.output[0])
+
+    def test_typing_native_replacement_failure_stops_edits(self) -> None:
+        """Stop immediately if the native replacement reports failure."""
+        self.document(b"abcde", [(0, 1), (3, 4)])
+        native_send = cast(Callable[..., int], self.editor.SendScintilla)
+        attempts: list[int] = []
+
+        def fail_replace(message: int, *args: object) -> int:
+            """Inject failure only into the first native replacement."""
+            if message == S.SCI_REPLACETARGET:
+                attempts.append(message)
+                return -1
+            return native_send(message, *args)
+
+        with (
+            patch.object(
+                self.editor, "SendScintilla", side_effect=fail_replace
+            ),
+            patch.object(self.editor, "set_ranges") as restore,
+            self.assertLogs("scratchpad", level="WARNING") as log,
+        ):
+            self.editor.type_text("xy")
+            restore.assert_not_called()
+        self.assertEqual(attempts, [S.SCI_REPLACETARGET])
+        self.assertEqual(self.editor.contents(), b"abcde")
+        self.assertIn("inserted -1 bytes; expected 2", log.output[0])
 
     def test_native_multiple_selection_typing(self) -> None:
         """Verify native multiple selection typing."""

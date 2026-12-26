@@ -9,6 +9,7 @@ helpers, not a second implementation of the editor.
 import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from itertools import accumulate, pairwise
 from typing import TypedDict, cast
 
@@ -441,11 +442,11 @@ def complement(ranges: Ranges, length: int) -> list[Range]:
 
 
 def _carets_in_document(
-    ranges: Ranges, size: int, length: int, result: Ranges
+    ranges: Ranges, size: int, length: int, result: "TypingPlan"
 ) -> bool:
     """Check final caret coordinates against the new document size."""
     new_length = length + sum(size - (end - start) for start, end in ranges)
-    return all(0 <= a <= new_length for a, _ in result)
+    return all(0 <= a <= new_length for a, _ in result.carets)
 
 
 def _middle_segments(data: bytes, ranges: Ranges, result: bytes) -> bool:
@@ -546,6 +547,19 @@ def selection_bytes(data: bytes, ranges: Ranges) -> bytes:
     return b"".join(data[start:end] for start, end in ranges)
 
 
+@dataclass(frozen=True, slots=True)
+class TypingPlan:
+    """Planned caret positions and expected byte length after all edits.
+
+    The caret list retains the Scintilla adapter's document-order format.
+    The independent length prediction is verified against the actual
+    document before the editor restores the planned positions.
+    """
+
+    carets: list[Range]
+    final_length: int
+
+
 class _TypingCaretsPredicates(TypedDict):
     """Typed validators for typing_carets; each field has its own witness."""
 
@@ -556,12 +570,15 @@ class _TypingCaretsPredicates(TypedDict):
     pre_05: Callable[[Ranges, int, int], bool]
     pre_06: Callable[[Ranges, int, int], bool]
     pre_07: Callable[[object, int, int], bool]
-    ensure_08: Callable[[Ranges, int, int, list[Range]], bool]
-    ensure_09: Callable[[Ranges, int, int, list[Range]], bool]
-    ensure_10: Callable[[Ranges, int, int, list[Range]], bool]
-    ensure_11: Callable[[Ranges, int, int, list[Range]], bool]
-    ensure_12: Callable[[Ranges, int, int, list[Range]], bool]
-    ensure_13: Callable[[Ranges, int, int, object], bool]
+    ensure_08: Callable[[Ranges, int, int, TypingPlan], bool]
+    ensure_09: Callable[[Ranges, int, int, TypingPlan], bool]
+    ensure_10: Callable[[Ranges, int, int, TypingPlan], bool]
+    ensure_11: Callable[[Ranges, int, int, TypingPlan], bool]
+    ensure_12: Callable[[Ranges, int, int, TypingPlan], bool]
+    ensure_13: Callable[[Ranges, int, int, TypingPlan], bool]
+    ensure_14: Callable[[Ranges, int, int, object], bool]
+    ensure_15: Callable[[Ranges, int, int, TypingPlan], bool]
+    ensure_16: Callable[[Ranges, int, int, TypingPlan], bool]
 
 
 _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
@@ -586,28 +603,45 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
         (
             c[0] - p[0] == right[0] - left[1] + size
             for (left, right), (p, c) in zip(
-                pairwise(ranges), pairwise(result), strict=True
+                pairwise(ranges), pairwise(result.carets), strict=True
             )
         )
     ),
     # first caret follows inserted text
     "ensure_09": lambda ranges, size, length, result: (
-        not ranges or result[0][0] == ranges[0][0] + size
+        not ranges or result.carets[0][0] == ranges[0][0] + size
     ),
     # collapse selections after typing
     "ensure_10": lambda ranges, size, length, result: all(
-        (a == b for a, b in result)
+        (a == b for a, b in result.carets)
     ),
     # one caret per edit
     "ensure_11": lambda ranges, size, length, result: (
-        len(result) == len(ranges)
+        len(result.carets) == len(ranges)
     ),
     # integer coordinate pairs
     "ensure_12": lambda ranges, size, length, result: (
-        _pairs(result) and _integers(result)
+        _pairs(result.carets) and _integers(result.carets)
     ),
     # list for Scintilla
-    "ensure_13": lambda ranges, size, length, result: isinstance(result, list),
+    "ensure_13": lambda ranges, size, length, result: isinstance(
+        cast(object, result.carets), list
+    ),
+    # Reject an unrelated return type before examining plan fields.
+    "ensure_14": lambda ranges, size, length, result: isinstance(
+        result, TypingPlan
+    ),
+    # A float or bool that compares equal to the expected byte count
+    # is still not a valid native byte length.
+    "ensure_15": lambda ranges, size, length, result: _exact_int(
+        result.final_length
+    ),
+    # Independently account for retained source bytes and inserted bytes.
+    "ensure_16": lambda ranges, size, length, result: (
+        result.final_length
+        == length - sum(end - start for start, end in ranges)
+        + len(ranges) * size
+    ),
 }
 
 
@@ -653,12 +687,25 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
 @deal.ensure(
     _TYPING_CARETS_PREDICATES["ensure_13"], message="list for Scintilla"
 )
-def typing_carets(ranges: Ranges, size: int, length: int) -> list[Range]:
-    """Plan final carets before replacing multiple ranges right-to-left."""
-    shifts = accumulate(
-        (size - (end - start) for start, end in ranges), initial=0
-    )
-    positions = (
-        start + shift + size for (start, _), shift in zip(ranges, shifts)
-    )
-    return [(pos, pos) for pos in positions]
+@deal.ensure(
+    _TYPING_CARETS_PREDICATES["ensure_16"],
+    message="final document length accounts for all replaced bytes",
+)
+@deal.ensure(
+    _TYPING_CARETS_PREDICATES["ensure_15"],
+    message="integer final document length",
+)
+@deal.ensure(
+    _TYPING_CARETS_PREDICATES["ensure_14"], message="typing plan record"
+)
+def typing_carets(ranges: Ranges, size: int, length: int) -> TypingPlan:
+    """Plan final carets and byte length before right-to-left replacements."""
+    # Track the byte-length change before each range. The same total
+    # shift predicts the final length after the last native replacement.
+    shift = 0
+    carets: list[Range] = []
+    for start, end in ranges:
+        position = start + shift + size
+        carets.append((position, position))
+        shift += size - (end - start)
+    return TypingPlan(carets, length + shift)

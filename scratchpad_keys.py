@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Callable
+from dataclasses import dataclass
 from enum import Enum
 from typing import Literal, TypedDict, cast
 
@@ -35,6 +36,7 @@ __all__ = [
     "KEYPAD_ARROW_DIGITS",
     "NAVIGATION",
     "SHORTCUTS",
+    "KeyEvent",
     "ModifierFlags",
     "Route",
     "accepts_text",
@@ -563,7 +565,10 @@ def _valid_route(result: object) -> bool:
         return False
     tag = items[0]
     return isinstance(tag, str) and tag in (
-        "action", "native", "text", "ignore"
+        "action",
+        "native",
+        "text",
+        "ignore",
     )
 
 
@@ -575,39 +580,42 @@ Route = (
 )
 
 
-class _UncheckedRouteArguments(TypedDict):
-    """Values at the runtime validation boundary may have any type."""
+@dataclass(frozen=True, slots=True)
+class KeyEvent:
+    """Immutable snapshot of the keyboard input and current shortcut state.
 
-    key: object
-    modifiers: object
-    enabled: object
-    repeat: object
-    value: object
-    keypad_navigation: object
-
-
-class _RouteOutcome(TypedDict):
-    """Deal supplies validated arguments plus the proposed result."""
+    The Qt adapter owns native platform classification and strips the keypad
+    modifier before constructing this value. The routing policy consumes only
+    this snapshot, without asking Qt for mutable widget state.
+    """
 
     key: int
     modifiers: ModifierFlags
     enabled: bool
     repeat: bool
     value: str
-    keypad_navigation: bool
-    result: object
+    keypad_navigation: bool = False
+
+    @property
+    def modifier_flags(self) -> ModifierFlags:
+        """Read the native flag value through its typed Qt boundary.
+
+        The Qt5 SIP stub's flag wrapper has an incomplete base type;
+        attribute lookup may therefore appear partly unknown to a checker.
+        The stored native value is unchanged, including for invalid
+        inputs deliberately challenged by Deal's preconditions.
+        """
+        return cast(ModifierFlags, self.modifiers)
 
 
-# Deal supports short validators accepting exactly one parameter named "_".
-# Its AttrDict contains the original arguments, filled defaults and result;
-# using its ordinary mapping interface retains each independent predicate.
-_RoutePre = Callable[[_UncheckedRouteArguments], bool]
-_RoutePost = Callable[[_RouteOutcome], bool]
+_RoutePre = Callable[[KeyEvent], bool]
+_RoutePost = Callable[[KeyEvent, object], bool]
 
 
 class _RouteKeyPredicates(TypedDict):
     """Typed validators for route_key; each field has its own witness."""
 
+    pre_00: Callable[[object], bool]
     pre_01: _RoutePre
     pre_02: _RoutePre
     pre_03: _RoutePre
@@ -628,127 +636,138 @@ class _RouteKeyPredicates(TypedDict):
 
 
 _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
+    # Validate the outer record before examining its fields.
+    "pre_00": lambda event: isinstance(event, KeyEvent),
     # Unicode event payload
-    "pre_01": lambda _: isinstance(_["value"], str),
+    "pre_01": lambda event: isinstance(cast(object, event.value), str),
     # explicit auto-repeat state
-    "pre_02": lambda _: isinstance(_["repeat"], bool),
+    "pre_02": lambda event: isinstance(cast(object, event.repeat), bool),
     # explicit shortcut state
-    "pre_03": lambda _: isinstance(_["enabled"], bool),
+    "pre_03": lambda event: isinstance(cast(object, event.enabled), bool),
     # Qt modifier representation
-    "pre_04": lambda _: isinstance(
-        _["modifiers"], (Mod, type(Mod.NoModifier | Mod.ShiftModifier))
+    "pre_04": lambda event: isinstance(
+        cast(object, event.modifier_flags),
+        (Mod, type(Mod.NoModifier | Mod.ShiftModifier)),
     ),
     # Qt key code
-    "pre_05": lambda _: isinstance(_["key"], int),
+    "pre_05": lambda event: isinstance(cast(object, event.key), int),
     # explicit keypad navigation classification
-    "pre_06": lambda _: isinstance(_["keypad_navigation"], bool),
+    "pre_06": lambda event: isinstance(
+        cast(object, event.keypad_navigation), bool
+    ),
     # all other events consumed
-    "ensure_07": lambda _: (
+    "ensure_07": lambda event, result: (
         not (
-            _shortcut(_["key"], _["modifiers"]) is None
+            _shortcut(event.key, event.modifier_flags) is None
             and (
-                _["enabled"]
+                event.enabled
                 or (
-                    _["key"] not in ARROW_KEYS and (not _["keypad_navigation"])
+                    event.key not in ARROW_KEYS
+                    and (not event.keypad_navigation)
                 )
             )
-            and (not _native_navigation(_["key"], _["modifiers"]))
-            and (not _native_edit(_["key"], _["modifiers"]))
-            and (not accepts_text(_["value"], _["key"], _["modifiers"]))
+            and (not _native_navigation(event.key, event.modifier_flags))
+            and (not _native_edit(event.key, event.modifier_flags))
+            and (not accepts_text(
+                event.value, event.key, event.modifier_flags
+            ))
         )
-        or _["result"] == ("ignore", None)
+        or result == ("ignore", None)
     ),
     # permitted Unicode input unchanged
-    "ensure_08": lambda _: (
+    "ensure_08": lambda event, result: (
         not (
-            _shortcut(_["key"], _["modifiers"]) is None
+            _shortcut(event.key, event.modifier_flags) is None
             and (
-                _["enabled"]
+                event.enabled
                 or (
-                    _["key"] not in ARROW_KEYS and (not _["keypad_navigation"])
+                    event.key not in ARROW_KEYS
+                    and (not event.keypad_navigation)
                 )
             )
-            and (not _native_navigation(_["key"], _["modifiers"]))
-            and (not _native_edit(_["key"], _["modifiers"]))
-            and accepts_text(_["value"], _["key"], _["modifiers"])
+            and (not _native_navigation(event.key, event.modifier_flags))
+            and (not _native_edit(event.key, event.modifier_flags))
+            and accepts_text(event.value, event.key, event.modifier_flags)
         )
-        or _["result"] == ("text", _["value"])
+        or result == ("text", event.value)
     ),
     # Return and Tab always available
-    "ensure_09": lambda _: (
+    "ensure_09": lambda event, result: (
         not (
-            _native_edit(_["key"], _["modifiers"])
-            and (_["enabled"] or not _["keypad_navigation"])
+            _native_edit(event.key, event.modifier_flags)
+            and (event.enabled or not event.keypad_navigation)
         )
-        or _["result"] == ("native", EDIT_KEYS[_["key"]])
+        or result == ("native", EDIT_KEYS[event.key])
     ),
     # permitted ordinary and extended navigation preserved
-    "ensure_10": lambda _: (
+    "ensure_10": lambda event, result: (
         not (
-            _native_navigation(_["key"], _["modifiers"])
+            _native_navigation(event.key, event.modifier_flags)
             and (
-                _["enabled"]
+                event.enabled
                 or (
-                    _["key"] not in ARROW_KEYS and (not _["keypad_navigation"])
+                    event.key not in ARROW_KEYS
+                    and (not event.keypad_navigation)
                 )
             )
         )
-        or _["result"]
+        or result
         == (
             "native",
-            NAVIGATION[_["key"]][_["modifiers"] == Mod.ShiftModifier],
+            NAVIGATION[event.key][event.modifier_flags == Mod.ShiftModifier],
         )
     ),
     # disabled physical arrows consumed regardless of modifiers or repeat
-    "ensure_11": lambda _: (
-        _["enabled"]
-        or _["key"] not in ARROW_KEYS
-        or _["result"] == ("ignore", None)
+    "ensure_11": lambda event, result: (
+        event.enabled
+        or event.key not in ARROW_KEYS
+        or result == ("ignore", None)
     ),
     # disabled keypad navigation aliases consumed before text or commands
-    "ensure_12": lambda _: (
-        _["enabled"]
-        or not _["keypad_navigation"]
-        or _["key"] in ARROW_KEYS
-        or (_["result"] == ("ignore", None))
+    "ensure_12": lambda event, result: (
+        event.enabled
+        or not event.keypad_navigation
+        or event.key in ARROW_KEYS
+        or (result == ("ignore", None))
     ),
     # other commands never auto-repeat
-    "ensure_13": lambda _: (
+    "ensure_13": lambda event, result: (
         not (
-            _shortcut(_["key"], _["modifiers"]) not in (None, "backspace")
-            and _["enabled"]
-            and _["repeat"]
+            _shortcut(event.key, event.modifier_flags)
+            not in (None, "backspace")
+            and event.enabled
+            and event.repeat
         )
-        or _["result"] == ("ignore", None)
+        or result == ("ignore", None)
     ),
     # backwards deletion may auto-repeat
-    "ensure_14": lambda _: (
+    "ensure_14": lambda event, result: (
         not (
-            _shortcut(_["key"], _["modifiers"]) == "backspace"
-            and _["enabled"]
-            and _["repeat"]
+            _shortcut(event.key, event.modifier_flags) == "backspace"
+            and event.enabled
+            and event.repeat
         )
-        or _["result"] == ("action", "backspace")
+        or result == ("action", "backspace")
     ),
     # enabled single command dispatch
-    "ensure_15": lambda _: (
+    "ensure_15": lambda event, result: (
         not (
-            _shortcut(_["key"], _["modifiers"]) is not None
-            and _["enabled"]
-            and (not _["repeat"])
+            _shortcut(event.key, event.modifier_flags) is not None
+            and event.enabled
+            and (not event.repeat)
         )
-        or _["result"] == ("action", _shortcut(_["key"], _["modifiers"]))
+        or result == ("action", _shortcut(event.key, event.modifier_flags))
     ),
     # disabled commands consumed
-    "ensure_16": lambda _: (
+    "ensure_16": lambda event, result: (
         not (
-            _shortcut(_["key"], _["modifiers"]) is not None
-            and (not _["enabled"])
+            _shortcut(event.key, event.modifier_flags) is not None
+            and (not event.enabled)
         )
-        or _["result"] == ("ignore", None)
+        or result == ("ignore", None)
     ),
     # one recognized route with payload
-    "ensure_17": lambda _: _valid_route(_["result"]),
+    "ensure_17": lambda event, result: _valid_route(result),
 }
 
 
@@ -765,6 +784,7 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
     _ROUTE_KEY_PREDICATES["pre_06"],
     message="explicit keypad navigation classification",
 )
+@deal.pre(_ROUTE_KEY_PREDICATES["pre_00"], message="keyboard event record")
 @deal.has()
 @deal.raises()
 @deal.ensure(
@@ -813,28 +833,25 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
     _ROUTE_KEY_PREDICATES["ensure_17"],
     message="one recognized route with payload",
 )
-def route_key(
-    key: int,
-    modifiers: ModifierFlags,
-    enabled: bool,
-    repeat: bool,
-    value: str,
-    keypad_navigation: bool = False,
-) -> Route:
+def route_key(event: KeyEvent) -> Route:
     """Select exactly one route without modifying a widget or the clipboard."""
-    if not enabled and (key in ARROW_KEYS or keypad_navigation):
+    if not event.enabled and (
+        event.key in ARROW_KEYS or event.keypad_navigation
+    ):
         # Consume physical arrows and native keypad aliases before dispatch
         # or text fallback: Num Lock and modifiers cannot bypass the toggle.
         return "ignore", None
-    action = _shortcut(key, modifiers)
+    action = _shortcut(event.key, event.modifier_flags)
     if action is not None:
         # Disabled commands must not fall through to text or native editing.
-        if enabled and (action == "backspace" or not repeat):
+        if event.enabled and (action == "backspace" or not event.repeat):
             return "action", action
-    elif _native_navigation(key, modifiers):
-        return "native", NAVIGATION[key][modifiers == Mod.ShiftModifier]
-    elif _native_edit(key, modifiers):
-        return "native", EDIT_KEYS[key]
-    elif accepts_text(value, key, modifiers):
-        return "text", value
+    elif _native_navigation(event.key, event.modifier_flags):
+        return "native", NAVIGATION[event.key][
+            event.modifier_flags == Mod.ShiftModifier
+        ]
+    elif _native_edit(event.key, event.modifier_flags):
+        return "native", EDIT_KEYS[event.key]
+    elif accepts_text(event.value, event.key, event.modifier_flags):
+        return "text", event.value
     return "ignore", None

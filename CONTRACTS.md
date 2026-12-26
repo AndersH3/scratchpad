@@ -11,11 +11,11 @@ is enforced by the tests using the actual Deal introspection API.
 | core / `union_ranges` | 5 | 9 | 1 | 1 | 16 |
 | core / `complement` | 7 | 6 | 1 | 1 | 15 |
 | core / `selection_bytes` | 8 | 5 | 1 | 1 | 15 |
-| core / `typing_carets` | 7 | 7 | 1 | 1 | 16 |
+| core / `typing_carets` | 7 | 10 | 1 | 1 | 19 |
 | keys / `accepts_text` | 3 | 14 | 1 | 1 | 19 |
 | keys / `is_keypad_navigation` | 5 | 8 | 1 | 1 | 15 |
-| keys / `route_key` | 6 | 11 | 1 | 1 | 19 |
-| **Total** | **42** | **72** | **8** | **8** | **130** |
+| keys / `route_key` | 7 | 11 | 1 | 1 | 20 |
+| **Total** | **43** | **75** | **8** | **8** | **134** |
 
 Effects are empty `deal.has()` declarations (no allowed declared effects);
 exceptions are empty `deal.raises()` declarations (no exceptions expected for
@@ -38,14 +38,17 @@ proof of the absence of every possible side effect.
 - Extraction: input geometry, bytes, total length/no inserted separator,
   and separately checking first, last and intermediate segments.
 - Typing: canonical edit locations and sizes; extent, count, collapse,
-  first caret placement and relative positions of later carets after edits.
+  first caret placement and relative positions of later carets after edits;
+  the typed plan record, exact integer final length, and independent
+  accounting for retained source bytes and inserted bytes.
 - Keyboard input: Unicode controls and surrogate code points, modifier
   representation, ordinary/shifted typing, native and emulated AltGr,
   blocked letter combinations, and excluded modifiers.
 - Keypad identification: portable Qt keypad flags, XKB platform and native
   input domains, Num Lock aliases, keypad navigation symbols, compatible
   physical scan-code fallbacks, and rejection of unrelated native codes.
-- Routing: event domain; explicit single decision; separate disabled,
+- Routing: the keyboard event record and its field domains; explicit
+  single decision; separate disabled,
   enabled, repeat, native-navigation, native-edit, permitted-text and
   blocked-event cases. A separate arrow contract consumes disabled physical
   arrow events regardless of modifiers, payload or repeat. Another
@@ -63,19 +66,19 @@ with violating cases belonging to their relevant domain.
 | Functions or methods | Reason for exception |
 |---|---|
 | `merge_ranges` | One-shot iterable snapshot adapter to the contracted union. |
-| `enum_value` | Single Qt5/Qt6 representation adapter. |
+| `enum_value`, `KeyEvent.modifier_flags` | Small Qt5/Qt6 representation/type adapters; the property returns the stored value unchanged. |
 | `_ordinary_text`, `_same_ascii_letter`, `_shortcut`, `_native_navigation`, `_native_edit`, `_valid_route` | Small library/predicate helpers used in the contracted input and routing policies. |
 | `_exact_int`, `_content_lines`, `_first_body`, `_last_body`, `_middle_bodies`, `_pairs`, `_integers`, `_separate`, `_active`, `_contains_inputs`, `_no_fabricated_coverage`, `_disjoint`, `_carets_in_document`, `_middle_segments` | Internal contract specification helpers/shared predicates. Some perform nontrivial verification but are not separate public policy functions. Adding runtime contracts recursively to validators is not useful: Deal suspends nested checks while validating. Their outputs are exercised by the deliberate negative controls and property tests. |
 | `Clipboard.__init__`, `read`, `write` | Native Qt clipboard adapter. The read/write ordering and failure cases are separately integration-tested. |
 | `Editor.__init__`, `apply_palette` (including local `color`) | Declarative widget configuration and palette mapping. |
 | `Editor.length`, `contents`, `raw_ranges`, `ranges`, `set_ranges` | Native Scintilla document and selection adapters. No independent selection algorithm here. |
-| `Editor.replace_ranges`, `delete_character`, `type_text`, `move_cursor` | Native byte-range editing and navigation adapters. Multi-caret planning and union are contracted; native mutation/position/selection semantics are checked on actual Scintilla widgets. |
+| `Editor.replace_ranges`, `delete_character`, `type_text`, `move_cursor` | Native byte-range editing and navigation adapters. Multi-caret planning and union are contracted; actual native insertion counts and final length are checked before restoring planned carets, including injected failure tests. |
 | `Editor.eventFilter`, `_route_key_event` | Qt event delivery, dispatch or suppression wrappers; key policy is contracted separately. |
 | `Scratchpad.__init__`, `_button_action`, `_button_arrow`, `set_shortcuts_enabled`, `refresh_buttons`, `perform`, `_perform`, `_perform_selection_action` | Widget construction, signal connections, button state and command dispatch. |
 | `Scratchpad._copy_selection`, `_paste`, `_swap` | Thin I/O orchestration of contracted text operations, verified by real/fake clipboard tests; must not be declared pure. |
 | `main` | Qt event-loop bootstrap, not a pure transformation. |
-| `ClipboardAccess` protocol, `_UncheckedRouteArguments`, `_RouteOutcome`, `_RoutePre`, `_RoutePost` mapping/callable declarations and typed predicate records | Static interface/specification declarations with no additional application policy. |
-| `scratchpad_contracts.pre`, `ensure` | Thin typed delegates that return Deal’s original decorators; no application policy or replacement validation engine. |
+| `ClipboardAccess`, `_PredicateAPI`, `_RoutePre`, `_RoutePost`, typed predicate records, `KeyEvent` and `TypingPlan` | Static interface/specification declarations and standard-library data records; their relevant fields are validated by the contracted policies. |
+| `scratchpad_contracts.pre`, `ensure`, `_require_predicate_api` | Thin runtime capability check and typed delegates that return Deal’s original decorators; no application policy or replacement validation engine. |
 | Test methods and fixtures | Verification code, not application policy functions. |
 
 The Qt methods are not claimed to have 15 Deal contracts each. They are
@@ -86,21 +89,25 @@ substantive application logic is added.
 
 ## Verification
 
-The static-analysis refactor assigns predicates to typed records with their
-original messages and order. Cycle 2 uses Deal’s short-form argument
-mapping for the route predicates, with no change in predicate expressions.
-The typed facade returns the installed Deal decorators; both the static
-extractor and the runtime introspection audit still identify all 130
-contracts. Cycle 3 retains all counts, order and messages. Two modifier predicates use
-numeric Qt flag equality; the route-shape helper rejects malformed tags
-without hashing them. Two additional regression tests exercise these
-representation boundaries. The original negative-control tables are
-unchanged. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
+The static-analysis refactors retain the original predicate messages and
+relative order. In cycle 4 the repository owner approved two changes to
+the Python helper interfaces: routing consumes a KeyEvent record, and
+typing_carets returns a TypingPlan. Each original route witness now wraps
+the exact event values in a record; each original typing postcondition
+witness wraps its original caret result in a plan. Deal's static
+extractor and the runtime audit identify all 134 contracts. AST
+comparison after reversing just the record-field migration confirmed
+the original inline predicates are unchanged; the named caret-bound
+predicate still computes the expected document extent independently.
+All 114 original witnesses were compared by value and are preserved.
+Four new independently challenged predicates check the event/plan shape,
+exact integer final length and final-length accounting. See
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
 
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of
-the 42 preconditions rejects a deliberately invalid argument set, and
-challenges each of the 72 postconditions with a deliberately incorrect
+the 43 preconditions rejects a deliberately invalid argument set, and
+challenges each of the 75 postconditions with a deliberately incorrect
 result via Deal's public introspection API. It also verifies the eight
 effect and eight exception declarations. Valid cases are exercised by
 deterministic randomized interval tests, exhaustive short byte-string

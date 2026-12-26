@@ -117,3 +117,22 @@ export names. Python's standard override decorator (or its supported
 backport) identifies Qt overrides without changing the callback names.
 The exact integer and route signature requirements are intentionally
 preserved. See STATIC_ANALYSIS.md for raw counts and limitations.
+
+## Cycle 4 structured route and typing plan
+
+KeyEvent is an immutable dataclass snapshot of the logical key, native
+modifier representation, shortcut state, repeat state, text and physical
+keypad classification. The Qt adapter constructs it with named fields;
+the pure router consumes one record. The SIP modifier property narrows
+only the known third-party typing boundary; it does not convert flags.
+Deal validates the event record before evaluating the original field
+predicates.
+
+The typing planner computes caret positions and total byte-length shift
+in one pass. Its original caret predicates now inspect TypingPlan.carets;
+the independent predicted-length check inspects TypingPlan.final_length.
+The Qt adapter verifies each native replacement's reported inserted byte
+count, and checks the resulting document length before installing carets.
+A mismatch stops further planned activity and logs only counts. Already
+completed native edits cannot be rolled back automatically because undo
+is disabled. Length agreement alone does not prove byte-for-byte equality.

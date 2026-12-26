@@ -1,19 +1,17 @@
 """Memory-only fifteen-button scratchpad using native Scintilla."""
 
+import logging
 import sys
 from collections.abc import Callable, Sequence
 from functools import partial
 from typing import Protocol, cast
 
-if sys.version_info >= (3, 12):
-    from typing import override
-else:
-    from typing_extensions import override
-
 # Keep public Qt aliases for scripts/tests using the historical entry point.
 import scratchpad_qt as qt_binding
+from scratchpad_compat import override
 from scratchpad_core import (
     Range,
+    TypingPlan,
     complement,
     merge_ranges,
     normalize,
@@ -25,6 +23,7 @@ from scratchpad_keys import (
     ACTIONS,
     ARROWS,
     NAVIGATION,
+    KeyEvent,
     is_keypad_navigation,
     route_key,
 )
@@ -50,7 +49,9 @@ __all__ = [
     "NAVIGATION",
     "Clipboard",
     "Editor",
+    "KeyEvent",
     "Scratchpad",
+    "TypingPlan",
     "complement",
     "is_keypad_navigation",
     "main",
@@ -261,11 +262,30 @@ class Editor(S):
         # Plan the final positions before editing: right-to-left replacement
         # preserves the original byte coordinates until each edit is applied.
         ranges = union_ranges(self.raw_ranges(), True)
-        carets = typing_carets(ranges, len(data), self.length())
+        plan = typing_carets(ranges, len(data), self.length())
         for start, end in reversed(ranges):
             _ = send(S.SCI_SETTARGETRANGE, start, end)
-            _ = send(S.SCI_REPLACETARGET, len(data), data)
-        self.set_ranges(carets)
+            inserted = send(S.SCI_REPLACETARGET, len(data), data)
+            if inserted != len(data):
+                # Do not continue a partially failed native edit or restore
+                # carets based on a document that may not exist.
+                logging.getLogger(__name__).warning(
+                    "Scintilla inserted %s bytes; expected %s",
+                    inserted,
+                    len(data),
+                )
+                return
+        actual_length = self.length()
+        if actual_length != plan.final_length:
+            # Native selections remain in place. Undo is intentionally off,
+            # so this check cannot roll back a partially completed edit.
+            logging.getLogger(__name__).warning(
+                "Scratchpad typing length %s differs from planned %s",
+                actual_length,
+                plan.final_length,
+            )
+            return
+        self.set_ranges(plan.carets)
         _ = send(S.SCI_CHOOSECARETX)
         _ = send(S.SCI_SCROLLCARET)
 
@@ -321,12 +341,14 @@ class Editor(S):
         )
         mods = cast(ModifierFlags, raw_mods & ~Mod.KeypadModifier)
         decision = route_key(
-            key,
-            mods,
-            self.shortcuts_enabled,
-            event.isAutoRepeat(),
-            event.text(),
-            keypad_navigation,
+            KeyEvent(
+                key=key,
+                modifiers=mods,
+                enabled=self.shortcuts_enabled,
+                repeat=event.isAutoRepeat(),
+                value=event.text(),
+                keypad_navigation=keypad_navigation,
+            )
         )
         if decision[0] == "action":
             _ = self.dispatch(decision[1])
