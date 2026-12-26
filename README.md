@@ -173,7 +173,7 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 59 test methods, including 53 GUI integration tests and six
+There are 61 test methods, including 54 GUI integration tests and seven
 contract/property tests. The Deal audit exercises all 114 precondition/postcondition predicates with
 deliberately invalid inputs or hypothetical incorrect outputs. The full
 contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
@@ -194,7 +194,9 @@ and holding the button with keyboard shortcuts turned off. Both Delete Backwards
 and Delete Forward are checked against every possible selection mask in an eight-byte document,
 for every possible main selection in those masks, and tested on multibyte
 Unicode characters, reversed selections and empty carets. Delete Selected is
-tested with disconnected selections and an unchanged clipboard.
+tested with disconnected selections and an unchanged clipboard. Native
+editor/viewport event filtering is checked for middle press/release/double
+click, context menus and rejected drag/drop events.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
@@ -207,7 +209,11 @@ persistence after exit or real desktop input-method behavior.
 - `scratchpad.py`: Qt window, native editing adapter, clipboard transactions.
 - `scratchpad_core.py`: contracted byte/range transformations.
 - `scratchpad_keys.py`: Qt binding selection, command allowlist and contracted event routing.
-- `tests/test_scratchpad.py`: actual Qt/Scintilla integration tests.
+- `scratchpad_contracts.py`: typed facade for the installed Deal decorators.
+- `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
+- `tests/test_clipboard.py`, `test_deletion.py`, `test_editor_input.py`:
+  native Qt/Scintilla feature and isolation regressions.
+- `tests/widget_fixture.py`: shared native-widget and QtTest fixture.
 - `tests/test_contracts.py`: Deal introspection and negative controls.
 - `requirements.txt`: pinned Deal runtime dependency.
 - [CONTRACTS.md](CONTRACTS.md): contract counts, scope and exclusions.
@@ -226,7 +232,7 @@ licenses. The program does not fork or redistribute their library sources.
 ## Static analysis
 
 See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) for the measured reduction
-cycle, remaining diagnostics, exact analyzer versions and reproducible
+cycles, remaining diagnostics, exact analyzer versions and reproducible
 commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.

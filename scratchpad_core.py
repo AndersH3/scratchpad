@@ -12,7 +12,9 @@ from collections.abc import Callable, Iterable
 from itertools import accumulate, pairwise
 from typing import TypedDict
 
-import deal
+# Retain the conventional deal.* decorator spelling for Deal's own
+# static checker. The facade delegates directly to the installed library.
+import scratchpad_contracts as deal
 
 Range = tuple[int, int]
 Ranges = list[Range] | tuple[Range, ...]
@@ -57,7 +59,7 @@ def _middle_bodies(data: bytes, result: bytes) -> bool:
 class _NormalizePredicates(TypedDict):
     """Typed validators for normalize; each field has its own witness."""
 
-    pre_01: Callable[[bytes], bool]
+    pre_01: Callable[[object], bool]
     ensure_02: Callable[[bytes, bytes], bool]
     ensure_03: Callable[[bytes, bytes], bool]
     ensure_04: Callable[[bytes, bytes], bool]
@@ -66,7 +68,7 @@ class _NormalizePredicates(TypedDict):
     ensure_07: Callable[[bytes, bytes], bool]
     ensure_08: Callable[[bytes, bytes], bool]
     ensure_09: Callable[[bytes, bytes], bool]
-    ensure_10: Callable[[bytes, bytes], bool]
+    ensure_10: Callable[[bytes, object], bool]
 
 
 _NORMALIZE_PREDICATES: _NormalizePredicates = {
@@ -138,10 +140,8 @@ def normalize(data: bytes) -> bytes:
     )
 
 
-def _pairs(ranges: Ranges) -> bool:
-    """Shape before coordinate arithmetic, accepting list or tuple snapshots.
-
-    """
+def _pairs(ranges: Iterable[object]) -> bool:
+    """Check pair shape before coordinate arithmetic."""
     return all(isinstance(pair, tuple) and len(pair) == 2 for pair in ranges)
 
 
@@ -203,18 +203,18 @@ def _no_fabricated_coverage(
 class _UnionRangesPredicates(TypedDict):
     """Typed validators for union_ranges; each field has its own witness."""
 
-    pre_01: Callable[[Ranges, bool], bool]
+    pre_01: Callable[[Ranges, object], bool]
     pre_02: Callable[[Ranges, bool], bool]
     pre_03: Callable[[Ranges, bool], bool]
     pre_04: Callable[[Ranges, bool], bool]
-    pre_05: Callable[[Ranges, bool], bool]
+    pre_05: Callable[[object, bool], bool]
     ensure_06: Callable[[Ranges, bool, list[Range]], bool]
     ensure_07: Callable[[Ranges, bool, list[Range]], bool]
     ensure_08: Callable[[Ranges, bool, list[Range]], bool]
     ensure_09: Callable[[Ranges, bool, list[Range]], bool]
     ensure_10: Callable[[Ranges, bool, list[Range]], bool]
     ensure_11: Callable[[Ranges, bool, list[Range]], bool]
-    ensure_12: Callable[[Ranges, bool, list[Range]], bool]
+    ensure_12: Callable[[Ranges, bool, object], bool]
 
 
 _UNION_RANGES_PREDICATES: _UnionRangesPredicates = {
@@ -300,9 +300,7 @@ _UNION_RANGES_PREDICATES: _UnionRangesPredicates = {
     _UNION_RANGES_PREDICATES["ensure_12"], message="editable range list"
 )
 def union_ranges(ranges: Ranges, keep_empty: bool) -> list[Range]:
-    """Merge overlapping/touching intervals, optionally retaining lone carets.
-
-    """
+    """Merge touching or overlapping ranges, optionally keeping carets."""
     merged: list[Range] = []
     for start, end in sorted(_active(ranges, keep_empty)):
         if merged and start <= merged[-1][1]:
@@ -341,13 +339,13 @@ class _ComplementPredicates(TypedDict):
     pre_04: Callable[[Ranges, int], bool]
     pre_05: Callable[[Ranges, int], bool]
     pre_06: Callable[[Ranges, int], bool]
-    pre_07: Callable[[Ranges, int], bool]
+    pre_07: Callable[[object, int], bool]
     ensure_08: Callable[[Ranges, int, list[Range]], bool]
     ensure_09: Callable[[Ranges, int, list[Range]], bool]
     ensure_10: Callable[[Ranges, int, list[Range]], bool]
     ensure_11: Callable[[Ranges, int, list[Range]], bool]
     ensure_12: Callable[[Ranges, int, list[Range]], bool]
-    ensure_13: Callable[[Ranges, int, list[Range]], bool]
+    ensure_13: Callable[[Ranges, int, object], bool]
 
 
 _COMPLEMENT_PREDICATES: _ComplementPredicates = {
@@ -465,12 +463,12 @@ class _SelectionBytesPredicates(TypedDict):
     pre_04: Callable[[bytes, Ranges], bool]
     pre_05: Callable[[bytes, Ranges], bool]
     pre_06: Callable[[bytes, Ranges], bool]
-    pre_07: Callable[[bytes, Ranges], bool]
-    pre_08: Callable[[bytes, Ranges], bool]
+    pre_07: Callable[[bytes, object], bool]
+    pre_08: Callable[[object, Ranges], bool]
     ensure_09: Callable[[bytes, Ranges, bytes], bool]
     ensure_10: Callable[[bytes, Ranges, bytes], bool]
     ensure_11: Callable[[bytes, Ranges, bytes], bool]
-    ensure_12: Callable[[bytes, Ranges, bytes], bool]
+    ensure_12: Callable[[bytes, Ranges, object], bool]
 
 
 _SELECTION_BYTES_PREDICATES: _SelectionBytesPredicates = {
@@ -552,13 +550,13 @@ class _TypingCaretsPredicates(TypedDict):
     pre_04: Callable[[Ranges, int, int], bool]
     pre_05: Callable[[Ranges, int, int], bool]
     pre_06: Callable[[Ranges, int, int], bool]
-    pre_07: Callable[[Ranges, int, int], bool]
+    pre_07: Callable[[object, int, int], bool]
     ensure_08: Callable[[Ranges, int, int, list[Range]], bool]
     ensure_09: Callable[[Ranges, int, int, list[Range]], bool]
     ensure_10: Callable[[Ranges, int, int, list[Range]], bool]
     ensure_11: Callable[[Ranges, int, int, list[Range]], bool]
     ensure_12: Callable[[Ranges, int, int, list[Range]], bool]
-    ensure_13: Callable[[Ranges, int, int, list[Range]], bool]
+    ensure_13: Callable[[Ranges, int, int, object], bool]
 
 
 _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
@@ -651,9 +649,7 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
     _TYPING_CARETS_PREDICATES["ensure_13"], message="list for Scintilla"
 )
 def typing_carets(ranges: Ranges, size: int, length: int) -> list[Range]:
-    """Plan final carets before right-to-left replacement at multiple ranges.
-
-    """
+    """Plan final carets before replacing multiple ranges right-to-left."""
     shifts = accumulate(
         (size - (end - start) for start, end in ranges), initial=0
     )

@@ -1,4 +1,6 @@
-# Static-analysis reduction — cycle 1
+# Static-analysis reductions
+
+## Cycle 1 (historical baseline)
 
 Date: 2026-12-26. Starting revision:
 `896d4d59bbe8623afe986f3c9b42b1c2173ec89142afed61a6a408a4cae1bfc5`.
@@ -27,7 +29,7 @@ controls and 16 effect/exception declarations). The PRE and POST fixture
 tables were compared by AST to the starting revision: identical after
 removing solely the typing casts from Qt flag expressions.
 
-## Changes and scope
+### Cycle 1 changes and scope
 
 - Typed Qt interfaces, the discriminated keyboard route result, clipboard
   protocol, widget adapters, and test fixtures. Qt5 SIP stubs are the
@@ -47,7 +49,7 @@ removing solely the typing casts from Qt flag expressions.
   line formatting. Removed the shebang from the non-executable module:
   the documented invocation remains `python scratchpad.py`.
 
-## Remaining findings
+### Cycle 1 remaining findings
 
 No findings are silently discarded. These are explicitly reported:
 
@@ -68,8 +70,91 @@ No findings are silently discarded. These are explicitly reported:
 In later cycles, distinguish genuine corrections from library interface
 requirements, contract-negative controls and third-party stub limitations.
 The 50% goal is an improvement target, not a reason to weaken validation,
-misname Qt callbacks or hide remaining findings. This is one completed
-cycle; intermediate worktree results are not separate release baselines.
+misname Qt callbacks or hide remaining findings. Intermediate worktree results are not separate release baselines.
+
+## Cycle 2 (current)
+
+Date: 2026-12-26. Starting revision:
+`686d1b861d5123e4970d0ee310e60b4dfecb48f47d068c51df96d40b9936674d`.
+
+The same 50% raw reduction target was applied independently to each tool.
+No analyzer settings, rule suppressions, severity downgrades, excluded
+files, or disabled contracts were introduced. The scope expanded from
+five to eleven Python files (all four application modules and all seven
+test-package files, including shared fixtures and package initialization).
+
+| Tool | Cycle 1 | Target maximum | Cycle 2 | Cycle reduction |
+|---|---:|---:|---:|---:|
+| Pylint | 28 | 14 | 6 | 78.6% |
+| Prospector | 9 | 4 | 4 | 55.6% |
+| BasedPyright | 276 | 138 | 17 | 93.8% |
+| Ruff | 0 | 0 | 0 | Remains zero |
+| Flake8 | 13 | 6 | 1 | 92.3% |
+
+All five targets were met. Compared with the original pre-cycle-1
+baseline the reductions are 95.7%, 86.7%, 99.2%, 100%, and 99.6%,
+respectively. BasedPyright still reports **zero errors** (17 warnings).
+Pylint score increased from 9.80 to 9.96/10 (0 fatal, 0 error, 1 warning,
+3 refactor and 2 convention findings).
+
+### Cycle 2 changes and validation
+
+- Install Qt's built-in event filter on the editor and its viewport.
+  Consolidate keyboard, middle-mouse, context-menu and drag/drop
+  interception in a single native callback. Unrelated events continue
+  through Qt; no application-wide interception or new file operations.
+  Middle-button double clicks are now explicitly consumed as well.
+- Separate independent commands from selection-dependent actions in the
+  dispatcher. Whole-document swaps no longer need to calculate a
+  selection union before swapping.
+- Replace repeated explicit route validator signatures with Deal's
+  short-form validator API, using typed argument mappings. Preserve
+  route_key's original public signature including keyword names and
+  the default keypad flag, all 17 predicates and their messages/order.
+- Describe the real Deal boolean-predicate decorator interface once
+  in scratchpad_contracts.py. The facade returns the original installed
+  Deal decorators and reuses its has/raises markers; no validator engine
+  is implemented here. Application decorators retain deal.pre and
+  deal.ensure spelling so Deal's Flake8 extractor still recognizes them.
+  Shape predicates inspect untrusted values as objects instead of
+  pretending their input types are already established.
+- QtTest's actual static namespace functions have explicit callable
+  bindings. Shared fixtures remove repeated button-hold and key-repeat
+  setup. Split the GUI tests into controls, clipboard, deletion, and
+  input/isolation test modules; all original test method names remain.
+  Deliberately ignored native procedure results are explicit; successful
+  clipboard/action operations and repeat-event delivery are asserted.
+- All **61 tests passed** on real offscreen QScintilla widgets: 59
+  existing tests and two new tests of restricted events at both native
+  targets and Deal's named/default argument binding. All 130 runtime
+  contracts, 114 predicate negative controls and 16 marker declarations
+  remain. The baseline and new sources were also parsed with Deal's
+  own static contract extractor: exact inventory, order and messages
+  agree across all eight contracted functions. AST comparison confirmed
+  equality of all 107 inline predicate expressions (after inverting
+  the short-form argument mapping) and exact equality of the PRE and
+  POST witness tables. The seven named specification-helper validators
+  remain attached, and the runtime audit challenges their witnesses.
+
+### Cycle 2 remaining findings (raw)
+
+| Tool / class | Count | Explanation |
+|---|---:|---|
+| Pylint invalid-name | 1 | eventFilter is the Qt virtual callback spelling. |
+| Pylint unidiomatic-typecheck | 1 | Exact integer validation must reject bool and int subclasses. |
+| Pylint unused-argument | 1 | typing_carets length is required by the existing runtime contracts. |
+| Pylint too-many-arguments / too-many-positional-arguments | 2 | The six-argument route_key API is retained for backward compatibility and Deal argument binding. |
+| Pylint duplicate-code | 1 | Shared legacy Qt re-export names in two explicit module interfaces. |
+| Prospector | 4 | The exact type, contract-only parameter and two route signature findings above. |
+| Flake8 N802 | 1 | Required Qt eventFilter spelling. |
+| Ruff | 0 | All checked rules pass. |
+| BasedPyright | 17 | 5 unknown-member, 4 implicit-override, 3 unknown-variable, 2 unknown-argument, 2 unknown-lambda, 1 unused-parameter warning. These include external Qt/Deal stub limitations, runtime validation, and explicit override markers not available in Python 3.10's standard typing module. |
+
+The remaining diagnostics are not all necessarily unfixable. Avoid
+sacrificing the existing API, meaningful validation, or Python
+compatibility merely to reach an arbitrary zero raw count. A subsequent
+cycle should again report raw counts and any unavoidable interface
+requirements separately.
 
 ## Reproduction
 
@@ -86,7 +171,7 @@ The explicit profile is `prospector-all-files.yaml`.
 ```bash
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-files=(scratchpad.py scratchpad_core.py scratchpad_keys.py tests/test_contracts.py tests/test_scratchpad.py)
+files=(scratchpad*.py tests/*.py)
 pylint --output-format=json2 "${files[@]}"
 prospector --profile prospector-all-files.yaml --no-blending --die-on-tool-error --output-format=json --show-profile "${files[@]}"
 basedpyright --pythonpath "$(command -v python)" --pythonversion 3.13 --outputjson "${files[@]}"
@@ -98,7 +183,8 @@ QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
 Use the same analyzer versions and scope when comparing later results;
 include any newly added Python source/test files in the analysis. The
 checks were performed in an offscreen Debian-style environment, not on
-computer10's live Wayland desktop. The user confirmed the preceding keypad
-fix visually; the revised application has not yet been manually retested
-on that desktop or against Qt6. The static and runtime checks are not a
+computer10's live Wayland desktop. The user reported the preceding keypad fix working, and provided a log
+showing all 59 cycle-1 tests passed on computer10 and normal Wayland
+application launch/exit. The cycle-2 event-filter refactor has not yet
+been manually retested on that desktop or against Qt6. The static and runtime checks are not a
 formal proof or a security audit.

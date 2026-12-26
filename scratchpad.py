@@ -1,6 +1,4 @@
-"""A fifteen-button, memory-only scratchpad using the native Scintilla widget.
-
-"""
+"""Memory-only fifteen-button scratchpad using native Scintilla."""
 
 import sys
 from collections.abc import Callable, Sequence
@@ -115,30 +113,34 @@ class Editor(S):
 
     def __init__(self, dispatch: Callable[[str], bool]) -> None:
         super().__init__()
-        self.dispatch = dispatch
-        self.shortcuts_enabled = True
+        self.dispatch: Callable[[str], bool] = dispatch
+        self.shortcuts_enabled: bool = True
         self.setAcceptDrops(False)
         viewport = self.viewport()
         if viewport is None:
             raise RuntimeError("Scintilla viewport is unavailable")
         viewport.setAcceptDrops(False)
+        # Both editor and viewport receive Qt events. Filter before native
+        # QScintilla processing; unrelated events pass through unchanged.
+        self.installEventFilter(self)
+        viewport.installEventFilter(self)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         # Scintilla has its own document and key bindings; configure the
         # byte encoding and clear commands before accepting user input.
         send = self.SendScintilla
-        send(S.SCI_SETCODEPAGE, S.SC_CP_UTF8)
-        send(S.SCI_SETEOLMODE, S.SC_EOL_LF)
-        send(S.SCI_SETMULTIPLESELECTION, 1)
-        send(S.SCI_SETADDITIONALSELECTIONTYPING, 1)
-        send(S.SCI_SETVIRTUALSPACEOPTIONS, 0)
-        send(S.SCI_SETWRAPMODE, S.SC_WRAP_WORD)
-        send(S.SCI_SETMARGINS, 0)
-        send(S.SCI_USEPOPUP, 0)
-        send(S.SCI_CLEARALLCMDKEYS)
+        _ = send(S.SCI_SETCODEPAGE, S.SC_CP_UTF8)
+        _ = send(S.SCI_SETEOLMODE, S.SC_EOL_LF)
+        _ = send(S.SCI_SETMULTIPLESELECTION, 1)
+        _ = send(S.SCI_SETADDITIONALSELECTIONTYPING, 1)
+        _ = send(S.SCI_SETVIRTUALSPACEOPTIONS, 0)
+        _ = send(S.SCI_SETWRAPMODE, S.SC_WRAP_WORD)
+        _ = send(S.SCI_SETMARGINS, 0)
+        _ = send(S.SCI_USEPOPUP, 0)
+        _ = send(S.SCI_CLEARALLCMDKEYS)
         # A scratchpad has no undo history, including native undo storage.
-        send(S.SCI_SETUNDOCOLLECTION, 0)
-        send(S.SCI_EMPTYUNDOBUFFER)
+        _ = send(S.SCI_SETUNDOCOLLECTION, 0)
+        _ = send(S.SCI_EMPTYUNDOBUFFER)
         self.apply_palette()
 
     def apply_palette(self) -> None:
@@ -155,19 +157,21 @@ class Editor(S):
             return rgb.red() | rgb.green() << 8 | rgb.blue() << 16
 
         send = self.SendScintilla
-        send(
+        _ = send(
             S.SCI_STYLESETFONT, S.STYLE_DEFAULT, font.family().encode("utf-8")
         )
-        send(S.SCI_STYLESETSIZE, S.STYLE_DEFAULT, max(10, font.pointSize()))
-        send(S.SCI_STYLESETFORE, S.STYLE_DEFAULT, color(role.Text))
-        send(S.SCI_STYLESETBACK, S.STYLE_DEFAULT, color(role.Base))
-        send(S.SCI_STYLECLEARALL)
-        send(S.SCI_SETSELFORE, 1, color(role.HighlightedText))
-        send(S.SCI_SETSELBACK, 1, color(role.Highlight))
-        send(S.SCI_SETADDITIONALSELFORE, color(role.HighlightedText))
-        send(S.SCI_SETADDITIONALSELBACK, color(role.Highlight))
-        send(S.SCI_SETCARETFORE, color(role.Text))
-        send(S.SCI_SETADDITIONALCARETFORE, color(role.Text))
+        _ = send(
+            S.SCI_STYLESETSIZE, S.STYLE_DEFAULT, max(10, font.pointSize())
+        )
+        _ = send(S.SCI_STYLESETFORE, S.STYLE_DEFAULT, color(role.Text))
+        _ = send(S.SCI_STYLESETBACK, S.STYLE_DEFAULT, color(role.Base))
+        _ = send(S.SCI_STYLECLEARALL)
+        _ = send(S.SCI_SETSELFORE, 1, color(role.HighlightedText))
+        _ = send(S.SCI_SETSELBACK, 1, color(role.Highlight))
+        _ = send(S.SCI_SETADDITIONALSELFORE, color(role.HighlightedText))
+        _ = send(S.SCI_SETADDITIONALSELBACK, color(role.Highlight))
+        _ = send(S.SCI_SETCARETFORE, color(role.Text))
+        _ = send(S.SCI_SETADDITIONALCARETFORE, color(role.Text))
 
     def length(self) -> int:
         """Return the native document byte length."""
@@ -178,7 +182,7 @@ class Editor(S):
         # Use a writable buffer and byte lengths rather than QString indices.
         size = self.length()
         data = bytearray(size + 1)
-        self.SendScintilla(S.SCI_GETTEXT, size + 1, sip.voidptr(data))
+        _ = self.SendScintilla(S.SCI_GETTEXT, size + 1, sip.voidptr(data))
         return bytes(data[:size])
 
     def raw_ranges(self) -> list[Range]:
@@ -202,30 +206,30 @@ class Editor(S):
         # On Scintilla 5.x, SETSELECTIONMODE toggles move-extends even
         # when the existing mode is already stream. Turn that latch off.
         if send(S.SCI_GETSELECTIONMODE) != S.SC_SEL_STREAM:
-            send(S.SCI_SETSELECTIONMODE, S.SC_SEL_STREAM)
+            _ = send(S.SCI_SETSELECTIONMODE, S.SC_SEL_STREAM)
         if send(S.SCI_GETMOVEEXTENDSSELECTION):
-            send(S.SCI_SETSELECTIONMODE, S.SC_SEL_STREAM)
+            _ = send(S.SCI_SETSELECTIONMODE, S.SC_SEL_STREAM)
         if not ranges:
-            send(S.SCI_SETEMPTYSELECTION, 0)
+            _ = send(S.SCI_SETEMPTYSELECTION, 0)
             return
         start, end = ranges[0]
-        send(S.SCI_SETSELECTION, end, start)
+        _ = send(S.SCI_SETSELECTION, end, start)
         for start, end in ranges[1:]:
-            send(S.SCI_ADDSELECTION, end, start)
+            _ = send(S.SCI_ADDSELECTION, end, start)
 
     def replace_ranges(self, ranges: Sequence[Range], data: bytes) -> None:
         """Remove the selected ranges and insert once at the first start."""
         send = self.SendScintilla
         pos = ranges[0][0] if ranges else send(S.SCI_GETCURRENTPOS)
         for start, end in reversed(ranges):
-            send(S.SCI_DELETERANGE, start, end - start)
+            _ = send(S.SCI_DELETERANGE, start, end - start)
         if data:
             # Explicit byte length also preserves embedded NUL characters.
-            send(S.SCI_SETTARGETRANGE, pos, pos)
-            send(S.SCI_REPLACETARGET, len(data), data)
+            _ = send(S.SCI_SETTARGETRANGE, pos, pos)
+            _ = send(S.SCI_REPLACETARGET, len(data), data)
         self.set_ranges([(pos + len(data), pos + len(data))])
-        send(S.SCI_CHOOSECARETX)
-        send(S.SCI_SCROLLCARET)
+        _ = send(S.SCI_CHOOSECARETX)
+        _ = send(S.SCI_SCROLLCARET)
 
     def delete_character(self, backwards: bool) -> bool:
         """Delete one Unicode character next to the main caret, preserving
@@ -241,9 +245,9 @@ class Editor(S):
         if 0 <= start < end <= length:
             # SCI_DELETERANGE removes only these bytes and lets Scintilla
             # adjust all existing selection anchors, carets and the main index.
-            send(S.SCI_DELETERANGE, start, end - start)
-            send(S.SCI_CHOOSECARETX)
-            send(S.SCI_SCROLLCARET)
+            _ = send(S.SCI_DELETERANGE, start, end - start)
+            _ = send(S.SCI_CHOOSECARETX)
+            _ = send(S.SCI_SCROLLCARET)
             return True
         return False
 
@@ -259,41 +263,48 @@ class Editor(S):
         ranges = union_ranges(self.raw_ranges(), True)
         carets = typing_carets(ranges, len(data), self.length())
         for start, end in reversed(ranges):
-            send(S.SCI_SETTARGETRANGE, start, end)
-            send(S.SCI_REPLACETARGET, len(data), data)
+            _ = send(S.SCI_SETTARGETRANGE, start, end)
+            _ = send(S.SCI_REPLACETARGET, len(data), data)
         self.set_ranges(carets)
-        send(S.SCI_CHOOSECARETX)
-        send(S.SCI_SCROLLCARET)
+        _ = send(S.SCI_CHOOSECARETX)
+        _ = send(S.SCI_SCROLLCARET)
 
     def move_cursor(self, key: int, extend: bool = False) -> None:
-        """Delegate movement, wrapped-line geometry and Unicode to Scintilla.
+        """Delegate movement, wrapping and Unicode to Scintilla."""
+        _ = self.SendScintilla(NAVIGATION[key][extend])
 
-        """
-        self.SendScintilla(NAVIGATION[key][extend])
-
-    def event(self, a0: QtCore.QEvent | None) -> bool:
-        """Consume shortcut overrides and route keyboard input explicitly."""
-        if a0 is None:
+    def eventFilter(
+        self, a0: QtCore.QObject | None, a1: QtCore.QEvent | None
+    ) -> bool:
+        """Intercept only restricted events before native widget processing."""
+        if a1 is None:
             return False
-        event = a0
-        if event.type() == Event.ShortcutOverride:
-            event.accept()
-            return True
-        if event.type() == Event.KeyPress and isinstance(
-            event, QtGui.QKeyEvent
+        kind = a1.type()
+        if kind == Event.ShortcutOverride:
+            a1.accept()
+        elif kind == Event.KeyPress and isinstance(a1, QtGui.QKeyEvent):
+            # Intercept Tab before QWidget uses it for focus traversal.
+            self._route_key_event(a1)
+        elif kind == Event.ContextMenu or (
+            kind
+            in (
+                Event.MouseButtonPress,
+                Event.MouseButtonRelease,
+                Event.MouseButtonDblClick,
+            )
+            and isinstance(a1, QtGui.QMouseEvent)
+            and a1.button() == Qt.MouseButton.MiddleButton
         ):
-            # Bypass QWidget's Tab-focus dispatch; Tab is normal text input.
-            self.keyPressEvent(event)
-            return True
-        return super().event(event)
+            # Never expose hidden editing actions or X11 PRIMARY paste.
+            a1.accept()
+        elif kind in (Event.DragEnter, Event.DragMove, Event.Drop):
+            a1.ignore()
+        else:
+            return super().eventFilter(a0, a1)
+        return True
 
-    def keyPressEvent(self, e: QtGui.QKeyEvent | None) -> None:
-        """Implement the keyboard allowlist, including physical keypad
-        identity.
-        """
-        if e is None:
-            return
-        event = e
+    def _route_key_event(self, event: QtGui.QKeyEvent) -> None:
+        """Dispatch allowed input, including physical keypad identity."""
         # Record physical keypad identity before normalizing modifier flags.
         # Linux Qt's native keysym and XKB scancode distinguish keypad aliases
         # from identical digits on the ordinary keyboard.
@@ -317,62 +328,14 @@ class Editor(S):
             keypad_navigation,
         )
         if decision[0] == "action":
-            self.dispatch(decision[1])
+            _ = self.dispatch(decision[1])
         elif decision[0] == "native":
-            self.SendScintilla(decision[1])
+            _ = self.SendScintilla(decision[1])
         elif decision[0] == "text":
             # Older QScintilla may crash on a Qt key event containing a
             # surrogate pair. Use the native byte-oriented replacement API.
             self.type_text(decision[1])
         event.accept()
-
-    def mousePressEvent(self, e: QtGui.QMouseEvent | None) -> None:
-        """Prevent primary-selection paste on middle mouse press."""
-        if e is None:
-            return
-        event = e
-        if event.button() == Qt.MouseButton.MiddleButton:
-            event.accept()  # X11 PRIMARY paste must not bypass normalization
-        else:
-            super().mousePressEvent(event)
-
-    def mouseReleaseEvent(self, e: QtGui.QMouseEvent | None) -> None:
-        """Prevent primary-selection paste on middle mouse release."""
-        if e is None:
-            return
-        event = e
-        if event.button() == Qt.MouseButton.MiddleButton:
-            event.accept()
-        else:
-            super().mouseReleaseEvent(event)
-
-    def contextMenuEvent(self, e: QtGui.QContextMenuEvent | None) -> None:
-        """Consume the context-menu event without exposing hidden commands."""
-        if e is None:
-            return
-        event = e
-        event.accept()
-
-    def dragEnterEvent(self, e: QtGui.QDragEnterEvent | None) -> None:
-        """Reject external dragged content."""
-        if e is None:
-            return
-        event = e
-        event.ignore()
-
-    def dragMoveEvent(self, e: QtGui.QDragMoveEvent | None) -> None:
-        """Keep external dragged content rejected while moving."""
-        if e is None:
-            return
-        event = e
-        event.ignore()
-
-    def dropEvent(self, e: QtGui.QDropEvent | None) -> None:
-        """Reject drops instead of bypassing the paste policy."""
-        if e is None:
-            return
-        event = e
-        event.ignore()
 
 
 class Scratchpad(QtWidgets.QWidget):
@@ -382,8 +345,10 @@ class Scratchpad(QtWidgets.QWidget):
         super().__init__()
         self.setWindowTitle("Scratchpad")
         self.setAcceptDrops(False)
-        self.clipboard = clipboard if clipboard is not None else Clipboard()
-        self.editor = Editor(self.perform)
+        self.clipboard: ClipboardAccess = (
+            clipboard if clipboard is not None else Clipboard()
+        )
+        self.editor: Editor = Editor(self.perform)
         self.buttons: dict[str, QtWidgets.QPushButton] = {}
         self.arrow_buttons: dict[str, QtWidgets.QPushButton] = {}
         layout = QtWidgets.QVBoxLayout(self)
@@ -397,17 +362,19 @@ class Scratchpad(QtWidgets.QWidget):
             button.setToolTip(shortcut)
             if name in ("backspace", "delete_forward"):
                 button.setAutoRepeat(True)
-            button.clicked.connect(partial(self._button_action, name))
+            _ = button.clicked.connect(partial(self._button_action, name))
             self.buttons[name] = button
             (toolbar if index < 6 else second_row).addWidget(button)
-        self.shortcut_toggle = QtWidgets.QPushButton("Shortcuts: On")
+        self.shortcut_toggle: QtWidgets.QPushButton = QtWidgets.QPushButton(
+            "Shortcuts: On"
+        )
         self.shortcut_toggle.setCheckable(True)
         self.shortcut_toggle.setChecked(True)
         self.shortcut_toggle.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.shortcut_toggle.setToolTip(
             "Toggle keyboard shortcuts, Backspace and physical arrow keys"
         )
-        self.shortcut_toggle.toggled.connect(self.set_shortcuts_enabled)
+        _ = self.shortcut_toggle.toggled.connect(self.set_shortcuts_enabled)
         second_row.addWidget(self.shortcut_toggle)
         # No keyboard accelerators: native arrow keys already navigate.
         # NoFocus ensures pressing a button never steals the editor's focus.
@@ -418,7 +385,7 @@ class Scratchpad(QtWidgets.QWidget):
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.setAutoRepeat(True)
             button.setMaximumWidth(48)
-            button.clicked.connect(partial(self._button_arrow, key))
+            _ = button.clicked.connect(partial(self._button_arrow, key))
             self.arrow_buttons[direction.lower()] = button
             second_row.addWidget(button)
         toolbar.addStretch()
@@ -426,15 +393,13 @@ class Scratchpad(QtWidgets.QWidget):
         layout.addLayout(toolbar)
         layout.addLayout(second_row)
         layout.addWidget(self.editor)
-        self.editor.SCN_UPDATEUI.connect(self.refresh_buttons)
+        _ = self.editor.SCN_UPDATEUI.connect(self.refresh_buttons)
         self.refresh_buttons()
         self.resize(920, 400)
         self.editor.setFocus()
 
     def _button_action(self, action: str, _checked: bool = False) -> None:
-        """Dispatch a clicked command and disregard the signal's check state.
-
-        """
+        """Dispatch the button command independently of its check state."""
         _ = self.perform(action)
 
     def _button_arrow(self, key: int, _checked: bool = False) -> None:
@@ -442,9 +407,7 @@ class Scratchpad(QtWidgets.QWidget):
         self.editor.move_cursor(key)
 
     def set_shortcuts_enabled(self, enabled: bool) -> None:
-        """Only keyboard dispatch changes; mouse-operated commands stay active.
-
-        """
+        """Toggle keyboard commands; leave mouse-operated commands active."""
         self.editor.shortcuts_enabled = enabled
         self.shortcut_toggle.setText(
             "Shortcuts: On" if enabled else "Shortcuts: Off"
@@ -469,12 +432,20 @@ class Scratchpad(QtWidgets.QWidget):
         if action in ("backspace", "delete_forward"):
             return editor.delete_character(action == "backspace")
         if action == "select_all":
-            editor.SendScintilla(S.SCI_SELECTALL)
+            _ = editor.SendScintilla(S.SCI_SELECTALL)
             return True
         if action == "invert_selection":
             editor.set_ranges(complement(editor.ranges(), editor.length()))
             return True
 
+        if action == "swap_clipboard":
+            # A whole-document swap must not consult the selected ranges.
+            return self._swap([(0, editor.length())], editor.contents())
+        return self._perform_selection_action(action)
+
+    def _perform_selection_action(self, action: str) -> bool:
+        """Apply a selection command or paste at the caret."""
+        editor = self.editor
         ranges = editor.ranges()
         if action in SELECTION_REQUIRED and not ranges:
             return False
@@ -485,10 +456,6 @@ class Scratchpad(QtWidgets.QWidget):
             return self._copy_selection(ranges, cut=action == "cut")
         if action == "paste":
             return self._paste(ranges)
-        if action == "swap_clipboard":
-            # Whole-document swap must ignore selection and preserve empty
-            # documents: raw contents avoid inventing a nonempty selection.
-            return self._swap([(0, editor.length())], editor.contents())
         if action == "swap_selected":
             return self._swap(
                 ranges, selection_bytes(editor.contents(), ranges)
@@ -496,9 +463,7 @@ class Scratchpad(QtWidgets.QWidget):
         raise ValueError("Unknown scratchpad action: " + action)
 
     def _copy_selection(self, ranges: list[Range], cut: bool) -> bool:
-        """Write and verify clipboard text before making any destructive cut.
-
-        """
+        """Verify the clipboard write before any destructive cut."""
         outgoing = normalize(selection_bytes(self.editor.contents(), ranges))
         if not self.clipboard.write(outgoing):
             return False

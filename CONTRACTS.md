@@ -70,11 +70,12 @@ with violating cases belonging to their relevant domain.
 | `Editor.__init__`, `apply_palette` (including local `color`) | Declarative widget configuration and palette mapping. |
 | `Editor.length`, `contents`, `raw_ranges`, `ranges`, `set_ranges` | Native Scintilla document and selection adapters. No independent selection algorithm here. |
 | `Editor.replace_ranges`, `delete_character`, `type_text`, `move_cursor` | Native byte-range editing and navigation adapters. Multi-caret planning and union are contracted; native mutation/position/selection semantics are checked on actual Scintilla widgets. |
-| `Editor.event`, `keyPressEvent`, `mousePressEvent`, `mouseReleaseEvent`, `contextMenuEvent`, `dragEnterEvent`, `dragMoveEvent`, `dropEvent` | Qt event delivery, dispatch or suppression wrappers; key policy is contracted separately. |
-| `Scratchpad.__init__`, `_button_action`, `_button_arrow`, `set_shortcuts_enabled`, `refresh_buttons`, `perform`, `_perform` | Widget construction, signal connections, button state and command dispatch. |
+| `Editor.eventFilter`, `_route_key_event` | Qt event delivery, dispatch or suppression wrappers; key policy is contracted separately. |
+| `Scratchpad.__init__`, `_button_action`, `_button_arrow`, `set_shortcuts_enabled`, `refresh_buttons`, `perform`, `_perform`, `_perform_selection_action` | Widget construction, signal connections, button state and command dispatch. |
 | `Scratchpad._copy_selection`, `_paste`, `_swap` | Thin I/O orchestration of contracted text operations, verified by real/fake clipboard tests; must not be declared pure. |
 | `main` | Qt event-loop bootstrap, not a pure transformation. |
-| `ClipboardAccess`, `_RoutePre`, `_RoutePost` protocol declarations and typed predicate records | Static interface/specification declarations with no additional application policy. |
+| `ClipboardAccess` protocol, `_UncheckedRouteArguments`, `_RouteOutcome`, `_RoutePre`, `_RoutePost` mapping/callable declarations and typed predicate records | Static interface/specification declarations with no additional application policy. |
+| `scratchpad_contracts.pre`, `ensure` | Thin typed delegates that return Deal’s original decorators; no application policy or replacement validation engine. |
 | Test methods and fixtures | Verification code, not application policy functions. |
 
 The Qt methods are not claimed to have 15 Deal contracts each. They are
@@ -86,8 +87,11 @@ substantive application logic is added.
 ## Verification
 
 The static-analysis refactor assigns predicates to typed records with their
-original messages and order. All runtime contract counts and negative
-controls remain unchanged. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
+original messages and order. Cycle 2 uses Deal’s short-form argument
+mapping for the route predicates, with no change in predicate expressions.
+The typed facade returns the installed Deal decorators; both the static
+extractor and the runtime introspection audit still identify all 130
+contracts. All runtime contract counts and negative controls remain unchanged. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
 
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of

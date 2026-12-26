@@ -1,0 +1,189 @@
+"""Clipboard, normalization and multi-selection regressions."""
+
+from typing import cast
+
+from scratchpad import (
+    Clipboard,
+    Key,
+    Mod,
+    QtCore,
+    QtGui,
+    S,
+    complement,
+    merge_ranges,
+    normalize,
+)
+from scratchpad_keys import ModifierFlags
+from tests.widget_fixture import (
+    WidgetTestCase,
+)
+
+
+class ClipboardTests(WidgetTestCase):
+    """Exercise the real Scintilla editor for this feature group."""
+
+    def test_normalization(self) -> None:
+        """Verify normalization."""
+        self.assertEqual(
+            normalize(b" \r\n\t first \t\rsecond \n\t "), b"first\nsecond"
+        )
+        self.assertEqual(normalize(b" \t\n "), b"")
+        self.assertEqual(normalize(b"  a\n  b  "), b"a\n  b")
+        self.assertEqual(normalize(" å 🙂 ".encode()), "å 🙂".encode())
+        self.assertEqual(
+            merge_ranges([(5, 1), (3, 7), (7, 9), (0, 0)]), [(1, 9)]
+        )
+
+    def test_exhaustive_complement_real_scintilla(self) -> None:
+        """Verify exhaustive complement real scintilla."""
+        self.document(b"abcdefgh")
+        for mask in range(256):
+            ranges = merge_ranges(
+                (i, i + 1) for i in range(8) if mask & (1 << i)
+            )
+            self.editor.set_ranges(ranges)
+            self.assertEqual(self.editor.ranges(), ranges)
+            self.assertTrue(self.action("invert_selection"))
+            self.assertEqual(self.editor.ranges(), complement(ranges, 8), mask)
+            self.assertTrue(self.action("invert_selection"))
+            self.assertEqual(self.editor.ranges(), ranges, mask)
+            self.assertEqual(self.editor.contents(), b"abcdefgh")
+
+    def test_copy_and_cut_disconnected(self) -> None:
+        """Verify copy and cut disconnected."""
+        self.document(b"one two three", [(0, 4), (7, 13)])
+        self.assertTrue(self.action("copy"))
+        self.assertEqual(self.clipboard.data, b"one  three")
+        self.assertEqual(self.editor.contents(), b"one two three")
+        self.assertTrue(self.action("cut"))
+        self.assertEqual(self.editor.contents(), b"two")
+        self.assertEqual(self.editor.ranges(), [])
+
+    def test_multirange_paste_and_unicode(self) -> None:
+        """Verify multirange paste and unicode."""
+        data = "å中🙂 Z".encode()
+        self.document(data, [(0, 2), (5, 9)])
+        self.clipboard.data = " ö\r\n ".encode()
+        self.assertTrue(self.action("paste"))
+        self.assertEqual(self.editor.contents(), "ö中 Z".encode())
+        self.assertEqual(self.editor.SendScintilla(S.SCI_GETCURRENTPOS), 2)
+
+    def test_paste_blank_does_not_erase(self) -> None:
+        """Verify paste blank does not erase."""
+        self.document(b"abc", [(0, 3)])
+        self.clipboard.data = b" \t\r\n"
+        self.assertFalse(self.action("paste"))
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.editor.ranges(), [(0, 3)])
+
+    def test_swap_whole_ignores_selection(self) -> None:
+        """Verify swap whole ignores selection."""
+        self.document(b"  one two  ", [(2, 5)])
+        self.clipboard.data = b"\r\n new \t\r\n"
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), b"new")
+        self.assertEqual(self.clipboard.data, b"one two")
+        self.assertEqual(self.editor.ranges(), [])
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), b"one two")
+        self.assertEqual(self.clipboard.data, b"new")
+
+    def test_swap_with_empty_clipboard_and_document(self) -> None:
+        """Verify swap with empty clipboard and document."""
+        self.document(b"abc")
+        self.clipboard.data = b""
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), b"")
+        self.assertEqual(self.clipboard.data, b"abc")
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.clipboard.data, b"")
+
+    def test_swap_selected_disconnected(self) -> None:
+        """Verify swap selected disconnected."""
+        self.document(b"one two three", [(0, 4), (7, 13)])
+        self.clipboard.data = b" X "
+        self.window.buttons["swap_selected"].click()
+        self.assertEqual(self.editor.contents(), b"Xtwo")
+        self.assertEqual(self.clipboard.data, b"one  three")
+        self.assertEqual(self.editor.ranges(), [])
+        self.assertFalse(self.window.buttons["swap_selected"].isEnabled())
+
+    def test_swap_selected_empty_selection(self) -> None:
+        """Verify swap selected empty selection."""
+        self.document(b"abc")
+        self.clipboard.data = b"new"
+        self.assertFalse(self.action("swap_selected"))
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.clipboard.data, b"new")
+
+    def test_nontext_and_failed_clipboard_protect_document(self) -> None:
+        """Verify nontext and failed clipboard protect document."""
+        self.document(b"abc", [(0, 3)])
+        self.clipboard.data = None
+        for action in ("paste", "swap_clipboard", "swap_selected"):
+            self.assertFalse(self.action(action))
+            self.assertEqual(self.editor.contents(), b"abc")
+        self.clipboard.data = b"original"
+        self.clipboard.fail_write = True
+        for action in ("cut", "swap_clipboard", "swap_selected"):
+            self.assertFalse(self.action(action))
+            self.assertEqual(self.editor.contents(), b"abc")
+            self.assertEqual(self.clipboard.data, b"original")
+
+    def test_nul_and_unicode_byte_boundaries(self) -> None:
+        """Verify nul and unicode byte boundaries."""
+        data = "å🙂".encode() + b"\x00" + "中".encode()
+        self.document(data, [(2, 6), (7, 10)])
+        self.assertTrue(self.action("copy"))
+        self.assertEqual(self.clipboard.data, "🙂中".encode())
+        self.assertTrue(self.action("invert_selection"))
+        self.assertEqual(self.editor.ranges(), [(0, 2), (6, 7)])
+        self.assertTrue(self.action("copy"))
+        self.assertEqual(self.clipboard.data, "å".encode() + b"\x00")
+        self.clipboard.data = b"A\x00B"
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), b"A\x00B")
+        self.assertEqual(self.clipboard.data, data)
+
+    def test_actual_clipboard_swap_integration(self) -> None:
+        """Verify actual clipboard swap integration."""
+        clipboard = Clipboard()
+        self.window.clipboard = clipboard
+        self.document("  å middle 中  ".encode())
+        self.editor.set_ranges([(2, 4), (12, 15)])
+        self.assertTrue(clipboard.write("🙂".encode()))
+        self.assertTrue(self.action("swap_clipboard"))
+        self.assertEqual(self.editor.contents(), "🙂".encode())
+        self.assertEqual(clipboard.read(), "å middle 中".encode())
+        self.editor.set_ranges([(0, 4)])
+        self.assertTrue(self.action("swap_selected"))
+        self.assertEqual(self.editor.contents(), "å middle 中".encode())
+        self.assertEqual(clipboard.read(), "🙂".encode())
+
+    def test_auto_repeat_does_not_swap_repeatedly(self) -> None:
+        """Verify auto repeat does not swap repeatedly."""
+        self.document(b"abc")
+        self.clipboard.data = b"X"
+        event = QtGui.QKeyEvent(
+            QtCore.QEvent.Type.KeyPress,
+            Key.Key_X,
+            cast(ModifierFlags, Mod.ControlModifier | Mod.ShiftModifier),
+            "",
+            True,
+        )
+        _ = self.app.sendEvent(self.editor, event)
+        self.assertEqual(self.editor.contents(), b"abc")
+        self.assertEqual(self.clipboard.data, b"X")
+
+    def test_actual_qt_clipboard_roundtrip(self) -> None:
+        """Verify actual qt clipboard roundtrip."""
+        clipboard = Clipboard()
+        self.assertTrue(clipboard.write("å中🙂".encode()))
+        self.assertEqual(clipboard.read(), "å中🙂".encode())
+        self.assertTrue(clipboard.write(b""))
+        self.assertEqual(clipboard.read(), b"")
+        mime = QtCore.QMimeData()
+        mime.setData("application/octet-stream", b"binary")
+        clipboard.qt.setMimeData(mime)
+        self.assertIsNone(clipboard.read())

@@ -267,8 +267,10 @@ POST: dict[
     ],
     route_key: [
         (
-            ("disabled keypad navigation aliases "
-             "consumed before text or commands"),
+            (
+                "disabled keypad navigation aliases "
+                "consumed before text or commands"
+            ),
             (int(Key.Key_2), N, False, False, "2", True),
             ("text", "2"),
         ),
@@ -303,8 +305,10 @@ POST: dict[
             ("ignore", None),
         ),
         (
-            ("disabled physical arrows consumed "
-             "regardless of modifiers or repeat"),
+            (
+                "disabled physical arrows consumed "
+                "regardless of modifiers or repeat"
+            ),
             (LEFT, SHIFT, False, True, ""),
             ("native", NAVIGATION[LEFT][True]),
         ),
@@ -365,12 +369,12 @@ class ContractTests(unittest.TestCase):
                             deal.PreContractError, name.split(",")[0]
                         ),
                     ):
-                        function(*args)
+                        _ = function(*args)
                 for name, args, incorrect in POST[function]:
                     with self.subTest(ensure=name):
                         # Verify the inputs themselves satisfy every
                         # precondition.
-                        function(*args)
+                        _ = function(*args)
                         with self.assertRaises(deal.PostContractError):
                             post[name].validate(*args, result=incorrect)
 
@@ -499,7 +503,7 @@ class ContractTests(unittest.TestCase):
             (6, 0xFFB6, 85),
             (8, 0xFFB8, 80),
         ):
-            key = int(getattr(Key, f"Key_{digit}"))
+            key = ord(str(digit))
             for mods, native, scan, xkb in (
                 (Mod.KeypadModifier, 0, 0, False),
                 (N, keysym, 0, True),
@@ -556,4 +560,38 @@ class ContractTests(unittest.TestCase):
         ):
             self.assertFalse(
                 is_keypad_navigation(int(key), Mod.KeypadModifier, 0, 0, True)
+            )
+
+    def test_route_keyword_binding_and_default_keypad_state(self) -> None:
+        """Deal binds named inputs and fills the omitted optional argument."""
+        self.assertEqual(
+            route_key(
+                key=A, modifiers=N, enabled=False, repeat=False, value="a"
+            ),
+            ("text", "a"),
+        )
+        self.assertEqual(
+            route_key(
+                key=A,
+                modifiers=N,
+                enabled=False,
+                repeat=False,
+                value="a",
+                keypad_navigation=True,
+            ),
+            ("ignore", None),
+        )
+        # Use a deliberately invalid runtime value through the existing
+        # generic test boundary, rather than weakening the typed public API.
+        check = cast(Callable[..., object], route_key)
+        with self.assertRaisesRegex(
+            deal.PreContractError, "explicit keypad navigation classification"
+        ):
+            _ = check(
+                key=A,
+                modifiers=N,
+                enabled=False,
+                repeat=False,
+                value="a",
+                keypad_navigation="invalid",
             )

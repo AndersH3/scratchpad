@@ -9,9 +9,11 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Callable
 from enum import Enum
-from typing import TYPE_CHECKING, Literal, Protocol, TypedDict, cast
+from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
-import deal
+# Retain the conventional deal.* decorator spelling for Deal's own
+# static checker. The facade delegates directly to the installed library.
+import scratchpad_contracts as deal
 
 # Check the Scintilla binding first. Qt6 itself may be installed without
 # QScintilla, in which case the application must use Qt5 consistently.
@@ -192,9 +194,9 @@ _EMULATED_ALTGR = (_ALTGR, _ALTGR | Mod.ShiftModifier)
 class _AcceptsTextPredicates(TypedDict):
     """Typed validators for accepts_text; each field has its own witness."""
 
-    pre_01: Callable[[str, int, ModifierFlags], bool]
-    pre_02: Callable[[str, int, ModifierFlags], bool]
-    pre_03: Callable[[str, int, ModifierFlags], bool]
+    pre_01: Callable[[str, int, object], bool]
+    pre_02: Callable[[str, object, ModifierFlags], bool]
+    pre_03: Callable[[object, int, ModifierFlags], bool]
     ensure_04: Callable[[str, int, ModifierFlags, bool], bool]
     ensure_05: Callable[[str, int, ModifierFlags, bool], bool]
     ensure_06: Callable[[str, int, ModifierFlags, bool], bool]
@@ -208,7 +210,7 @@ class _AcceptsTextPredicates(TypedDict):
     ensure_14: Callable[[str, int, ModifierFlags, bool], bool]
     ensure_15: Callable[[str, int, ModifierFlags, bool], bool]
     ensure_16: Callable[[str, int, ModifierFlags, bool], bool]
-    ensure_17: Callable[[str, int, ModifierFlags, bool], bool]
+    ensure_17: Callable[[str, int, ModifierFlags, object], bool]
 
 
 _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
@@ -374,11 +376,11 @@ class _IsKeypadNavigationPredicates(TypedDict):
     witness.
     """
 
-    pre_01: Callable[[int, ModifierFlags, int, int, bool], bool]
-    pre_02: Callable[[int, ModifierFlags, int, int, bool], bool]
-    pre_03: Callable[[int, ModifierFlags, int, int, bool], bool]
-    pre_04: Callable[[int, ModifierFlags, int, int, bool], bool]
-    pre_05: Callable[[int, ModifierFlags, int, int, bool], bool]
+    pre_01: Callable[[int, ModifierFlags, int, int, object], bool]
+    pre_02: Callable[[int, ModifierFlags, int, object, bool], bool]
+    pre_03: Callable[[int, ModifierFlags, object, int, bool], bool]
+    pre_04: Callable[[int, object, int, int, bool], bool]
+    pre_05: Callable[[object, ModifierFlags, int, int, bool], bool]
     ensure_06: Callable[[int, ModifierFlags, int, int, bool, bool], bool]
     ensure_07: Callable[[int, ModifierFlags, int, int, bool, bool], bool]
     ensure_08: Callable[[int, ModifierFlags, int, int, bool, bool], bool]
@@ -386,7 +388,7 @@ class _IsKeypadNavigationPredicates(TypedDict):
     ensure_10: Callable[[int, ModifierFlags, int, int, bool, bool], bool]
     ensure_11: Callable[[int, ModifierFlags, int, int, bool, bool], bool]
     ensure_12: Callable[[int, ModifierFlags, int, int, bool, bool], bool]
-    ensure_13: Callable[[int, ModifierFlags, int, int, bool, bool], bool]
+    ensure_13: Callable[[int, ModifierFlags, int, int, bool, object], bool]
 
 
 _IS_KEYPAD_NAVIGATION_PREDICATES: _IsKeypadNavigationPredicates = {
@@ -587,38 +589,34 @@ Route = (
 )
 
 
-class _RoutePre(Protocol):
-    """Deal calls preconditions with the original optional keypad argument."""
+class _UncheckedRouteArguments(TypedDict):
+    """Values at the runtime validation boundary may have any type."""
 
-    def __call__(
-        self,
-        key: int,
-        modifiers: ModifierFlags,
-        enabled: bool,
-        repeat: bool,
-        value: str,
-        keypad_navigation: bool = False,
-    ) -> bool:
-        """Evaluate this Deal predicate with the original call signature."""
-        raise NotImplementedError
+    key: object
+    modifiers: object
+    enabled: object
+    repeat: object
+    value: object
+    keypad_navigation: object
 
 
-class _RoutePost(Protocol):
-    """Deal passes the hypothetical or actual result by keyword."""
+class _RouteOutcome(TypedDict):
+    """Deal supplies validated arguments plus the proposed result."""
 
-    def __call__(
-        self,
-        key: int,
-        modifiers: ModifierFlags,
-        enabled: bool,
-        repeat: bool,
-        value: str,
-        keypad_navigation: bool = False,
-        *,
-        result: Route,
-    ) -> bool:
-        """Evaluate this Deal predicate with the original call signature."""
-        raise NotImplementedError
+    key: int
+    modifiers: ModifierFlags
+    enabled: bool
+    repeat: bool
+    value: str
+    keypad_navigation: bool
+    result: object
+
+
+# Deal supports short validators accepting exactly one parameter named "_".
+# Its AttrDict contains the original arguments, filled defaults and result;
+# using its ordinary mapping interface retains each independent predicate.
+_RoutePre = Callable[[_UncheckedRouteArguments], bool]
+_RoutePost = Callable[[_RouteOutcome], bool]
 
 
 class _RouteKeyPredicates(TypedDict):
@@ -645,131 +643,126 @@ class _RouteKeyPredicates(TypedDict):
 
 _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
     # Unicode event payload
-    "pre_01": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False: (
-        isinstance(value, str)
-    ),
+    "pre_01": lambda _: isinstance(_["value"], str),
     # explicit auto-repeat state
-    "pre_02": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False: (
-        isinstance(repeat, bool)
-    ),
+    "pre_02": lambda _: isinstance(_["repeat"], bool),
     # explicit shortcut state
-    "pre_03": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False: (
-        isinstance(enabled, bool)
-    ),
+    "pre_03": lambda _: isinstance(_["enabled"], bool),
     # Qt modifier representation
-    "pre_04": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False: (
-        isinstance(modifiers, (Mod, type(Mod.NoModifier | Mod.ShiftModifier)))
+    "pre_04": lambda _: isinstance(
+        _["modifiers"], (Mod, type(Mod.NoModifier | Mod.ShiftModifier))
     ),
     # Qt key code
-    "pre_05": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False: (
-        isinstance(key, int)
-    ),
+    "pre_05": lambda _: isinstance(_["key"], int),
     # explicit keypad navigation classification
-    "pre_06": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False: (
-        isinstance(keypad_navigation, bool)
-    ),
+    "pre_06": lambda _: isinstance(_["keypad_navigation"], bool),
     # all other events consumed
-    "ensure_07": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
+    "ensure_07": lambda _: (
         not (
-            _shortcut(key, modifiers) is None
+            _shortcut(_["key"], _["modifiers"]) is None
             and (
-                enabled or (key not in ARROW_KEYS and (not keypad_navigation))
+                _["enabled"]
+                or (
+                    _["key"] not in ARROW_KEYS and (not _["keypad_navigation"])
+                )
             )
-            and (not _native_navigation(key, modifiers))
-            and (not _native_edit(key, modifiers))
-            and (not accepts_text(value, key, modifiers))
+            and (not _native_navigation(_["key"], _["modifiers"]))
+            and (not _native_edit(_["key"], _["modifiers"]))
+            and (not accepts_text(_["value"], _["key"], _["modifiers"]))
         )
-        or result == ("ignore", None)
+        or _["result"] == ("ignore", None)
     ),
     # permitted Unicode input unchanged
-    "ensure_08": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
+    "ensure_08": lambda _: (
         not (
-            _shortcut(key, modifiers) is None
+            _shortcut(_["key"], _["modifiers"]) is None
             and (
-                enabled or (key not in ARROW_KEYS and (not keypad_navigation))
+                _["enabled"]
+                or (
+                    _["key"] not in ARROW_KEYS and (not _["keypad_navigation"])
+                )
             )
-            and (not _native_navigation(key, modifiers))
-            and (not _native_edit(key, modifiers))
-            and accepts_text(value, key, modifiers)
+            and (not _native_navigation(_["key"], _["modifiers"]))
+            and (not _native_edit(_["key"], _["modifiers"]))
+            and accepts_text(_["value"], _["key"], _["modifiers"])
         )
-        or result == ("text", value)
+        or _["result"] == ("text", _["value"])
     ),
     # Return and Tab always available
-    "ensure_09": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
+    "ensure_09": lambda _: (
         not (
-            _native_edit(key, modifiers) and (enabled or not keypad_navigation)
+            _native_edit(_["key"], _["modifiers"])
+            and (_["enabled"] or not _["keypad_navigation"])
         )
-        or result == ("native", EDIT_KEYS[key])
+        or _["result"] == ("native", EDIT_KEYS[_["key"]])
     ),
     # permitted ordinary and extended navigation preserved
-    "ensure_10": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
+    "ensure_10": lambda _: (
         not (
-            _native_navigation(key, modifiers)
+            _native_navigation(_["key"], _["modifiers"])
             and (
-                enabled or (key not in ARROW_KEYS and (not keypad_navigation))
+                _["enabled"]
+                or (
+                    _["key"] not in ARROW_KEYS and (not _["keypad_navigation"])
+                )
             )
         )
-        or result
-        == ("native", NAVIGATION[key][modifiers == Mod.ShiftModifier])
+        or _["result"]
+        == (
+            "native",
+            NAVIGATION[_["key"]][_["modifiers"] == Mod.ShiftModifier],
+        )
     ),
     # disabled physical arrows consumed regardless of modifiers or repeat
-    "ensure_11": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
-        enabled or key not in ARROW_KEYS or result == ("ignore", None)
+    "ensure_11": lambda _: (
+        _["enabled"]
+        or _["key"] not in ARROW_KEYS
+        or _["result"] == ("ignore", None)
     ),
     # disabled keypad navigation aliases consumed before text or commands
-    "ensure_12": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
-        enabled
-        or not keypad_navigation
-        or key in ARROW_KEYS
-        or (result == ("ignore", None))
+    "ensure_12": lambda _: (
+        _["enabled"]
+        or not _["keypad_navigation"]
+        or _["key"] in ARROW_KEYS
+        or (_["result"] == ("ignore", None))
     ),
     # other commands never auto-repeat
-    "ensure_13": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
+    "ensure_13": lambda _: (
         not (
-            _shortcut(key, modifiers) not in (None, "backspace")
-            and enabled
-            and repeat
+            _shortcut(_["key"], _["modifiers"]) not in (None, "backspace")
+            and _["enabled"]
+            and _["repeat"]
         )
-        or result == ("ignore", None)
+        or _["result"] == ("ignore", None)
     ),
     # backwards deletion may auto-repeat
-    "ensure_14": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
-        not (_shortcut(key, modifiers) == "backspace" and enabled and repeat)
-        or result == ("action", "backspace")
+    "ensure_14": lambda _: (
+        not (
+            _shortcut(_["key"], _["modifiers"]) == "backspace"
+            and _["enabled"]
+            and _["repeat"]
+        )
+        or _["result"] == ("action", "backspace")
     ),
     # enabled single command dispatch
-    "ensure_15": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
+    "ensure_15": lambda _: (
         not (
-            _shortcut(key, modifiers) is not None and enabled and (not repeat)
+            _shortcut(_["key"], _["modifiers"]) is not None
+            and _["enabled"]
+            and (not _["repeat"])
         )
-        or result == ("action", _shortcut(key, modifiers))
+        or _["result"] == ("action", _shortcut(_["key"], _["modifiers"]))
     ),
     # disabled commands consumed
-    "ensure_16": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
-        not (_shortcut(key, modifiers) is not None and (not enabled))
-        or result == ("ignore", None)
+    "ensure_16": lambda _: (
+        not (
+            _shortcut(_["key"], _["modifiers"]) is not None
+            and (not _["enabled"])
+        )
+        or _["result"] == ("ignore", None)
     ),
     # one recognized route with payload
-    "ensure_17": lambda key, modifiers, enabled, repeat, value,
-    keypad_navigation=False, *, result: (
-        _valid_route(result)
-    ),
+    "ensure_17": lambda _: _valid_route(_["result"]),
 }
 
 
@@ -805,13 +798,15 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
 )
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_11"],
-    message=("disabled physical arrows consumed "
-             "regardless of modifiers or repeat"),
+    message=(
+        "disabled physical arrows consumed regardless of modifiers or repeat"
+    ),
 )
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_12"],
-    message=("disabled keypad navigation aliases "
-             "consumed before text or commands"),
+    message=(
+        "disabled keypad navigation aliases consumed before text or commands"
+    ),
 )
 @deal.ensure(
     _ROUTE_KEY_PREDICATES["ensure_13"],

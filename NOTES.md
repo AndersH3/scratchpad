@@ -85,10 +85,26 @@ the application does not implement its own Unicode cursor or layout engine.
 They operate with shortcuts enabled or disabled; physical arrow keys do not
 operate when shortcuts are off.
 
-Deal checks the seven substantive policy functions at runtime. Contract
+Deal checks the eight substantive policy functions at runtime. Contract
 predicates use independent properties or case-specific expectations rather
 than re-running the production function and comparing it to itself. The
 negative-control test invokes each input/output predicate with a violating
 case. Native adapters and specification helpers have documented exclusions
 in [CONTRACTS.md](CONTRACTS.md). No new file operations or session state were
 added.
+
+
+## Cycle 2 event and contract adapters
+
+The editor installs Qt's event filter on itself and its Scintilla viewport.
+Keyboard shortcuts and native keypad metadata are handled before the
+standard QWidget focus/command processing; restricted mouse/context/drop
+events are consumed or ignored as appropriate. Ordinary mouse selection,
+input-method events and other unhandled events remain native. The
+dispatcher separates whole-document actions from selection operations.
+
+The typed Deal facade delegates to the installed library; it does not
+reimplement validation. Deal's supported short-form mapping preserves the
+original route_key argument signature, default flag, and individual
+predicate logic. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) for the
+before/after checks, including the static extractor and runtime audit.
