@@ -996,3 +996,11 @@ event commit SHA (Git exit 128). Workflow-only follow-up checks out
 the branch ref and prints the actual Git revision, rather than assuming
 the event SHA is resolvable. Application verification counts above
 are unchanged; native Windows results remain pending.
+
+Second Windows CI attempt (run 52059827931, job 160970081166) also
+failed during checkout, now with the explicit diagnostic
+`mismatched algorithms: client sha1; server sha256`. The next workflow
+revision sets the runner's Git initialization hash algorithm using
+the event SHA length, and checks the actual revision equals the
+triggering commit before executing tests. No application checks ran
+in either failed CI attempt.

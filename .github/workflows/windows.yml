@@ -14,6 +14,16 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
+      - name: Match Git object format to event SHA
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_SHA -match '^[a-f0-9]{64}$') {
+            'GIT_DEFAULT_HASH=sha256' >> $env:GITHUB_ENV
+          } elseif ($env:GITHUB_SHA -match '^[a-f0-9]{40}$') {
+            'GIT_DEFAULT_HASH=sha1' >> $env:GITHUB_ENV
+          } else {
+            throw 'Unrecognized Git object identifier'
+          }
       - name: Check out source
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -23,8 +33,14 @@ jobs:
       - name: Record checked-out revision
         shell: pwsh
         run: |
-          git rev-parse HEAD
+          git rev-parse --show-object-format
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host "Checked out: $revision; expected: $env:GITHUB_SHA"
+          if ($revision -ne $env:GITHUB_SHA) {
+            throw 'Branch advanced; rerun the workflow for the new revision'
+          }
       - name: Set up x64 CPython
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
