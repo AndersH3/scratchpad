@@ -4,21 +4,116 @@
 
 - Project: [AndersH3/scratchpad](https://github.com/AndersH3/scratchpad)
 - Date of this revision: 2026-12-27 (UTC)
-- AI system: OpenAI ChatGPT (GPT-6.2), with a Python shell, GitHub
-  connector and web research tools.
+- AI systems: Google Gemini (original design and ZIP generation; exact
+  model/version unknown), and OpenAI ChatGPT (GPT-6.2, subsequent
+  implementation and this disclosure), with a Python shell, GitHub
+  connector, browser and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `1f093c7f22b3b3010f24e897d14c87328d330fed0d445cfc12985f35a4284810`
+  `136be23c29c59327fba9da0fff1b42ad9478df01e81f2770eb75014311d53216`
 
 ## Scope and provenance
 
-The repository began with a user-provided scratchpad ZIP. The provenance
-and authorship of every line of that original material have not been
-independently established. The previous standalone Python/QScintilla
-implementation and subsequent toolbar/shortcut changes were developed with
-AI assistance during this conversation. Earlier commits and the original
-material remain in the Git history. No claim is made that the original ZIP
-or all historic library code was written by AI.
+### Original design and ZIP generation — Google Gemini (2026-12-24)
+
+The original scratchpad project was developed in a conversation between
+**Anders Hellström** (requirements, design direction and repository owner)
+and **Google Gemini** (AI research, suggested designs, prototype code,
+configuration and archive generation). The repository owner identified
+the participants and supplied the original archive to OpenAI ChatGPT for
+import into GitHub.
+
+Primary source: [Minimal GUI Editors — shared Google Gemini conversation](https://share.gemini.google/cueGwS5C2okM).
+ChatGPT opened and reviewed all twelve prompt/response exchanges on
+2026-12-27. The shared page displays creation on December 24, 2026 at
+10:58 AM and publication on December 27, 2026 at 06:13 AM (the page
+does not specify the time zone). Its displayed mode is "Everyday help";
+the exact Gemini model/version is not disclosed by the shared page.
+The page labels the participants "You" and "Gemini"; the identification
+of "You" as Anders Hellström is confirmed by the repository owner.
+
+The original conversation established the following design history:
+
+- Anders wanted the smallest maintainable open-source GUI editor in
+  application code, excluding the size of dependencies. Gemini compared
+  existing editing engines and proposed using library functionality.
+- Anders specified a replacement for the normal menu: five buttons for
+  Cut, Copy, Paste, Select All and Invert Selection. Gemini identified
+  disconnected selection ranges as the key technical requirement,
+  initially provided a Tkinter prototype, and proposed Textadept with
+  Scintilla for native multiple selections.
+- At Anders's request, Gemini developed a Textadept Lua configuration
+  and illustrative GTK 3 and Qt 5/6 toolbar integration snippets.
+  Anders specified a clipboard-only scratchpad rather than a file
+  editor, chiefly exchanging text with text fields and online editors.
+  He requested trimming both leading and trailing whitespace/newlines;
+  Gemini's finalized design normalized line endings, removed spaces
+  and tabs before line breaks, and trimmed those boundary characters.
+- In turn 12 Anders asked Gemini to put the work in
+  `AndersH3/scratchpad`. Gemini stated that it could not access GitHub
+  and instead generated `scratchpad.zip` using Python's standard
+  `zipfile` module. Its displayed execution output reports a successful
+  ZIP integrity check, a Python syntax parse of the Tkinter prototype,
+  seven archive members and a total archive size of 7,959 bytes.
+  The snippets were proposed integration code, not evidence that
+  Gemini built or tested a complete modified Textadept application.
+
+### Original artifact identity and import verification (2026-12-27)
+
+The user-provided original `scratchpad.zip` was retrieved from the
+earlier conversation's saved upload. ChatGPT computed the following
+identifiers from the actual archive bytes:
+
+- Filename: `scratchpad.zip`
+- Size: 7,959 bytes
+- SHA-256: `be8ae05d3168bbce71059b24f7486eb0b66f261c1c6a570fd7e19c48dce4e87b`
+- MD5 (legacy identifier only): `5fd4e64d51990080f82137555f990815`
+- ZIP CRC/integrity check: passed for every member.
+
+The repository's [historical ZIP import commit](https://github.com/AndersH3/scratchpad/commit/d795410721ba722d9fa84462baf0c02efff245f0eab4768ca4184711fb18f882)
+(`Import scratchpad project from ZIP archive`, 2026-12-24T10:43:55Z) records
+the seven paths below. ChatGPT retrieved the files at that exact
+historical revision and compared the decompressed ZIP member bytes with
+the corresponding Git file bytes. All seven matched byte for byte;
+their sizes also match Gemini's displayed archive-generation output.
+The original archive members and their SHA-256 identifiers are:
+
+| Original ZIP member | Uncompressed bytes | SHA-256 |
+|---|---:|---|
+| `README.md` | 4176 | `dee60acf664ad0f0c54299eb416183f4bf90f616af887b3b32a894b695761de8` |
+| `init.lua` | 4637 | `51d8e5b21d0ca51ccacca66bb0557008abb791a8d9accd92045a988de9bd97be` |
+| `patches/gtk_toolbar.c` | 1880 | `4ddb31f626a6fca81601b1912099a6aace49d946f0b7287fa2348393ef58170d` |
+| `patches/qt_toolbar.cpp` | 1640 | `0a3aaadcc3b57ebacfd3f9f59f1200179ec6661fbf7cbb0a3ba47f685f02c9d4` |
+| `prototypes/tkinter_scratchpad.py` | 2341 | `47b73aadb056f7ef6b7ba12fcfb5e33b432fc9bc86680f8ceb0b29205496225e` |
+| `NOTES.md` | 1656 | `8cad5601b601119db42ea8d207b4806b708cd8847299c74b461322e51f3a9b55` |
+| `.gitignore` | 65 | `ea23702afe7df5be4f9f38ff85cd6b8bfba16e387e333176c8dbcc269ccf9564` |
+
+This provides direct evidence connecting the owner-supplied ZIP,
+the shared Gemini conversation's inventory, and the historical Git
+import. It does not establish the origin or ownership of every line
+of code, certify the accuracy of Gemini's upstream software claims,
+or independently verify that the remote share's downloadable ZIP
+has the same archive hash (the local user-provided archive was used).
+The imported material remains recoverable from Git history.
+
+### Subsequent implementation — OpenAI ChatGPT
+
+After import, Anders directed the subsequent development, including a
+standalone Python/QScintilla implementation using Scintilla, changes to
+the toolbar, clipboard and selection behavior, keyboard routing, tab
+support, code refactoring, Deal contracts, static analysis, regression
+tests, documentation and the Windows port. These changes were developed
+with OpenAI ChatGPT assistance and are described in the revision history
+below. This is distinct from Google's Gemini-generated original ZIP.
+The project uses existing third-party libraries; see [CREDITS.md](CREDITS.md)
+and [LICENSE](LICENSE). Neither AI attribution nor the archive comparison
+implies independent verification of all licensing, authorship or
+correctness claims.
+
+The provenance update changes only this disclosure. The existing
+application source, tests and other files, and their integrity table,
+are unchanged. No application tests were rerun for this documentation-only
+revision.
 
 For the preceding refactoring revision, the AI read the parent repository
 files and generated or modified the source and documentation. The AI designed the two-row button layout,
