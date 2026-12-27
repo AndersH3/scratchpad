@@ -8,7 +8,7 @@
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `b37cd6d9d5b0faf13010aa4862a1211be370112d577180639d0249692fe370ad`
+  `095130104488f1bab7b68b556ac00c1d8f0d96023d55a59d55037be6620b9b0d`
 
 ## Scope and provenance
 
@@ -492,6 +492,25 @@ cycle 9 computer10 offscreen and Wayland run, but cycle 10 has not
 yet been tested on computer10's live desktop or computer5's Python
 3.15/Qt6 setup. No independent human review or formal proof is claimed.
 
+## README screenshot revision (2026-12-27)
+
+The owner supplied a screenshot of the running Scratchpad application as
+`scratchpad.png.gz` and requested that it appear in the README. The AI
+decompressed the supplied file, verified it was a valid 2127 × 1032 RGB
+PNG, visually inspected a scaled preview and stored the original PNG bytes
+without cropping, retouching or generation at `assets/scratchpad.png`.
+The AI chose placement below the introductory paragraphs, wrote descriptive
+alternative text, and updated the text-header audit description because the
+PNG is a binary asset. The original compressed upload is not included.
+No application source, contracts, tests or analyzer configuration changed.
+
+The owner also supplied a computer10 transcript showing a fast-forward to
+cycle 10 (0951301), zero actionable findings in all five analyzers (one
+approved Qt naming finding each in Pylint and Flake8), and all 102 offscreen
+tests passing in 3.563 seconds. This is owner-reported verification for the
+parent revision, not an independent AI test of the physical desktop.
+The screenshot revision changes only documentation and the image.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -570,12 +589,13 @@ included for context.
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
 | `.gitignore` | 149 | `e0871d6596f6759b5d8f588738abdee58ecf75fbc7191d32c71a8975074dc32f` | `c4fcf977cef1d70a55a1f945fc29a93f` |
-| `CONTRACTS.md` | 17609 | `c6ccdc51d794161f0c89dbd7e9d8e8f4255c5154419e0b7b6f500c9c7ff90133` | `dc410b9463b4d4d4c41dd5fa3bf927be` |
+| `CONTRACTS.md` | 17726 | `96a41d0157befbd08796fdb4e2d3ce086602c82dbe35272a7a0591e23fecf48b` | `0f51dc55387cc831841a462b9b70a932` |
 | `CREDITS.md` | 5190 | `ee16af8bb59aa77cd6ccba0749fb273582ec9658df0770b942376e0a7d76934b` | `63c3dc27069c50a1ab49eb4688c0ba69` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
 | `NOTES.md` | 15986 | `e18ec759c36365e178f3fa883a4b5d1e4de4c439e31a12402a9c05380dafa963` | `63e99d9ab3ab3c6a72ef367e07e5fdd8` |
-| `README.md` | 19629 | `fdb9f856bb795191b37c862ee31e653f0419fc19428e5daf570ee99e3fdd7478` | `5de1bd525260b797ff34faa4922c918e` |
+| `README.md` | 19796 | `a82fbe6196f0effc8024b1a90b4ae2d963c5690383a6a2833b2b9bc408f3dfb9` | `a7aa5eb769a381d83c25eca4a9236c76` |
 | `STATIC_ANALYSIS.md` | 53128 | `6fad31dba772f0022b2d96ffee9a93dfecf77ba6cfe0bc9bf0435495f9d65293` | `a08f77b2a3aaa27ffa29beb39096e7f3` |
+| `assets/scratchpad.png` | 72508 | `e60f03b23c611431a26fcbd1c70f65a026e17d6ca57db7e221483f39b8e9bb2c` | `383d097d4f8aa49458d029cef68f7a02` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
 | `prospector-native-qt.yaml` | 447 | `0d5b16cdb55e8c0a0b35b4364ec02cf9b4e14964a4c58e50ef41fc18f7da0eea` | `f4c6e8a8c47a204275bfcd94b2819b5f` |
 | `requirements-dev.txt` | 377 | `016b216229f1e7f273e34c26f24e9063453afd1c8a6f9f3b1bf5bfcf6ea5bf72` | `c168fabb66547f4628ca58593ed47d8f` |

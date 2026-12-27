@@ -11,6 +11,8 @@ an independent memory-only text area supporting true disconnected selections.
 The application does not open or save documents, restore sessions, offer menus,
 or maintain undo history. Closing the window discards all tabs without a prompt.
 
+![Scratchpad application window showing its two rows of editing controls and an empty tab](assets/scratchpad.png)
+
 ## Run on Debian 13
 
 Use Debian's native QScintilla binding and a virtual environment with access to
@@ -311,8 +313,8 @@ licenses. The program does not fork or redistribute their library sources.
 Every named Python function, predicate lambda and individual Deal
 declaration includes an explanatory source comment. Each project-authored
 source, test, configuration and documentation file starts with a purpose
-comment; the standard AGPL-3.0 LICENSE text is preserved as the sole
-header exception. See [CONTRACTS.md](CONTRACTS.md) for the per-file
+comment. The standard AGPL-3.0 LICENSE text is preserved unchanged; the
+user-provided PNG screenshot is a binary asset, not a source file. See [CONTRACTS.md](CONTRACTS.md) for the per-file
 comment audit (236 named functions, 272 predicate lambdas and 323 unique
 individual Deal declarations). The scope regression audits all 102 named
 production functions: eight policy functions have 15–20 contracts each,

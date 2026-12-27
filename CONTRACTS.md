@@ -179,8 +179,10 @@ There are 323 distinct individual source declarations; reused lifecycle
 checks attach to multiple concrete callable targets, yielding 414 actual
 runtime contracts. No contract is counted twice on the same callable.
 The 22 Python files and existing project-authored non-Python formats are
-checked automatically. All 33 non-license tracked files begin with a
-purpose comment. The standard AGPL-3.0 LICENSE is unchanged, not annotated.
+checked automatically. All 33 project-authored non-license text files begin
+with a purpose comment. The standard AGPL-3.0 LICENSE is unchanged, not
+annotated. The user-provided PNG screenshot is a binary documentation asset
+and is outside the text-header audit.
 The check verifies comment locations, not the accuracy of every English
 explanation. Test and predicate declarations remain documented even
 where independently applying Deal would be inappropriate.
