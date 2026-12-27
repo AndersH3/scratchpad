@@ -61,6 +61,9 @@ __all__ = [
 SELECTION_REQUIRED = frozenset(
     {"cut", "copy", "delete_selected", "swap_selected"}
 )
+# Win32 VK_NUMPAD2/4/6/8 identify physical arrow-position digit keys
+# even when the Windows Qt backend omits KeypadModifier.
+WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS = frozenset((0x62, 0x64, 0x66, 0x68))
 
 
 # Attach the documented native boundary pre/postconditions.
@@ -108,7 +111,17 @@ class Clipboard:
         self.qt.setText(data.decode("utf-8"))
         # QClipboard.setText has no success return. Read back before edits
         # that remove text. This is not a cross-process atomic transaction.
-        return self.read() == data
+        received = self.read()
+        if received == data:
+            return True
+        # Windows transports multiline text using CRLF. Accept only that
+        # newline representation difference, never trimmed or missing text.
+        return (
+            QtGui.QGuiApplication.platformName().lower() == "windows"
+            and received is not None
+            and received.replace(b"\r\n", b"\n")
+            == data.replace(b"\r\n", b"\n")
+        )
 
 
 class Editor(S):
@@ -404,8 +417,8 @@ class Editor(S):
             event.accept()
             return
         # Record physical keypad identity before normalizing modifier flags.
-        # Linux Qt's native keysym and XKB scancode distinguish keypad aliases
-        # from identical digits on the ordinary keyboard.
+        # XKB native codes are meaningful only on Linux XCB/Wayland;
+        # Windows exposes distinct virtual-key values for keypad digits.
         key, raw_mods = event.key(), event.modifiers()
         platform = QtGui.QGuiApplication.platformName().lower()
         xkb = platform == "xcb" or platform.startswith("wayland")
@@ -415,6 +428,9 @@ class Editor(S):
             event.nativeVirtualKey(),
             event.nativeScanCode(),
             xkb,
+        ) or (
+            platform == "windows"
+            and event.nativeVirtualKey() in WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS
         )
         mods = cast(ModifierFlags, raw_mods & ~Mod.KeypadModifier)
         decision = route_key(

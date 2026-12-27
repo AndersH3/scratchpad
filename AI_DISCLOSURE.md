@@ -8,7 +8,7 @@
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `095130104488f1bab7b68b556ac00c1d8f0d96023d55a59d55037be6620b9b0d`
+  `b8eec73dbd8d361813c1eafc1219193e17013e52d4c6819398794e18389186db`
 
 ## Scope and provenance
 
@@ -511,6 +511,58 @@ tests passing in 3.563 seconds. This is owner-reported verification for the
 parent revision, not an independent AI test of the physical desktop.
 The screenshot revision changes only documentation and the image.
 
+## Windows port revision (2026-12-27)
+
+The owner requested a Windows port. The AI chose Windows 11 x64 and
+CPython 3.13 with a pinned PyQt6 6.12.2 / Qt6 6.12.1 / SIP 13.13.1 /
+QScintilla 2.14.1 wheel environment rather than fork the editor. The
+same tabbed application, raw Scintilla widget, Deal 4.24.6, keyboard
+allowlist, 414 runtime contracts and source-scope exemptions remain.
+The AI added a Windows-only newline representation comparison to the
+clipboard write adapter and a backend-guarded fallback for documented
+Win32 keypad virtual-key values (VK_NUMPAD2/4/6/8). It wrote two regression
+tests, extended the existing text-header audit and added Windows setup,
+launch, optional PyInstaller build scripts and a Windows CI workflow.
+No new production Python function or contract-count exemption was added;
+every existing function retains its contracts. The AI chose pinned
+wheel dependencies, an unsigned one-folder local executable build and
+not to publish binary artifacts before Windows verification and review
+of redistribution license obligations. The user did not specify these
+implementation details.
+
+Verification by the AI: installed the exact pinned Qt6 runtime wheels
+on Linux CPython 3.13.5 (PyQt6 6.12.2, Qt runtime 6.12.1, Qt compiled
+version 6.12.0, QScintilla 2.14.1, SIP 13.13.1 and Deal 4.24.6).
+All 104 tests passed offscreen in 4.522 seconds with this stack and in
+4.495 seconds with the existing Debian PyQt5 stack. The complete
+five-analyzer gate exited 0: raw counts 1, 0, 0, 0, 1 with the same
+two approved Qt naming exceptions and zero actionable findings.
+The AI resolved/downloaded every pinned Windows x64 wheel for CPython
+3.13, including the Windows-specific PE and Win32 builder dependencies.
+The equivalent PyInstaller 6.22.3 one-folder Linux build completed and
+the offscreen executable stayed running until intentionally terminated
+after eight seconds. This was an ELF executable, not a Windows PE
+executable. The first build attempt identified a spec-relative data
+path issue; the commands were corrected and the build repeated
+successfully. The AI checked workflow syntax and pinned the two actions
+to verified upstream commit identifiers. The workflow is configured to
+test Windows offscreen, exercise the native clipboard, build and start
+the unsigned exe; no native Windows run has been completed by the AI.
+The local batch scripts and physical Windows keyboard, IME, clipboard
+interoperation, high-DPI behavior, code signing and portability to
+other Windows architectures require actual Windows testing. The
+existing Linux screenshot is retained and is not a screenshot of Windows.
+
+Upstream references consulted:
+- [Windows virtual key definitions](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes).
+- [PyQt6](https://pypi.org/project/PyQt6/6.12.2/),
+  [Qt6](https://pypi.org/project/PyQt6-Qt6/6.12.1/),
+  [SIP](https://pypi.org/project/PyQt6-sip/13.13.1/) and
+  [QScintilla](https://pypi.org/project/PyQt6-QScintilla/2.14.1/)
+  package and wheel metadata.
+- [PyInstaller usage](https://pyinstaller.org/en/stable/usage.html)
+  and [Windows hosted runners](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job).
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -561,7 +613,8 @@ third-party service as part of this revision.
 
 The AI tested the GUI offscreen rather than on the user's physical
 Wayland desktop; the user supplied successful earlier Wayland launch
-logs, including the tab feature. Qt6, other operating systems, complex input-method composition,
+logs, including the tab feature. The Windows port now has Linux offscreen Qt6 verification, but native
+Windows and other operating systems, complex input-method composition,
 real-desktop clipboard ownership and window-manager behavior still need
 testing. Deal's contract checks and negative controls provide useful
 evidence, not a formal proof of independence, safety or correctness; some
@@ -588,19 +641,24 @@ included for context.
 
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
-| `.gitignore` | 149 | `e0871d6596f6759b5d8f588738abdee58ecf75fbc7191d32c71a8975074dc32f` | `c4fcf977cef1d70a55a1f945fc29a93f` |
-| `CONTRACTS.md` | 17726 | `96a41d0157befbd08796fdb4e2d3ce086602c82dbe35272a7a0591e23fecf48b` | `0f51dc55387cc831841a462b9b70a932` |
-| `CREDITS.md` | 5190 | `ee16af8bb59aa77cd6ccba0749fb273582ec9658df0770b942376e0a7d76934b` | `63c3dc27069c50a1ab49eb4688c0ba69` |
+| `.github/workflows/windows.yml` | 2049 | `f8bdd206ffdfe1caffd5f750c43e38c19c92d1e000df24bb5be0dfccd199087f` | `8624452e9818658afde1befd47520c16` |
+| `.gitignore` | 193 | `708ba7520b3a32e3bd16196fa543be6bd610a81e7b18a615b19650c04a5f903d` | `5e7656ea36f0710a2dfa6b105beefd7e` |
+| `CONTRACTS.md` | 18295 | `a2060f9aee1536e21ecf3280a59db8dd5739e2cd8265b34468a8ea233cba9562` | `9b0700e1e0fb8d31b22b65159db0308e` |
+| `CREDITS.md` | 6819 | `184da6c6331ee11330433cdcd28d6b734071a4dba41fea0b5e9d8b247b2923a3` | `568e0ffa447d6ddbb85f243e1f0e8e7f` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 15986 | `e18ec759c36365e178f3fa883a4b5d1e4de4c439e31a12402a9c05380dafa963` | `63e99d9ab3ab3c6a72ef367e07e5fdd8` |
-| `README.md` | 19796 | `a82fbe6196f0effc8024b1a90b4ae2d963c5690383a6a2833b2b9bc408f3dfb9` | `a7aa5eb769a381d83c25eca4a9236c76` |
-| `STATIC_ANALYSIS.md` | 53128 | `6fad31dba772f0022b2d96ffee9a93dfecf77ba6cfe0bc9bf0435495f9d65293` | `a08f77b2a3aaa27ffa29beb39096e7f3` |
+| `NOTES.md` | 17086 | `da13bff846f4171d02ced2750a4bd5060446da8127550c1be5b613a7dcb20a13` | `77bd26214d7c99dff461e6b6d294947e` |
+| `README.md` | 23457 | `744927cb779379d1cceca6b55a4d8f2ed5106656cba257e1bc53b0955658027d` | `21e94b54feb927f1a8d610df49eae255` |
+| `STATIC_ANALYSIS.md` | 54227 | `60fa753824ad9d464fff677f171917818780e75e3b8b6227bb1f35a33382aec7` | `9ce366bc25a84b7bb11ae2d156cf622d` |
 | `assets/scratchpad.png` | 72508 | `e60f03b23c611431a26fcbd1c70f65a026e17d6ca57db7e221483f39b8e9bb2c` | `383d097d4f8aa49458d029cef68f7a02` |
+| `build-windows.cmd` | 1209 | `087563211cf02c220d261d2fe698e9b644c18a550acf71db3cd11b62b7943a42` | `fd1f413a3714ed8ba07a0128e56f3c0d` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
 | `prospector-native-qt.yaml` | 447 | `0d5b16cdb55e8c0a0b35b4364ec02cf9b4e14964a4c58e50ef41fc18f7da0eea` | `f4c6e8a8c47a204275bfcd94b2819b5f` |
 | `requirements-dev.txt` | 377 | `016b216229f1e7f273e34c26f24e9063453afd1c8a6f9f3b1bf5bfcf6ea5bf72` | `c168fabb66547f4628ca58593ed47d8f` |
+| `requirements-windows-build.txt` | 326 | `1b9454a85b6f7f19a2f11c968deabb83cf5cf836a3fcc2cfc4c5dcb1442959a6` | `34c896218f5278abb1a66f6467e5a8c7` |
+| `requirements-windows.txt` | 169 | `c3c9cfc3a8e9b4fcb657a5d2df1b0435cebb79c2cb85eeec60138e778c899336` | `131f193f5c8ead36f3da4e72efae9be4` |
 | `requirements.txt` | 202 | `e80ab581c54b5dc7386afc9ee65beda23b6ef798e65b84d001987fa471bb481c` | `c47e677b9ada20b74f761da59a244a63` |
-| `scratchpad.py` | 33888 | `133cd4f113d286e9a40e90907ccefe4539b62c76b4a7af2cd03c7d7115edd688` | `6f71f868355954ba5394960567d1d6a0` |
+| `run-windows.cmd` | 497 | `3c44de33ed02a6aacb5400ec91529c97f8c844249c4a05adf57796161fbe9f39` | `c787b3e708e373f67331c46ee50b10f4` |
+| `scratchpad.py` | 34643 | `f91867224f248c9e54ceae654d7f8edbe5a05f071d87d7e790f6c34dcd8d54ea` | `384f543b90af3d157e61ba56c770a7a2` |
 | `scratchpad_compat.py` | 476 | `8e51b4a0072fce1868bad96cbe55ad7f845806aaf9fcbe8db9b4f6e6321e73b8` | `ba40e570561b8e38bcef39f701bae2a3` |
 | `scratchpad_contracts.py` | 2761 | `1e0ec1e18c67dcb8cd30d0f53c338377e942ce5ee11d135b49552a80c48c7617` | `8a19786866305519b1705439b25f66bb` |
 | `scratchpad_core.py` | 41830 | `84a1d886c16360f28360b9cd5fe27786e353e6b072ec43159c1eb728b00d427a` | `50ec3b2698a5e1b1c8598067e4590e24` |
@@ -611,14 +669,15 @@ included for context.
 | `scratchpad_qt.py` | 3683 | `51f16225a8e2186e0d96c3bde7816b78d2633890ce7d927062e56737e59b5354` | `36004e3dce45694cb8e3b60f53f9e9d1` |
 | `scratchpad_quality.py` | 10860 | `4bf9c7bfde501a472ad363a5e63fdc1107653299b79d5dec30ccdc247e7af60b` | `daa065fd61aad98db3b77c451a0c2d50` |
 | `scratchpad_window_contracts.py` | 26316 | `adcb90c2172cd749d9a58018b9e7dac561d4f37a1db4f2c5289d6f720dbd5d9e` | `561647b29c5beefd1b5de952ee6ba398` |
+| `setup-windows.cmd` | 1589 | `492cd6860114069461a2eb44e66b4f6d61d38c7c9c6294b51a0809e702ee37a9` | `d427b0c9b40b6535f8bf7b2a746612e1` |
 | `tests/__init__.py` | 132 | `95fda5cafebd56f3ce8dda0093c8039d75408801511202416da1736843d865f9` | `ea079ec7dd835b414bcc1bac3de2e37f` |
-| `tests/test_clipboard.py` | 9563 | `9f6877471dbe0a93518a02f0d228cd2241dee1a266b814b4af2302b53b95aff3` | `5825d1fe1bd359925a5ed2daef45d0ec` |
-| `tests/test_contract_scope.py` | 16686 | `387884b2aa5edc7e13f7e53ba8df3714c35ef89b0098db2005514a606d16e25d` | `80a01e9b20ba62ea54905350a20f335a` |
+| `tests/test_clipboard.py` | 10925 | `2836e83ff93a54c5ad33333c7e67f70583fcd8562cbb53c6cb31536682535656` | `b2490adbdeedac0cdcd570f88bedd5c0` |
+| `tests/test_contract_scope.py` | 16763 | `00705fc2a5b8d51f3faff7ff42bdf54fed38003122b23813a8bd3fbad57333e4` | `2105c16ee283352120553c4a4c468ceb` |
 | `tests/test_contracts.py` | 32659 | `9f1f3c973cc9a3d99b10745b567155905c051194d21de21841804792044a8bc1` | `814dbd4458468868b56e4aef19407979` |
 | `tests/test_deletion.py` | 14493 | `5ce4204323c70ac2a9c91ad847b23e543f740848742ea46df946526a262a7de8` | `081befaa3d0ecd0205602e9c09bac010` |
 | `tests/test_editor_input.py` | 10767 | `78d04aefe31541544061087c47b8171afd92649f2e5b4ec60e8a193e93bfb52f` | `b1be764441010ac1e51f4c1dc204fc07` |
 | `tests/test_qt_compat.py` | 2356 | `cf723b22f8a41b84cf0b0727c1b05c0cc37fb7d8079cd2347902714504aad145` | `26a600f04656f33669b9216bad01804c` |
 | `tests/test_quality.py` | 13426 | `d01a84438889bf92870d360e54c788636eb896f13f44a16cdcd93ed746d9c509` | `a3d386cb1412b41cb6ee298b98cc1026` |
-| `tests/test_scratchpad.py` | 22150 | `a78c1b014886228fdcc7013cf1613b9f8490262e348e8f6eddee8863a2c82ed9` | `98d5e1cd51354277a18d4a313c800a4a` |
+| `tests/test_scratchpad.py` | 25073 | `3b991d70f790ae418bdee775d9d308dddf5be1b85fb8bc8b34e07a5963c26dcd` | `95bbe4673c261e37697488265c5015a0` |
 | `tests/test_tabs.py` | 15153 | `54889ac821e8514802f497be03ff10c9985dbb2d2bf997bad79536f53792d65c` | `0c0594633f2b899d9cdc8f0f74355e58` |
 | `tests/widget_fixture.py` | 6714 | `5a1c30def81a96f036566b8e39a0fb166c8acf0c6a0533f67d1d71ffd84781e4` | `25e29a992361f7d665c15500b5e8e6d2` |

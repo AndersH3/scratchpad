@@ -163,29 +163,38 @@ explanation, including those within a chain or fresh wrapper factory.
 | `scratchpad_quality.py` | 10 | 0 | 0 |
 | `scratchpad_window_contracts.py` | 6 | 44 | 51 |
 | `tests/__init__.py` | 0 | 0 | 0 |
-| `tests/test_clipboard.py` | 14 | 0 | 0 |
+| `tests/test_clipboard.py` | 15 | 0 | 0 |
 | `tests/test_contract_scope.py` | 10 | 0 | 0 |
 | `tests/test_contracts.py` | 18 | 0 | 0 |
 | `tests/test_deletion.py` | 17 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
 | `tests/test_qt_compat.py` | 3 | 0 | 0 |
 | `tests/test_quality.py` | 14 | 0 | 0 |
-| `tests/test_scratchpad.py` | 16 | 0 | 0 |
+| `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_tabs.py` | 16 | 0 | 0 |
 | `tests/widget_fixture.py` | 14 | 0 | 0 |
-| **Total** | **236** | **272** | **323** |
+| **Total** | **238** | **272** | **323** |
 
 There are 323 distinct individual source declarations; reused lifecycle
 checks attach to multiple concrete callable targets, yielding 414 actual
 runtime contracts. No contract is counted twice on the same callable.
 The 22 Python files and existing project-authored non-Python formats are
-checked automatically. All 33 project-authored non-license text files begin
+checked automatically, including the three Windows batch files and nested
+Windows CI workflow. All 39 project-authored non-license text files begin
 with a purpose comment. The standard AGPL-3.0 LICENSE is unchanged, not
 annotated. The user-provided PNG screenshot is a binary documentation asset
 and is outside the text-header audit.
 The check verifies comment locations, not the accuracy of every English
 explanation. Test and predicate declarations remain documented even
 where independently applying Deal would be inappropriate.
+
+The Windows port extends two already-contracted Qt adapters without adding
+named production functions: `Clipboard.write` accepts only CRLF/LF equivalence
+on the Windows backend; `Editor._route_key_event` recognizes Win32 keypad
+arrow-position virtual-key values exclusively on that backend. Regression
+tests exercise the changed behavior and reject incorrect clipboard reads
+and false positives on other platforms. The existing 414-contract inventory
+and 15/5 per-function scope remain in force.
 
 ## Why the predicates matter
 

@@ -339,6 +339,8 @@ class ContractScopeTests(unittest.TestCase):
         for pattern, marker in (
             ("*.md", "<!--"),
             ("*.yaml", "#"),
+            (".github/workflows/*.yml", "#"),
+            ("*.cmd", "@rem"),
             ("requirements*.txt", "#"),
             (".gitignore", "#"),
         ):

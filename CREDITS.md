@@ -56,3 +56,32 @@ use [Pylint](https://github.com/pylint-dev/pylint),
 analyzers Prospector invokes. Credit to their maintainers and contributors;
 the tools and their respective licenses are separate from this application.
 They are not vendored or required to run Scratchpad.
+
+## Windows support and optional executable build
+
+The Windows runtime uses the GPL PyQt6 and PyQt6-QScintilla distributions,
+the PyQt6-Qt6 runtime and PyQt6-sip wheels from their original maintainers.
+The optional local executable build uses
+[PyInstaller](https://pyinstaller.org/) (Hartmut Goebel, Giovanni Bajo,
+David Vierra, David Cortesi, Martin Zibricky and contributors), whose
+[license](https://pyinstaller.org/en/stable/license.html) includes a
+bootloader distribution exception. The builder additionally uses
+[altgraph](https://pypi.org/project/altgraph/),
+[packaging](https://pypi.org/project/packaging/),
+[pefile](https://pypi.org/project/pefile/),
+[PyInstaller hooks contrib](https://github.com/pyinstaller/pyinstaller-hooks-contrib),
+[pywin32-ctypes](https://pypi.org/project/pywin32-ctypes/) and
+[setuptools](https://pypi.org/project/setuptools/) under their upstream
+licenses. Credit also goes to the maintainers of
+[Git for Windows](https://gitforwindows.org/), the
+[GitHub Actions checkout](https://github.com/actions/checkout) and
+[setup-python](https://github.com/actions/setup-python) projects.
+
+PyInstaller is not required for source execution. The repository contains
+no bundled Windows libraries or executable. The local build includes
+Scratchpad source, LICENSE, this credits file and the AI disclosure.
+Before distributing a binary build, review and fulfill the licenses,
+notices and corresponding-source obligations for every included component,
+including CPython, Qt, SIP, PyQt and QScintilla; the PyInstaller exception
+does not replace those obligations. No licensing review or signature is
+claimed.

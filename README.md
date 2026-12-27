@@ -13,6 +13,84 @@ or maintain undo history. Closing the window discards all tabs without a prompt.
 
 ![Scratchpad application window showing its two rows of editing controls and an empty tab](assets/scratchpad.png)
 
+## Run on Windows 11 (x64)
+
+The Windows port uses the same Python source, native QScintilla editor and
+Deal contracts as Linux. A separate Windows environment installs the pinned
+Qt 6, PyQt6, SIP and QScintilla wheels; no compiler, separate Qt installation
+or administrator access is required. The intended target is Windows 11
+x64 with [CPython 3.13 x64](https://www.python.org/downloads/windows/)
+(including the Python launcher). Windows 10 x64, ARM64 and 32-bit Windows
+are not validated targets.
+
+Open PowerShell in your checkout of this repository, or clone it first
+with Git for Windows:
+
+```powershell
+git clone https://github.com/AndersH3/scratchpad.git
+cd scratchpad
+py -3.13 --version
+.\setup-windows.cmd
+.\run-windows.cmd
+```
+
+Run setup once and again after dependency updates. It creates
+`.venv-windows` alongside the source and leaves the Linux `.venv` untouched.
+If you already have the repository, use `git pull --ff-only` instead of
+cloning it again. If setup detects the wrong architecture or interpreter,
+remove and recreate only the generated Windows virtual environment.
+
+The launcher starts the actual Windows Qt platform and keeps contracts
+enabled. The same seventeen buttons, tabs, shortcuts, Unicode and clipboard
+operations are available. The application neither opens nor saves files.
+All editor contents remain volatile.
+
+### Optional portable Windows executable
+
+To build a local standalone, unsigned executable on Windows, after setup
+run:
+
+```powershell
+.\build-windows.cmd
+.\dist-windows\Scratchpad\Scratchpad.exe
+```
+
+The optional builder installs pinned PyInstaller and its dependencies into
+the same virtual environment. It uses a one-folder build; copy the **whole**
+`dist-windows\Scratchpad` directory, including `_internal`, not just the
+EXE. After building, Python does not need to be installed on the destination
+Windows x64 machine. Subsequent builds replace the previous generated
+output; the scratchpad never writes user documents there. Build and test
+on Windows, not by renaming a Linux binary. The EXE is not code-signed;
+do not disable Windows security protections to run an untrusted binary.
+See [CREDITS.md](CREDITS.md) for the additional packaging software and
+redistribution considerations. This repository does not publish a
+pre-built or signed executable.
+
+### Windows verification
+
+The [Windows verification workflow](.github/workflows/windows.yml) runs
+the complete offscreen suite, native Windows clipboard tests and an
+executable startup check on a Windows x64 runner. It is also manually
+dispatchable. To run the tests locally from PowerShell:
+
+```powershell
+$env:QT_QPA_PLATFORM = 'offscreen'
+.\.venv-windows\Scripts\python.exe -m unittest discover -s tests -v
+$env:QT_QPA_PLATFORM = 'windows'
+.\.venv-windows\Scripts\python.exe -m unittest tests.test_clipboard -v
+Remove-Item Env:QT_QPA_PLATFORM
+```
+
+The native clipboard tests replace the system clipboard; copy anything
+important elsewhere first. The pinned Qt6 stack passed 104 offscreen
+tests on Linux and all Windows x64 runtime/build wheel files were resolved
+and downloaded for CPython 3.13. Native Windows execution and the Windows
+EXE remain to be confirmed by the workflow or a real Windows desktop.
+Use the native desktop to additionally check physical keypad arrows with
+Num Lock on and off, AltGr, focus switching and multiline clipboard
+exchanges with another Windows application.
+
 ## Run on Debian 13
 
 Use Debian's native QScintilla binding and a virtual environment with access to
@@ -84,7 +162,7 @@ display is not cured by reinstalling the editor.
 
 ## Controls
 
-| Button | Shortcut (Linux) | Operation |
+| Button | Shortcut (Linux / Windows) | Operation |
 |---|---|---|
 | Create Tab | Mouse only | Append and activate an empty tab. |
 | Delete Tab | Mouse only | Discard the current tab; disabled when only one remains. |
@@ -188,7 +266,9 @@ preserved, and non-ASCII whitespace is not automatically stripped.
   text, not a byte-for-byte reversible transformation. Swapping whitespace-only
   text can therefore produce an empty value.
 - Cut and swaps verify that the clipboard contains the outgoing text before
-  modifying the document. System clipboard ownership can still change
+  modifying the document. On Windows, LF and CRLF are equivalent for
+  read-back verification, but a missing character or changed whitespace
+  still fails the check. System clipboard ownership can still change
   asynchronously; a clipboard exchange is not an OS-level atomic transaction.
 
 The scratchpad itself does not write document contents to persistent files.
@@ -206,9 +286,10 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 102 test methods: 67 original GUI integration tests, 13 original
-contract/property tests, seven contract-scope/native-boundary tests,
-three Qt compatibility tests and 12 quality-gate tests. The Deal audit exercises all 118 precondition/postcondition predicates with
+There are 104 test methods: 67 existing GUI integration tests, two new
+Windows clipboard/keypad regressions, 13 contract/property tests,
+seven contract-scope/native-boundary tests, three Qt compatibility tests
+and 12 quality-gate tests. The Deal audit exercises all 118 precondition/postcondition predicates with
 deliberately invalid inputs or hypothetical incorrect outputs. The full
 contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
 not formal proofs.
@@ -220,8 +301,8 @@ of an eight-byte ASCII document, both swaps, normalized clipboard operations,
 UTF-8 offsets and input, disjoint ranges, all nine permitted command keys,
 disabled shortcuts, no undo history and the Qt clipboard backend.
 The toggle tests cover every command shortcut, Backspace, all four physical
-arrows (including Shift, keypad, native XKB aliases, Num Lock digits and
-repeat), every toolbar command, ordinary
+arrows (including Shift, keypad, native XKB aliases, Windows numeric
+keypad virtual keys, Num Lock digits and repeat), every toolbar command, ordinary
 typing and remaining navigation, and restoring the default
 enabled state in a new window. Delete Backwards button tests cover repeated clicks
 and holding the button with keyboard shortcuts turned off. Both Delete Backwards
@@ -240,9 +321,10 @@ native tab shortcuts.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. Qt 6 uses the same QScintilla API but still needs verification on
-a Qt 6 installation. Offscreen tests do not establish X11/Wayland clipboard
-persistence after exit or real desktop input-method behavior.
+platform. All 104 tests also passed under the pinned Qt 6 wheel stack
+on Linux. Offscreen tests do not establish native Windows or
+X11/Wayland clipboard persistence after exit or real desktop input-method
+behavior.
 
 ## Source and history
 
@@ -315,7 +397,7 @@ declaration includes an explanatory source comment. Each project-authored
 source, test, configuration and documentation file starts with a purpose
 comment. The standard AGPL-3.0 LICENSE text is preserved unchanged; the
 user-provided PNG screenshot is a binary asset, not a source file. See [CONTRACTS.md](CONTRACTS.md) for the per-file
-comment audit (236 named functions, 272 predicate lambdas and 323 unique
+comment audit (238 named functions, 272 predicate lambdas and 323 unique
 individual Deal declarations). The scope regression audits all 102 named
 production functions: eight policy functions have 15–20 contracts each,
 46 concrete adapters and smaller helpers have 5–9 each, and 48 special
@@ -332,10 +414,11 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 10 (local verification): Pylint 1, Prospector 0, BasedPyright 0,
-Ruff 0 and Flake8 1 (raw counts). Both remaining findings are the
-repository-owner-approved Qt eventFilter naming exceptions. All 102 tests
-pass, including the audit of 414 Deal contracts and explicit scope checks. The developer-only gate
+Windows port (local Linux verification): Pylint 1, Prospector 0,
+BasedPyright 0, Ruff 0 and Flake8 1 (raw counts). Both remaining findings
+are the repository-owner-approved Qt eventFilter naming exceptions.
+All 104 tests pass on both Qt5 and Qt6, including the audit of 414 Deal
+contracts and explicit scope checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in
 Pylint/Prospector without suppressing member checks or other rules.

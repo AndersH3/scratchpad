@@ -285,3 +285,22 @@ contract-only validators, protocol declarations, Deal machinery and
 development tooling. New contracts may reject malformed direct calls
 earlier; valid GUI interactions are unchanged in the offscreen tests.
 Runtime validation can add overhead, especially for many selections.
+
+## Windows port (2026-12-27)
+
+The same application is used without a separate source fork or native
+Windows API dependency. Qt chooses the Windows platform plugin at runtime.
+The Windows launcher uses an isolated wheel-installed PyQt6 environment;
+the Debian environment remains unchanged. The Windows clipboard protocol
+may represent line endings with CRLF, so write verification accepts only
+LF/CRLF equivalence on that platform. Other changes to outgoing bytes fail
+verification. The existing Qt portable keypad modifier is supplemented by
+four Win32 keypad-digit virtual keys (VK_NUMPAD2/4/6/8), interpreted only
+when Qt reports the Windows backend; XKB codes remain isolated to XCB and
+Wayland. Logical arrows are still blocked when shortcuts are disabled.
+
+The optional PyInstaller one-folder build is a local deployment option,
+not a new editing engine. The workflow checks Windows runtime and build
+behavior without publishing an executable. The Qt6 wheels were tested
+offscreen on Linux; Windows-native execution is not claimed until there
+is a successful Windows runner or desktop result.

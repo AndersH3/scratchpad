@@ -1,0 +1,66 @@
+# Validate the same application against the pinned Windows x64 Qt runtime.
+name: Windows verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up x64 CPython
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Install Windows wheels
+        shell: cmd
+        run: |
+          python -m venv .venv-windows
+          if errorlevel 1 exit /b 1
+          call setup-windows.cmd
+      - name: Run full offscreen suite
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          .\.venv-windows\Scripts\python.exe -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check the native Windows clipboard
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: windows
+        run: |
+          .\.venv-windows\Scripts\python.exe -m unittest tests.test_clipboard -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build portable executable
+        shell: cmd
+        run: call build-windows.cmd
+      - name: Check frozen GUI starts and stays alive
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: windows
+        run: |
+          $exe = Join-Path $PWD 'dist-windows\Scratchpad\Scratchpad.exe'
+          $process = Start-Process -FilePath $exe -PassThru
+          try {
+            Start-Sleep -Seconds 10
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "Frozen Scratchpad exited unexpectedly: $($process.ExitCode)"
+            }
+          } finally {
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id
+            }
+          }

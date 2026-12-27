@@ -3,6 +3,7 @@
 """Clipboard, normalization and multi-selection regressions."""
 
 from typing import cast
+from unittest.mock import patch
 
 from scratchpad import (
     Clipboard,
@@ -206,9 +207,37 @@ class ClipboardTests(WidgetTestCase):
         clipboard = Clipboard()
         self.assertTrue(clipboard.write("å中🙂".encode()))
         self.assertEqual(clipboard.read(), "å中🙂".encode())
+        # Verify multiline Unicode through the selected native clipboard.
+        data = "å\n中\n🙂".encode()
+        self.assertTrue(clipboard.write(data))
+        self.assertEqual(normalize(clipboard.read() or b""), data)
         self.assertTrue(clipboard.write(b""))
         self.assertEqual(clipboard.read(), b"")
         mime = QtCore.QMimeData()
         mime.setData("application/octet-stream", b"binary")
         clipboard.qt.setMimeData(mime)
         self.assertIsNone(clipboard.read())
+
+    # Challenge newline-only Windows clipboard equivalence and ensure that
+    # unsuccessful or altered clipboard writes still report failure.
+    def test_windows_clipboard_write_verification(self) -> None:
+        """Allow CRLF transport but never loss, trimming or nontext data."""
+        clipboard = Clipboard()
+        payload = "å\n中 ".encode()
+        for platform, returned, expected in (
+            ("windows", "å\r\n中 ".encode(), True),
+            ("offscreen", "å\r\n中 ".encode(), False),
+            ("windows", payload, True),
+            ("windows", "å\r\n中".encode(), False),
+            ("windows", "å\r\n".encode(), False),
+            ("windows", None, False),
+        ):
+            with (
+                self.subTest(platform=platform, returned=returned),
+                patch.object(
+                    QtGui.QGuiApplication, "platformName",
+                    return_value=platform,
+                ),
+                patch.object(Clipboard, "read", return_value=returned),
+            ):
+                self.assertEqual(clipboard.write(payload), expected)

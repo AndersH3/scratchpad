@@ -313,6 +313,66 @@ class ScratchpadControlsTests(WidgetTestCase):
             post((Key.Key_Left, Mod.KeypadModifier, 83, 0xFF96, ""))
             self.assertEqual(send(S.SCI_GETCURRENTPOS), 8)
 
+    # Challenge Win32 native keypad values independently of Qt's modifier
+    # flag, and verify that these same integers have no effect elsewhere.
+    def test_windows_keypad_virtual_keys(self) -> None:
+        """Block Windows keypad aliases without blocking top-row digits."""
+        self.document(b"abc", [(1, 1)])
+        self.clipboard.data = b"untouched"
+        self.window.shortcut_toggle.click()
+        for digit, virtual in ((2, 0x62), (4, 0x64), (6, 0x66), (8, 0x68)):
+            key = Key(ord(str(digit)))
+            for mods in (NO_MODIFIER, Mod.KeypadModifier):
+                for repeat in (False, True):
+                    with (
+                        self.subTest(digit=digit, mods=mods, repeat=repeat),
+                        patch.object(
+                            QtGui.QGuiApplication, "platformName",
+                            return_value="windows",
+                        ),
+                    ):
+                        event = QtGui.QKeyEvent(
+                            QtCore.QEvent.Type.KeyPress, key, mods,
+                            0, virtual, 0, str(digit), repeat,
+                        )
+                        _ = self.app.sendEvent(self.editor, event)
+                        self.assertEqual(self.editor.contents(), b"abc")
+                        self.assertEqual(self.editor.raw_ranges(), [(1, 1)])
+                        self.assertEqual(self.clipboard.data, b"untouched")
+            # A native Windows top-row virtual key is the ASCII digit.
+            with patch.object(
+                QtGui.QGuiApplication, "platformName", return_value="windows",
+            ):
+                event = QtGui.QKeyEvent(
+                    QtCore.QEvent.Type.KeyPress, key, NO_MODIFIER,
+                    0, ord(str(digit)), 0, str(digit),
+                )
+                _ = self.app.sendEvent(self.editor, event)
+                self.assertEqual(
+                    self.editor.contents(), f"a{digit}bc".encode()
+                )
+                self.document(b"abc", [(1, 1)])
+        # Do not interpret Win32 virtual keys on the offscreen/Linux backend.
+        with patch.object(
+            QtGui.QGuiApplication, "platformName", return_value="offscreen",
+        ):
+            event = QtGui.QKeyEvent(
+                QtCore.QEvent.Type.KeyPress, Key.Key_2, NO_MODIFIER,
+                0, 0x62, 0, "2",
+            )
+            _ = self.app.sendEvent(self.editor, event)
+        self.assertEqual(self.editor.contents(), b"a2bc")
+        self.window.shortcut_toggle.click()
+        with patch.object(
+            QtGui.QGuiApplication, "platformName", return_value="windows",
+        ):
+            event = QtGui.QKeyEvent(
+                QtCore.QEvent.Type.KeyPress, Key.Key_4, NO_MODIFIER,
+                0, 0x64, 0, "4",
+            )
+            _ = self.app.sendEvent(self.editor, event)
+        self.assertEqual(self.editor.contents(), b"a24bc")
+
     # Hold a GUI arrow button to verify movement repeat bypasses only the
     # keyboard toggle.
     def test_arrow_button_repeats_with_shortcuts_off(self) -> None:

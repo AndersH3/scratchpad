@@ -7,3 +7,6 @@ __pycache__/
 core
 core.*
 .venv/
+.venv-windows/
+build-windows/
+dist-windows/

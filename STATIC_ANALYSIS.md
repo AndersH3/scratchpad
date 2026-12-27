@@ -965,3 +965,27 @@ seconds on computer10 at fb73f9e and a Wayland launch/exit with the Qt
 mouse-grab warnings. Cycle 6 was tested offscreen. Qt6 and actual Python
 3.10/3.11 interpreters remain untested. The static and runtime checks are
 not a formal proof or a security audit.
+
+## Windows port regression (2026-12-27)
+
+Parent revision: `b8eec73dbd8d361813c1eafc1219193e17013e52d4c6819398794e18389186db`.
+The Windows revision added two regression test methods and retained every
+existing source contract and the five analyzer configurations. In the
+existing Linux Python 3.13/PyQt5 analysis environment:
+
+| Analyzer | Parent raw | Windows port raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+The complete gate exited 0. There were 104 passing tests in both the Linux
+PyQt5 and pinned PyQt6 environments (4.495 and 4.522 seconds respectively).
+The two existing Qt callback naming exceptions remain visible in raw
+reports. No additional suppressions were introduced. The Qt6 regression
+tests are now verified offscreen on Linux; they do not constitute native
+Windows or physical keyboard verification. The Windows workflow is the
+separate platform validation step; no Windows result was available when
+this entry was authored.
