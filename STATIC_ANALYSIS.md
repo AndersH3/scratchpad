@@ -989,3 +989,10 @@ tests are now verified offscreen on Linux; they do not constitute native
 Windows or physical keyboard verification. The Windows workflow is the
 separate platform validation step; no Windows result was available when
 this entry was authored.
+
+First Windows CI attempt (run 52059689962, job 160969622523) failed
+before any Python/application steps: checkout could not resolve the
+event commit SHA (Git exit 128). Workflow-only follow-up checks out
+the branch ref and prints the actual Git revision, rather than assuming
+the event SHA is resolvable. Application verification counts above
+are unchanged; native Windows results remain pending.

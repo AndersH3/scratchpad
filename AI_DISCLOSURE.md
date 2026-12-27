@@ -8,7 +8,7 @@
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `b8eec73dbd8d361813c1eafc1219193e17013e52d4c6819398794e18389186db`
+  `9a7a4793b74690579370e5e6457e65b9d2cf918585fb702e3a7601f408744023`
 
 ## Scope and provenance
 
@@ -563,6 +563,19 @@ Upstream references consulted:
 - [PyInstaller usage](https://pyinstaller.org/en/stable/usage.html)
   and [Windows hosted runners](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job).
 
+## Windows workflow checkout follow-up (2026-12-27)
+
+Windows runner job 160969622523 (workflow run 52059689962) started on
+Windows Server 2025 but failed at checkout, before installing Python
+or testing any application code: the runner's git fetch returned exit
+128 and could not find the remote event commit ref. The AI changed
+the checkout input to the event's explicitly named branch ref and
+added a logged `git rev-parse HEAD` for traceability. Branch-ref
+checkout tests the revision resolved at checkout, which can be newer
+than the triggering event if the branch advances concurrently. No
+application source, tests, contracts or requirements were changed.
+Native Windows results remain pending.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -641,14 +654,14 @@ included for context.
 
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
-| `.github/workflows/windows.yml` | 2049 | `f8bdd206ffdfe1caffd5f750c43e38c19c92d1e000df24bb5be0dfccd199087f` | `8624452e9818658afde1befd47520c16` |
+| `.github/workflows/windows.yml` | 2318 | `ec8d626e20d5f9d0d6964cc1501f1ba8da004fb3d2272c285cdcab08d04824ab` | `360e4a44c3b57fbce6c941edcc8d1a4a` |
 | `.gitignore` | 193 | `708ba7520b3a32e3bd16196fa543be6bd610a81e7b18a615b19650c04a5f903d` | `5e7656ea36f0710a2dfa6b105beefd7e` |
 | `CONTRACTS.md` | 18295 | `a2060f9aee1536e21ecf3280a59db8dd5739e2cd8265b34468a8ea233cba9562` | `9b0700e1e0fb8d31b22b65159db0308e` |
 | `CREDITS.md` | 6819 | `184da6c6331ee11330433cdcd28d6b734071a4dba41fea0b5e9d8b247b2923a3` | `568e0ffa447d6ddbb85f243e1f0e8e7f` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
 | `NOTES.md` | 17086 | `da13bff846f4171d02ced2750a4bd5060446da8127550c1be5b613a7dcb20a13` | `77bd26214d7c99dff461e6b6d294947e` |
 | `README.md` | 23457 | `744927cb779379d1cceca6b55a4d8f2ed5106656cba257e1bc53b0955658027d` | `21e94b54feb927f1a8d610df49eae255` |
-| `STATIC_ANALYSIS.md` | 54227 | `60fa753824ad9d464fff677f171917818780e75e3b8b6227bb1f35a33382aec7` | `9ce366bc25a84b7bb11ae2d156cf622d` |
+| `STATIC_ANALYSIS.md` | 54625 | `f7adf1865b6e8806fec1b3a0381f2df263d6753dee93c40f46d7df7110127f99` | `1113109f0011d4f349119967fdf650ee` |
 | `assets/scratchpad.png` | 72508 | `e60f03b23c611431a26fcbd1c70f65a026e17d6ca57db7e221483f39b8e9bb2c` | `383d097d4f8aa49458d029cef68f7a02` |
 | `build-windows.cmd` | 1209 | `087563211cf02c220d261d2fe698e9b644c18a550acf71db3cd11b62b7943a42` | `fd1f413a3714ed8ba07a0128e56f3c0d` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
