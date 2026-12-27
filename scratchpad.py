@@ -6,9 +6,13 @@ import logging
 import sys
 from collections.abc import Callable, Sequence
 from functools import partial
-from typing import Protocol, cast
+from typing import cast
 
 # Keep public Qt aliases for scripts/tests using the historical entry point.
+import scratchpad_contracts as deal
+import scratchpad_editor_contracts as editor_contracts
+import scratchpad_native_contracts as native
+import scratchpad_window_contracts as window_contracts
 from scratchpad_compat import override
 from scratchpad_core import (
     Range,
@@ -28,6 +32,7 @@ from scratchpad_keys import (
     is_keypad_navigation,
     route_key,
 )
+from scratchpad_native_contracts import ClipboardAccess
 from scratchpad_qt import (
     NO_FOCUS,
     STRONG_FOCUS,
@@ -58,18 +63,15 @@ SELECTION_REQUIRED = frozenset(
 )
 
 
-class ClipboardAccess(Protocol):
-    """Text clipboard boundary shared with the in-memory test double."""
-
-    # Separate unavailable non-text data from an empty textual clipboard.
-    def read(self) -> bytes | None:
-        """Return text bytes, or None for a non-text clipboard."""
-        raise NotImplementedError
-
-    # Make success observable before callers commit destructive document edits.
-    def write(self, data: bytes) -> bool:
-        """Return whether the requested clipboard write succeeded."""
-        raise NotImplementedError
+# Attach the documented native boundary pre/postconditions.
+@native.palette_color
+# Convert Qt RGB channels to the byte order used by Scintilla COLORREF.
+def palette_color(
+    palette: QtGui.QPalette, which: QtGui.QPalette.ColorRole
+) -> int:
+    """Encode a palette role with red in the low byte."""
+    rgb = palette.color(which)
+    return rgb.red() | rgb.green() << 8 | rgb.blue() << 16
 
 
 class Clipboard:
@@ -77,6 +79,8 @@ class Clipboard:
     data.
     """
 
+    # Attach the documented native boundary pre/postconditions.
+    @native.clipboard_init
     # Acquire the application's existing clipboard after Qt initialization.
     def __init__(self) -> None:
         qt = QtWidgets.QApplication.clipboard()
@@ -84,6 +88,8 @@ class Clipboard:
             raise RuntimeError("Qt application clipboard is unavailable")
         self.qt: QtGui.QClipboard = qt
 
+    # Attach the documented native boundary pre/postconditions.
+    @native.clipboard_read
     # Inspect MIME formats before asking Qt to encode its current text.
     def read(self) -> bytes | None:
         """Read UTF-8 text or distinguish non-text clipboard data."""
@@ -94,6 +100,8 @@ class Clipboard:
             return None
         return mime.text().encode("utf-8")
 
+    # Attach the documented native boundary pre/postconditions.
+    @native.clipboard_write
     # Use a read-back check because Qt's setter has no success result.
     def write(self, data: bytes) -> bool:
         """Write plain text and verify the result before destructive edits."""
@@ -106,6 +114,8 @@ class Clipboard:
 class Editor(S):
     """A raw Scintilla widget; no high-level editor or file commands."""
 
+    # Attach the documented native boundary pre/postconditions.
+    @native.editor_init
     # Configure a native memory-only editor and intercept forbidden GUI
     # commands.
     def __init__(
@@ -148,6 +158,8 @@ class Editor(S):
         _ = send(S.SCI_EMPTYUNDOBUFFER)
         self.apply_palette()
 
+    # Attach the documented native boundary pre/postconditions.
+    @native.editor_palette
     # Keep native editor colors and fixed-width font aligned with desktop
     # settings.
     def apply_palette(self) -> None:
@@ -158,13 +170,6 @@ class Editor(S):
             QtGui.QFontDatabase.SystemFont.FixedFont
         )
 
-        # Convert Qt RGB channels to the byte order used by Scintilla's
-        # COLORREF.
-        def color(which: QtGui.QPalette.ColorRole) -> int:
-            # Scintilla accepts COLORREF byte order (red in the low byte).
-            rgb = palette.color(which)
-            return rgb.red() | rgb.green() << 8 | rgb.blue() << 16
-
         send = self.SendScintilla
         _ = send(
             S.SCI_STYLESETFONT, S.STYLE_DEFAULT, font.family().encode("utf-8")
@@ -172,21 +177,42 @@ class Editor(S):
         _ = send(
             S.SCI_STYLESETSIZE, S.STYLE_DEFAULT, max(10, font.pointSize())
         )
-        _ = send(S.SCI_STYLESETFORE, S.STYLE_DEFAULT, color(role.Text))
-        _ = send(S.SCI_STYLESETBACK, S.STYLE_DEFAULT, color(role.Base))
+        _ = send(
+            S.SCI_STYLESETFORE,
+            S.STYLE_DEFAULT,
+            palette_color(palette, role.Text),
+        )
+        _ = send(
+            S.SCI_STYLESETBACK,
+            S.STYLE_DEFAULT,
+            palette_color(palette, role.Base),
+        )
         _ = send(S.SCI_STYLECLEARALL)
-        _ = send(S.SCI_SETSELFORE, 1, color(role.HighlightedText))
-        _ = send(S.SCI_SETSELBACK, 1, color(role.Highlight))
-        _ = send(S.SCI_SETADDITIONALSELFORE, color(role.HighlightedText))
-        _ = send(S.SCI_SETADDITIONALSELBACK, color(role.Highlight))
-        _ = send(S.SCI_SETCARETFORE, color(role.Text))
-        _ = send(S.SCI_SETADDITIONALCARETFORE, color(role.Text))
+        _ = send(
+            S.SCI_SETSELFORE, 1, palette_color(palette, role.HighlightedText)
+        )
+        _ = send(S.SCI_SETSELBACK, 1, palette_color(palette, role.Highlight))
+        _ = send(
+            S.SCI_SETADDITIONALSELFORE,
+            palette_color(palette, role.HighlightedText),
+        )
+        _ = send(
+            S.SCI_SETADDITIONALSELBACK, palette_color(palette, role.Highlight)
+        )
+        _ = send(S.SCI_SETCARETFORE, palette_color(palette, role.Text))
+        _ = send(
+            S.SCI_SETADDITIONALCARETFORE, palette_color(palette, role.Text)
+        )
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_length
     # Use the editor engine's byte count rather than a decoded character count.
     def length(self) -> int:
         """Return the native document byte length."""
         return self.SendScintilla(S.SCI_GETLENGTH)
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_contents
     # Copy through a native buffer so embedded NULs are not treated as
     # terminators.
     def contents(self) -> bytes:
@@ -197,6 +223,8 @@ class Editor(S):
         _ = self.SendScintilla(S.SCI_GETTEXT, size + 1, sip.voidptr(data))
         return bytes(data[:size])
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_raw_ranges
     # Read the engine's original selection direction and offsets before
     # canonicalizing.
     def raw_ranges(self) -> list[Range]:
@@ -210,12 +238,16 @@ class Editor(S):
             for i in range(send(S.SCI_GETSELECTIONS))
         ]
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_ranges
     # Derive the canonical selected byte union for clipboard and range
     # operations.
     def ranges(self) -> list[Range]:
         """Return the canonical nonempty selection union."""
         return merge_ranges(self.raw_ranges())
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_set_ranges
     # Translate application half-open range pairs back into native selections.
     def set_ranges(self, ranges: Sequence[Range]) -> None:
         """Replace the widget selection set with the supplied byte ranges."""
@@ -234,6 +266,8 @@ class Editor(S):
         for start, end in ranges[1:]:
             _ = send(S.SCI_ADDSELECTION, end, start)
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_replace
     # Remove disjoint ranges from right to left and insert once at the earliest
     # range.
     def replace_ranges(self, ranges: Sequence[Range], data: bytes) -> None:
@@ -250,6 +284,8 @@ class Editor(S):
         _ = send(S.SCI_CHOOSECARETX)
         _ = send(S.SCI_SCROLLCARET)
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_delete
     # Use native Unicode position movement without deleting unrelated
     # selections.
     def delete_character(self, backwards: bool) -> bool:
@@ -272,6 +308,8 @@ class Editor(S):
             return True
         return False
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_type
     # Plan every resulting caret and verify native byte counts before restoring
     # them.
     def type_text(self, text: str) -> None:
@@ -311,6 +349,8 @@ class Editor(S):
         _ = send(S.SCI_CHOOSECARETX)
         _ = send(S.SCI_SCROLLCARET)
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_move
     # Map the requested arrow or navigation key to the existing native
     # operation.
     def move_cursor(self, key: int, extend: bool = False) -> None:
@@ -318,6 +358,8 @@ class Editor(S):
         _ = self.SendScintilla(NAVIGATION[key][extend])
 
     @override
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_filter
     # Prevent restricted events from falling through to built-in Scintilla
     # behavior.
     def eventFilter(
@@ -350,6 +392,8 @@ class Editor(S):
             return super().eventFilter(a0, a1)
         return True
 
+    # Attach the documented native boundary pre/postconditions.
+    @editor_contracts.editor_key
     # Classify physical and logical keys before the editor executes one allowed
     # route.
     def _route_key_event(self, event: QtGui.QKeyEvent) -> None:
@@ -397,6 +441,8 @@ class Editor(S):
 class Scratchpad(QtWidgets.QWidget):
     """Independent native editors in tabs, with one shared toolbar."""
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_init
     # Build one shared toolbar and memory-only tab container with an initial
     # empty page.
     def __init__(self, clipboard: ClipboardAccess | None = None) -> None:
@@ -420,6 +466,8 @@ class Scratchpad(QtWidgets.QWidget):
         self.resize(920, 400)
 
     @property
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_editor
     # Resolve the current page from Qt rather than maintaining competing tab
     # state.
     def editor(self) -> Editor:
@@ -431,6 +479,8 @@ class Scratchpad(QtWidgets.QWidget):
             raise TypeError("Scratchpad tab is not an Editor")
         return page
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_configure
     # Disable native focus and drop behaviors that could bypass toolbar policy.
     def _configure_tabs(self) -> None:
         """Use native mouse-operated tabs, without close icons."""
@@ -447,6 +497,8 @@ class Scratchpad(QtWidgets.QWidget):
             QtWidgets.QTabBar.SelectionBehavior.SelectRightTab
         )
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_toolbar
     # Create controls from the shared command table without adding
     # accelerators.
     def _build_toolbar(self, layout: QtWidgets.QVBoxLayout) -> None:
@@ -497,11 +549,41 @@ class Scratchpad(QtWidgets.QWidget):
         layout.addLayout(toolbar)
         layout.addLayout(second_row)
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_create
     # Attach a separate native document and activate it while preserving other
     # pages.
     def _create_tab(self) -> bool:
         """Append an empty native editor and immediately activate it."""
 
+        # Verify the callback result without querying a different document.
+        def active_result(result: object) -> bool:
+            """Require the Boolean to describe the captured native page."""
+            return result == (self.tabs.currentWidget() is editor)
+
+        # Validate result type separately from its truth value.
+        def active_boolean(result: object) -> bool:
+            """Require a Boolean, not an integer or other truthy value."""
+            return isinstance(result, bool)
+
+        # Query only the Qt thread that owns the originating scratchpad.
+        @deal.pre(
+            # Read the owner thread only after the liveness check.
+            lambda: self.thread() == QtCore.QThread.currentThread(),
+            message="active-page owner thread",
+        )
+        # The originating scratchpad must not have been destroyed.
+        @deal.pre(
+            # Check the lifetime of the captured Qt page container.
+            lambda: not sip.isdeleted(self),
+            message="live callback owner",
+        )
+        # Require a running Qt application before querying its active page.
+        @deal.pre(native.APP_PRE["p_01"], message="Qt application exists")
+        # Require the result to describe the captured native page exactly.
+        @deal.ensure(active_result, message="captured page identity")
+        # Do not substitute a truthy non-Boolean status for page identity.
+        @deal.ensure(active_boolean, message="Boolean page identity")
         # Bind the callback to this page so queued keys cannot target another
         # tab.
         def is_active() -> bool:
@@ -518,6 +600,8 @@ class Scratchpad(QtWidgets.QWidget):
         self.tabs.setCurrentIndex(index)
         return True
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_delete
     # Retain the final scratchpad and defer destruction of removed native
     # pages.
     def _delete_tab(self) -> bool:
@@ -531,6 +615,8 @@ class Scratchpad(QtWidgets.QWidget):
         page.deleteLater()
         return True
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_activate
     # Reconcile active-page controls and focus after Qt changes its current
     # index.
     def _activate_tab(self, index: int) -> None:
@@ -539,18 +625,24 @@ class Scratchpad(QtWidgets.QWidget):
             self.refresh_buttons()
             self.editor.setFocus()
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_action_button
     # Ignore Qt's checked argument so a mouse press invokes the named action
     # only.
     def _button_action(self, action: str, _checked: bool = False) -> None:
         """Dispatch the button command independently of its check state."""
         _ = self.perform(action)
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_arrow_button
     # Use the native movement command even when physical arrow keys are
     # disabled.
     def _button_arrow(self, key: int, _checked: bool = False) -> None:
         """Move the caret without extending when an arrow button is clicked."""
         self.editor.move_cursor(key)
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_shortcuts
     # Synchronize the window-wide toggle with every existing native editor.
     def set_shortcuts_enabled(self, enabled: bool) -> None:
         """Toggle keyboard commands; leave mouse-operated commands active."""
@@ -569,6 +661,8 @@ class Scratchpad(QtWidgets.QWidget):
             "Shortcuts: On" if enabled else "Shortcuts: Off"
         )
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_refresh
     # Read the active selection to prevent stale hidden-page signals driving
     # controls.
     def refresh_buttons(self, *_: object) -> None:
@@ -581,6 +675,8 @@ class Scratchpad(QtWidgets.QWidget):
         for name in SELECTION_REQUIRED:
             self.buttons[name].setEnabled(selected)
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_perform
     # Refresh toolbar state even if a command fails or raises while
     # dispatching.
     def perform(self, action: str) -> bool:
@@ -590,6 +686,8 @@ class Scratchpad(QtWidgets.QWidget):
         finally:
             self.refresh_buttons()
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_route
     # Handle tab and whole-document operations before consulting selected
     # ranges.
     def _perform(self, action: str) -> bool:
@@ -617,10 +715,10 @@ class Scratchpad(QtWidgets.QWidget):
             )
         return self._perform_selection_action(editor, action)
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_selection
     # Route range-based commands through the originating editor snapshot.
-    def _perform_selection_action(
-        self, editor: Editor, action: str
-    ) -> bool:
+    def _perform_selection_action(self, editor: Editor, action: str) -> bool:
         """Apply a selection command or paste in the originating editor."""
         ranges = editor.ranges()
         if action in SELECTION_REQUIRED and not ranges:
@@ -638,6 +736,8 @@ class Scratchpad(QtWidgets.QWidget):
             )
         raise ValueError("Unknown scratchpad action: " + action)
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_copy
     # Verify the clipboard write before removing text and check the original
     # tab.
     def _copy_selection(
@@ -655,6 +755,8 @@ class Scratchpad(QtWidgets.QWidget):
             editor.replace_ranges(ranges, b"")
         return True
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_paste
     # Reject nontext or normalized-empty clipboard data before replacing
     # ranges.
     def _paste(self, editor: Editor, ranges: Sequence[Range]) -> bool:
@@ -667,6 +769,8 @@ class Scratchpad(QtWidgets.QWidget):
         editor.replace_ranges(ranges, incoming)
         return True
 
+    # Attach the documented native boundary pre/postconditions.
+    @window_contracts.window_swap
     # Preserve transaction ordering and verify the page before committing the
     # replacement.
     def _swap(
@@ -684,6 +788,8 @@ class Scratchpad(QtWidgets.QWidget):
         return True
 
 
+# Attach the documented native boundary pre/postconditions.
+@native.main
 # Start Qt with only the executable name so file arguments cannot load
 # documents.
 def main() -> int:

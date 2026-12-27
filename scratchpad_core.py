@@ -214,6 +214,61 @@ def _separate(ranges: Ranges) -> bool:
     return all(left[1] < right[0] for left, right in pairwise(ranges))
 
 
+class _ActiveChecks(TypedDict):
+    """Typed checks for _active."""
+
+    p_01: Callable[[object, object], bool]
+    p_02: Callable[[object, object], bool]
+    p_03: Callable[[Ranges, bool], bool]
+    p_04: Callable[[Ranges, bool, list[Range]], bool]
+    p_05: Callable[[Ranges, bool, list[Range]], bool]
+    p_06: Callable[[Ranges, bool, list[Range]], bool]
+
+
+_ACTIVE_CHECKS: _ActiveChecks = {
+    # Range snapshot is reusable.
+    "p_01": lambda ranges, keep_empty: isinstance(ranges, (list, tuple)),
+    # Caret retention is Boolean.
+    "p_02": lambda ranges, keep_empty: isinstance(keep_empty, bool),
+    # Input consists of integer endpoint pairs.
+    "p_03": lambda ranges, keep_empty: _pairs(ranges) and _integers(ranges),
+    # One output for each retained input range.
+    "p_04": lambda ranges, keep_empty, result: (
+        len(result) == sum(keep_empty or a != b for a, b in ranges)
+    ),
+    # Retained pairs are oriented forward.
+    "p_05": lambda ranges, keep_empty, result: all(a <= b for a, b in result),
+    # Discarded carets cannot remain in output.
+    "p_06": lambda ranges, keep_empty, result: (
+        keep_empty or all(a != b for a, b in result)
+    ),
+}
+
+
+# Declare the expected exception types for this input domain.
+@deal.raises()
+# Declare the allowed effects of this adapter.
+@deal.has()
+# Input consists of integer endpoint pairs.
+@deal.pre(
+    _ACTIVE_CHECKS["p_03"], message="input consists of integer endpoint pairs"
+)
+# Caret retention is Boolean.
+@deal.pre(_ACTIVE_CHECKS["p_02"], message="caret retention is Boolean")
+# Range snapshot is reusable.
+@deal.pre(_ACTIVE_CHECKS["p_01"], message="range snapshot is reusable")
+# Discarded carets cannot remain in output.
+@deal.ensure(
+    _ACTIVE_CHECKS["p_06"], message="discarded carets cannot remain in output"
+)
+# Retained pairs are oriented forward.
+@deal.ensure(
+    _ACTIVE_CHECKS["p_05"], message="retained pairs are oriented forward"
+)
+# One output for each retained input range.
+@deal.ensure(
+    _ACTIVE_CHECKS["p_04"], message="one output for each retained input range"
+)
 # Compose an oriented input list using the explicit empty-caret policy.
 def _active(ranges: Ranges, keep_empty: bool) -> list[Range]:
     """Orient retained intervals without changing endpoints."""
@@ -386,6 +441,66 @@ def union_ranges(ranges: Ranges, keep_empty: bool) -> list[Range]:
     return merged
 
 
+class _MergeRangesChecks(TypedDict):
+    """Typed checks for merge_ranges."""
+
+    p_01: Callable[[object], bool]
+    p_02: Callable[[Iterable[Range], object], bool]
+    p_03: Callable[[Iterable[Range], Ranges], bool]
+    p_04: Callable[[Iterable[Range], Ranges], bool]
+    p_05: Callable[[Iterable[Range], Ranges], bool]
+    p_06: Callable[[Iterable[Range], Ranges], bool]
+    p_07: Callable[[Iterable[Range], Ranges], bool]
+
+
+_MERGE_RANGES_CHECKS: _MergeRangesChecks = {
+    # Range source is iterable.
+    "p_01": lambda ranges: isinstance(ranges, Iterable),
+    # Result is an editable list.
+    "p_02": lambda ranges, result: isinstance(result, list),
+    # Every output interval has two endpoints.
+    "p_03": lambda ranges, result: _pairs(result),
+    # Output endpoints are exact built-in integers.
+    "p_04": lambda ranges, result: _integers(result),
+    # Output begins at nonnegative byte offsets.
+    "p_05": lambda ranges, result: all(a >= 0 for a, _ in result),
+    # Output omits empty or reversed intervals.
+    "p_06": lambda ranges, result: all(a < b for a, b in result),
+    # Output intervals have positive gaps.
+    "p_07": lambda ranges, result: _separate(result),
+}
+
+
+# Range source is iterable.
+@deal.pre(_MERGE_RANGES_CHECKS["p_01"], message="range source is iterable")
+# Output intervals have positive gaps.
+@deal.ensure(
+    _MERGE_RANGES_CHECKS["p_07"], message="output intervals have positive gaps"
+)
+# Output omits empty or reversed intervals.
+@deal.ensure(
+    _MERGE_RANGES_CHECKS["p_06"],
+    message="output omits empty or reversed intervals",
+)
+# Output begins at nonnegative byte offsets.
+@deal.ensure(
+    _MERGE_RANGES_CHECKS["p_05"],
+    message="output begins at nonnegative byte offsets",
+)
+# Output endpoints are exact built-in integers.
+@deal.ensure(
+    _MERGE_RANGES_CHECKS["p_04"],
+    message="output endpoints are exact built-in integers",
+)
+# Every output interval has two endpoints.
+@deal.ensure(
+    _MERGE_RANGES_CHECKS["p_03"],
+    message="every output interval has two endpoints",
+)
+# Result is an editable list.
+@deal.ensure(
+    _MERGE_RANGES_CHECKS["p_02"], message="result is an editable list"
+)
 # Materialize a one-shot iterable before the contracted reusable-snapshot
 # operation.
 def merge_ranges(ranges: Iterable[Range]) -> list[Range]:
@@ -764,7 +879,8 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
     # Subtract source widths removed and add the insertion size once per edit.
     "ensure_16": lambda ranges, size, length, result: (
         result.final_length
-        == length - sum(end - start for start, end in ranges)
+        == length
+        - sum(end - start for start, end in ranges)
         + len(ranges) * size
     ),
 }

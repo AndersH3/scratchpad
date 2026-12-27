@@ -3,12 +3,12 @@
 # AI disclosure — Scratchpad
 
 - Project: [AndersH3/scratchpad](https://github.com/AndersH3/scratchpad)
-- Date of this revision: 2026-12-26 (UTC)
+- Date of this revision: 2026-12-27 (UTC)
 - AI system: OpenAI ChatGPT (GPT-6.2), with a Python shell, GitHub
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `fa910e7a1554862cf4762bd6d7221f4ec46b485a9b77482fa331b568cc419683`
+  `b37cd6d9d5b0faf13010aa4862a1211be370112d577180639d0249692fe370ad`
 
 ## Scope and provenance
 
@@ -438,6 +438,60 @@ native memory; see STATIC_ANALYSIS.md for exact results. This is local
 offscreen Qt5 verification, not a new run on computer10 or a live
 Wayland/Qt6 validation.
 
+## Cycle 10: concrete helper and native adapter contracts (2026-12-27)
+
+The owner asked for at least five contracts on concrete production
+functions previously below the 15-contract tier, and explanations for
+every contract. The owner explicitly reconfirmed the special exceptions
+for protocols, validators, Deal's own forwarding machinery and tests.
+The AI verified the 30 starting file blobs against the Git tree and
+chose the particular new input, output, lifecycle, native state and
+effect/exception checks. It constructed both tiers' exhaustive scope
+audit with named exemptions and retained the original eight policy
+functions, 134 attached contracts, original predicate dictionaries and
+118 original negative-control witnesses by syntax-tree comparison.
+
+The AI added 280 runtime contract attachments to 46 concrete native
+and smaller helper boundaries (5–9 apiece), bringing the runtime total
+to 414 on 54 functions. It used actual installed Deal chain and
+introspection machinery, with fresh lifecycle validators for each
+target rather than sharing already-bound mutable validator instances.
+Typed short-signature namespaces use the AttrDict mapping passed by
+Deal. Concrete keyboard helper and table definitions moved to
+scratchpad_key_helpers, retaining scratchpad_keys public imports.
+The clipboard interface declaration moved to the shared native
+boundary and is still available from scratchpad. The palette mapping
+was made a separately auditable function. Validator-only code and
+per-method chain definitions were separated into three modules.
+No third-party library source was copied or vendored.
+
+The AI designed and wrote the predicates, introductory and explanatory
+comments, scope and negative-regression tests, documentation, and the
+updated file-integrity table. It explicitly classified all 102 root
+module named functions (8 at 15+, 46 at 5+, 48 named exceptions; test
+and predicate definitions are also commented). It tested the actual
+runtime attachment counts with Deal introspection, audited comment
+locations for 236 named functions, 272 lambda predicates and 323
+distinct source contract declarations, retained the original 118
+negative controls and added four boundary/scope tests. It used the
+five pinned analyzers unchanged and all 102 tests and Python
+compilation passed. The gate exited 0 (raw counts 1/0/0/0/1; zero
+actionable findings). No new suppression or dependency was added.
+
+The AI selected these implementation and organizational changes without
+the owner specifying each individual boundary or predicate. New
+input checks can reject malformed calls earlier than the prior native
+code; valid interaction behavior was checked in real offscreen Qt5
+widgets. No validator calls the OS clipboard to verify a result, or
+claims GUI mutations are pure. The additional checks may add runtime
+overhead. Not every one of the 280 new attachments has an independently
+failing witness; representative new controls and the original full
+negative-control audit are evidence, not proof of logical independence
+or all possible native behaviors. The owner reported a successful
+cycle 9 computer10 offscreen and Wayland run, but cycle 10 has not
+yet been tested on computer10's live desktop or computer5's Python
+3.15/Qt6 setup. No independent human review or formal proof is claimed.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -476,7 +530,8 @@ third-party service as part of this revision.
   tab feature passed 77 tests and compilation; cycle 5 passed 78 tests
   and compilation; cycle 6 passed 84 tests and compilation; cycle 7
   passed 87 tests and compilation; cycle 8 passed 93 tests and compilation;
-  cycle 9 passed 98 tests and compilation.
+  cycle 9 passed 98 tests and compilation; cycle 10 passed 102 tests
+  and compilation.
   The current 134 contracts and 118 original
   individual negative controls were retained.
   Python compilation also passed. No formal verification, exhaustive large
@@ -515,27 +570,31 @@ included for context.
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
 | `.gitignore` | 149 | `e0871d6596f6759b5d8f588738abdee58ecf75fbc7191d32c71a8975074dc32f` | `c4fcf977cef1d70a55a1f945fc29a93f` |
-| `CONTRACTS.md` | 16028 | `600a494647a317290389be9e9300a2ad2c0a8dbd4fbeb5dd02d0658544e0b791` | `1df82462b5b2b8532bffbc5956195fef` |
+| `CONTRACTS.md` | 17609 | `c6ccdc51d794161f0c89dbd7e9d8e8f4255c5154419e0b7b6f500c9c7ff90133` | `dc410b9463b4d4d4c41dd5fa3bf927be` |
 | `CREDITS.md` | 5190 | `ee16af8bb59aa77cd6ccba0749fb273582ec9658df0770b942376e0a7d76934b` | `63c3dc27069c50a1ab49eb4688c0ba69` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 14402 | `e87c5ce4cce01e8043a165335edd2c5cea53d72435d63a9a8da3b944685653d1` | `a69038ea94344daeb4fe8169497c3347` |
-| `README.md` | 19092 | `671e216ef6d66d1bc56f2919cbeb99e891e9b4499e9a5342b53eca679aebdee9` | `a85f934ff8586542abe719229acdcc35` |
-| `STATIC_ANALYSIS.md` | 49626 | `3a0b640857f9e86dccb97e2eed65612269f4fa8eb4ad99b72185253a013b49e2` | `6cdb8a7539cec81b02b9ad379141b2a1` |
+| `NOTES.md` | 15986 | `e18ec759c36365e178f3fa883a4b5d1e4de4c439e31a12402a9c05380dafa963` | `63e99d9ab3ab3c6a72ef367e07e5fdd8` |
+| `README.md` | 19629 | `fdb9f856bb795191b37c862ee31e653f0419fc19428e5daf570ee99e3fdd7478` | `5de1bd525260b797ff34faa4922c918e` |
+| `STATIC_ANALYSIS.md` | 53128 | `6fad31dba772f0022b2d96ffee9a93dfecf77ba6cfe0bc9bf0435495f9d65293` | `a08f77b2a3aaa27ffa29beb39096e7f3` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
 | `prospector-native-qt.yaml` | 447 | `0d5b16cdb55e8c0a0b35b4364ec02cf9b4e14964a4c58e50ef41fc18f7da0eea` | `f4c6e8a8c47a204275bfcd94b2819b5f` |
 | `requirements-dev.txt` | 377 | `016b216229f1e7f273e34c26f24e9063453afd1c8a6f9f3b1bf5bfcf6ea5bf72` | `c168fabb66547f4628ca58593ed47d8f` |
 | `requirements.txt` | 202 | `e80ab581c54b5dc7386afc9ee65beda23b6ef798e65b84d001987fa471bb481c` | `c47e677b9ada20b74f761da59a244a63` |
-| `scratchpad.py` | 28985 | `5641b10ebf20899c41e24ec9afbaf93ef9b1dc187c17f00fe6bbf2c3f33cd057` | `ea0f233a2d977539a4bad3ee17434e03` |
+| `scratchpad.py` | 33888 | `133cd4f113d286e9a40e90907ccefe4539b62c76b4a7af2cd03c7d7115edd688` | `6f71f868355954ba5394960567d1d6a0` |
 | `scratchpad_compat.py` | 476 | `8e51b4a0072fce1868bad96cbe55ad7f845806aaf9fcbe8db9b4f6e6321e73b8` | `ba40e570561b8e38bcef39f701bae2a3` |
-| `scratchpad_contracts.py` | 2733 | `800446dd47d17e313d9d452986ad7cf1d80952a28389cbf7ef72f269207606eb` | `1589b60f9efd937bc1e1e597ce80bd4a` |
-| `scratchpad_core.py` | 37598 | `47547515db417720b91356186f777c425197f9ae2379a9ec268f7029036897fe` | `ce026c04508c3049128f5cb2fb27e1bb` |
-| `scratchpad_keys.py` | 36213 | `1d6367144cdbba63b5028f311820aa0938a84d7789c626a7963e96203ca2a193` | `d76d6911d4592c3c1c6ff1b712a4b999` |
-| `scratchpad_qt.py` | 2191 | `c333e870a16a466854bd185d1782c7b90b887da7d73e717d4510484bb1b480e3` | `082f996bea5101c33f0919cfe8932d12` |
+| `scratchpad_contracts.py` | 2761 | `1e0ec1e18c67dcb8cd30d0f53c338377e942ce5ee11d135b49552a80c48c7617` | `8a19786866305519b1705439b25f66bb` |
+| `scratchpad_core.py` | 41830 | `84a1d886c16360f28360b9cd5fe27786e353e6b072ec43159c1eb728b00d427a` | `50ec3b2698a5e1b1c8598067e4590e24` |
+| `scratchpad_editor_contracts.py` | 16476 | `729fcc89e77fb14bc2dab4d5225c7f4f6a9e89996c7b605515e49889c8a2d080` | `3bb2d4f181591013522fae8f02ee7387` |
+| `scratchpad_key_helpers.py` | 16346 | `1433362de5398ffaf2337949aa8152d2b06633fc45d7c282602526387ef3b659` | `787ddf7ba88a7479a9d3f28411d3840a` |
+| `scratchpad_keys.py` | 33149 | `979a1cabea1a0385b5621875fa94d97805d643ad51ef68fb12bc6836708f090a` | `91ddca71f12beca85a6559c9b626aa27` |
+| `scratchpad_native_contracts.py` | 19983 | `34fe511767dcbc62008d30235d984cf94d41952e09a3b0edac627217335d6cf1` | `a1f00bc696e921d88ab2229d57a4a964` |
+| `scratchpad_qt.py` | 3683 | `51f16225a8e2186e0d96c3bde7816b78d2633890ce7d927062e56737e59b5354` | `36004e3dce45694cb8e3b60f53f9e9d1` |
 | `scratchpad_quality.py` | 10860 | `4bf9c7bfde501a472ad363a5e63fdc1107653299b79d5dec30ccdc247e7af60b` | `daa065fd61aad98db3b77c451a0c2d50` |
+| `scratchpad_window_contracts.py` | 26316 | `adcb90c2172cd749d9a58018b9e7dac561d4f37a1db4f2c5289d6f720dbd5d9e` | `561647b29c5beefd1b5de952ee6ba398` |
 | `tests/__init__.py` | 132 | `95fda5cafebd56f3ce8dda0093c8039d75408801511202416da1736843d865f9` | `ea079ec7dd835b414bcc1bac3de2e37f` |
 | `tests/test_clipboard.py` | 9563 | `9f6877471dbe0a93518a02f0d228cd2241dee1a266b814b4af2302b53b95aff3` | `5825d1fe1bd359925a5ed2daef45d0ec` |
-| `tests/test_contract_scope.py` | 9183 | `d809667ad8e1400d3ea703845a9eaab67d74242afb0fb88eb3473287fec1e51c` | `d498731b760fad1d5439a2190b85c140` |
-| `tests/test_contracts.py` | 32650 | `7aa8eba259db86a1b84b3712b20b31f7bd4936ac94e360dcb30329891404b0b8` | `b87b790f00cabe2c68d8bb08b9124c93` |
+| `tests/test_contract_scope.py` | 16686 | `387884b2aa5edc7e13f7e53ba8df3714c35ef89b0098db2005514a606d16e25d` | `80a01e9b20ba62ea54905350a20f335a` |
+| `tests/test_contracts.py` | 32659 | `9f1f3c973cc9a3d99b10745b567155905c051194d21de21841804792044a8bc1` | `814dbd4458468868b56e4aef19407979` |
 | `tests/test_deletion.py` | 14493 | `5ce4204323c70ac2a9c91ad847b23e543f740848742ea46df946526a262a7de8` | `081befaa3d0ecd0205602e9c09bac010` |
 | `tests/test_editor_input.py` | 10767 | `78d04aefe31541544061087c47b8171afd92649f2e5b4ec60e8a193e93bfb52f` | `b1be764441010ac1e51f4c1dc204fc07` |
 | `tests/test_qt_compat.py` | 2356 | `cf723b22f8a41b84cf0b0727c1b05c0cc37fb7d8079cd2347902714504aad145` | `26a600f04656f33669b9216bad01804c` |

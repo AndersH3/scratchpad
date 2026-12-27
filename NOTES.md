@@ -258,3 +258,30 @@ under the documented policy. The prior source comment requirements and
 all original contract predicates remain intact. The analyzer gate also
 scans every root-level Python filename, not only scratchpad-prefixed
 files. New subdirectories would require an explicit scope extension.
+
+## Cycle 10: two contract tiers for all concrete application functions
+
+The 15+ pure-policy tier retains its eight original functions and 134
+checks. Concrete native operations and smaller shared helpers now use a
+5+ tier. The 280 new runtime attachments cover lifecycle, input domain,
+byte geometry, represented native values and observable output state.
+Clipboard predicates never perform clipboard reads/writes or claim
+external I/O to be pure. The native event filter avoids liveness checks
+that might access a partially destroyed Qt object; it checks event
+shape and relevant routing results instead.
+
+We use the existing Deal chain decorator, and fresh lifecycle forwarding
+functions build a new validator for every target. Reusing an already-bound
+validator object across different signatures would be incorrect. The
+chain definitions live in native, editor and window contract modules
+to keep the GUI code focused on native library operations. Shared
+keyboard helper code and tables moved out of the larger routing module
+while retaining historical import paths. The palette conversion is a
+named, directly auditable helper instead of a local function.
+
+All 414 runtime attachments are counted through Deal itself. The scope
+regression includes every named source function and explicitly identifies
+contract-only validators, protocol declarations, Deal machinery and
+development tooling. New contracts may reject malformed direct calls
+earlier; valid GUI interactions are unchanged in the offscreen tests.
+Runtime validation can add overhead, especially for many selections.

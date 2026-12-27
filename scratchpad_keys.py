@@ -11,12 +11,29 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
 from typing import Literal, TypedDict, cast
 
 # Retain the conventional deal.* decorator spelling for Deal's own
 # static checker. The facade delegates directly to the installed library.
 import scratchpad_contracts as deal
+from scratchpad_key_helpers import (
+    _ALTGR,
+    _EMULATED_ALTGR,
+    _PLAIN,
+    ACTIONS,
+    ARROW_KEYS,
+    ARROWS,
+    EDIT_KEYS,
+    KEYPAD_ARROW_DIGITS,
+    NAVIGATION,
+    SHORTCUTS,
+    _native_edit,
+    _native_navigation,
+    _ordinary_text,
+    _same_ascii_letter,
+    _shortcut,
+    enum_value,
+)
 
 # Re-export the native aliases directly from the single binding boundary.
 from scratchpad_qt import (
@@ -46,92 +63,6 @@ __all__ = [
 ]
 
 
-# Ten editing commands; nine also have a keyboard binding.
-ACTIONS = (
-    ("cut", "Cut", Key.Key_X, Mod.ControlModifier, "Ctrl+X"),
-    ("copy", "Copy", Key.Key_C, Mod.ControlModifier, "Ctrl+C"),
-    ("paste", "Paste", Key.Key_V, Mod.ControlModifier, "Ctrl+V"),
-    (
-        "delete_selected",
-        "Delete Selected",
-        Key.Key_Delete,
-        NO_MODIFIER,
-        "Delete",
-    ),
-    (
-        "backspace",
-        "Delete Backwards",
-        Key.Key_Backspace,
-        NO_MODIFIER,
-        "Backspace",
-    ),
-    ("delete_forward", "Delete Forward", None, None, "Mouse only"),
-    ("select_all", "Select All", Key.Key_A, Mod.ControlModifier, "Ctrl+A"),
-    (
-        "invert_selection",
-        "Invert Selection",
-        Key.Key_I,
-        Mod.ControlModifier,
-        "Ctrl+I",
-    ),
-    (
-        "swap_clipboard",
-        "Swap Clipboard",
-        Key.Key_X,
-        cast(ModifierFlags, Mod.ControlModifier | Mod.ShiftModifier),
-        "Ctrl+Shift+X",
-    ),
-    (
-        "swap_selected",
-        "Swap Selected",
-        Key.Key_I,
-        cast(ModifierFlags, Mod.ControlModifier | Mod.ShiftModifier),
-        "Ctrl+Shift+I",
-    ),
-)
-
-
-# Normalize Qt5 flags and Qt6 enum values to integer lookup keys.
-def enum_value(value: Enum | int | ModifierFlags) -> int:
-    """Qt 5 and Qt 6 use different Python representations for flags."""
-    if isinstance(value, Enum):
-        # PyQt6 uses Python enums; Qt5 provides integer-convertible flags.
-        raw = cast(object, value.value)
-        if isinstance(raw, int):
-            return raw
-        raise TypeError("Qt enum value must be an integer")
-    return int(value)
-
-
-SHORTCUTS = {
-    (enum_value(key), enum_value(mod)): name
-    for name, _, key, mod, _ in ACTIONS
-    if key is not None and mod is not None
-}
-
-# Clear native bindings; route physical arrows through the shortcut toggle.
-# Home, End and page navigation retain their existing basic-input behavior.
-NAVIGATION: dict[int, tuple[int, int]] = {
-    Key.Key_Left: (S.SCI_CHARLEFT, S.SCI_CHARLEFTEXTEND),
-    Key.Key_Right: (S.SCI_CHARRIGHT, S.SCI_CHARRIGHTEXTEND),
-    Key.Key_Up: (S.SCI_LINEUP, S.SCI_LINEUPEXTEND),
-    Key.Key_Down: (S.SCI_LINEDOWN, S.SCI_LINEDOWNEXTEND),
-    Key.Key_Home: (S.SCI_HOME, S.SCI_HOMEEXTEND),
-    Key.Key_End: (S.SCI_LINEEND, S.SCI_LINEENDEXTEND),
-    Key.Key_PageUp: (S.SCI_PAGEUP, S.SCI_PAGEUPEXTEND),
-    Key.Key_PageDown: (S.SCI_PAGEDOWN, S.SCI_PAGEDOWNEXTEND),
-}
-# The button order matches a small left/up/down/right cursor-control group.
-ARROWS = (
-    ("←", "Left", Key.Key_Left),
-    ("↑", "Up", Key.Key_Up),
-    ("↓", "Down", Key.Key_Down),
-    ("→", "Right", Key.Key_Right),
-)
-# Derive the blocked physical key set from the actual arrow buttons.
-ARROW_KEYS = frozenset(key for _, _, key in ARROWS)
-# Num Lock changes the four keypad arrow positions into digit keys.
-KEYPAD_ARROW_DIGITS = frozenset((Key.Key_2, Key.Key_4, Key.Key_6, Key.Key_8))
 _KEYPAD_NAVIGATION_KEYS = frozenset(NAVIGATION) | KEYPAD_ARROW_DIGITS
 _XKB_ARROW_CANDIDATES = _KEYPAD_NAVIGATION_KEYS | {Key.Key_unknown}
 # Qt's XCB and Wayland backends provide XKB keysyms in nativeVirtualKey().
@@ -145,32 +76,6 @@ _XKB_KEYPAD_ARROW_DIGITS = frozenset((0xFFB2, 0xFFB4, 0xFFB6, 0xFFB8))
 # or top-row digits using native scancodes from unrelated platforms.
 _XKB_ARROW_SCANCODES = frozenset((80, 83, 85, 88))  # KP8, KP4, KP6, KP2
 _XKB_CORNER_SCANCODES = frozenset((79, 81, 87, 89))  # KP7, KP9, KP1, KP3
-
-EDIT_KEYS: dict[int, int] = {
-    Key.Key_Return: S.SCI_NEWLINE,
-    Key.Key_Enter: S.SCI_NEWLINE,
-    Key.Key_Tab: S.SCI_TAB,
-}
-
-
-# Separate insertable Unicode from control and surrogate characters.
-def _ordinary_text(value: str) -> bool:
-    """Qt key events with control or surrogate code points are not typing."""
-    return bool(value) and all(
-        unicodedata.category(char) not in {"Cc", "Cs"} for char in value
-    )
-
-
-# Distinguish matching ASCII shortcut letters from actual AltGr-produced
-# symbols.
-def _same_ascii_letter(value: str, key: int) -> bool:
-    """Distinguish a Ctrl+Alt letter command from a generated AltGr symbol."""
-    return ord("A") <= key <= ord("Z") and value.casefold() == chr(key).lower()
-
-
-_ALTGR = Mod.ControlModifier | Mod.AltModifier
-_PLAIN = (NO_MODIFIER, Mod.ShiftModifier)
-_EMULATED_ALTGR = (_ALTGR, _ALTGR | Mod.ShiftModifier)
 
 
 # Deal attaches stacked decorators bottom-up. Keep shape/type checks closest
@@ -583,28 +488,6 @@ def is_keypad_navigation(
     )
 
 
-# Look up an exact logical key and normalized modifier combination in the
-# toolbar map.
-def _shortcut(key: int, modifiers: ModifierFlags) -> str | None:
-    """Look up an exact supported command key and modifier combination."""
-    return SHORTCUTS.get((enum_value(key), enum_value(modifiers)))
-
-
-# Keep unmodified or Shift navigation separate from unsupported shortcuts.
-def _native_navigation(key: int, modifiers: ModifierFlags) -> bool:
-    """Only plain or Shift-modified navigation is native movement."""
-    return modifiers in _PLAIN and key in NAVIGATION
-
-
-# Permit Return and Tab through their known native Scintilla commands only.
-def _native_edit(key: int, modifiers: ModifierFlags) -> bool:
-    """Return and Tab are the only unmodified native editing keys."""
-    return (
-        enum_value(modifiers) == enum_value(NO_MODIFIER)
-        and key in EDIT_KEYS
-    )
-
-
 # Check tagged route shape before the native event handler consumes its
 # payload.
 def _valid_route(result: object) -> bool:
@@ -631,6 +514,24 @@ Route = (
 )
 
 
+class _ModifierFlagsChecks(TypedDict):
+    """Typed checks for modifier_flags."""
+
+    p_01: Callable[[object], bool]
+    p_02: Callable[[KeyEvent], bool]
+    p_03: Callable[[KeyEvent, object], bool]
+
+
+_MODIFIER_FLAGS_CHECKS: _ModifierFlagsChecks = {
+    # Flag accessor belongs to a keyboard event record.
+    "p_01": lambda self: isinstance(self, KeyEvent),
+    # Keyboard event record has its stored flag field.
+    "p_02": lambda self: hasattr(self, "modifiers"),
+    # Accessor returns the stored native flag object unchanged.
+    "p_03": lambda self, result: result is cast(object, self.modifiers),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class KeyEvent:
     """Immutable snapshot of the keyboard input and current shortcut state.
@@ -648,6 +549,25 @@ class KeyEvent:
     keypad_navigation: bool = False
 
     @property
+    # Declare the expected exception types for this input domain.
+    @deal.raises()
+    # Declare the allowed effects of this adapter.
+    @deal.has()
+    # Keyboard event record has its stored flag field.
+    @deal.pre(
+        _MODIFIER_FLAGS_CHECKS["p_02"],
+        message="keyboard event record has its stored flag field",
+    )
+    # Flag accessor belongs to a keyboard event record.
+    @deal.pre(
+        _MODIFIER_FLAGS_CHECKS["p_01"],
+        message="flag accessor belongs to a keyboard event record",
+    )
+    # Accessor returns the stored native flag object unchanged.
+    @deal.ensure(
+        _MODIFIER_FLAGS_CHECKS["p_03"],
+        message="accessor returns the stored native flag object unchanged",
+    )
     # Expose the original Qt modifier representation without conversion or
     # copying.
     def modifier_flags(self) -> ModifierFlags:
@@ -723,9 +643,9 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
             )
             and (not _native_navigation(event.key, event.modifier_flags))
             and (not _native_edit(event.key, event.modifier_flags))
-            and (not accepts_text(
-                event.value, event.key, event.modifier_flags
-            ))
+            and (
+                not accepts_text(event.value, event.key, event.modifier_flags)
+            )
         )
         or result == ("ignore", None)
     ),

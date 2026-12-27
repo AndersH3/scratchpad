@@ -621,7 +621,7 @@ binding was selected by the tests. No application code, analyzer
 settings, dependency pins or tests are changed in this documentation
 follow-up.
 
-## Cycle 8 (current): quality-gate verification hardening
+## Cycle 8 (historical): quality-gate verification hardening
 
 Date: 2026-12-26. Starting revision:
 `c3fea85befe298b4133aafd2dad3778d797bd773931bcabe6e51404f5c22ddeb`.
@@ -838,6 +838,70 @@ naming exceptions; actionable findings were already zero, so no
 further percentage reduction is available. This was a local offscreen
 Qt5 run, not a new computer10, live Wayland or Qt6-only test.
 The finite tests and AST comparisons are not formal proofs.
+
+### Cycle 9 computer10 follow-up (owner-reported, 2026-12-26)
+
+The owner supplied a terminal transcript showing fast-forward to
+`b37cd6d9`, the same five raw analyzer counts (1/0/0/0/1), zero
+actionable findings, 98 tests passing in 1.883 seconds, and a normal
+Wayland application launch/exit. The transcript did not explicitly
+print the combined gate's exit status or verify every manual interaction.
+The owner also reported that computer5 has PyQt6 for Python 3.15 but
+initially lacked QScintilla for that binding; installation of the native
+Fedora Qt6 binding was recommended. No successful computer5 test run
+has yet been reported.
+
+## Cycle 10: five-contract concrete boundary tier (2026-12-27)
+
+Starting revision: `b37cd6d9d5b0faf13010aa4862a1211be370112d577180639d0249692fe370ad`. All 30 starting Git blobs
+were verified before editing. The owner explicitly requested five or
+more contracts on previously exempt concrete production functions and
+confirmed the remaining protocol, validator/Deal machinery and
+verification-tool exceptions.
+
+The eight original 15+ policy functions, their 134 contract decorators,
+original predicate dictionaries and the two negative-witness tables
+were verified AST-identical to the starting revision. The new 46
+concrete function boundaries have 5–9 actual attached Deal contracts
+each: 280 new attachments, 414 overall. Runtime introspection checks
+the callable counts independently of AST declaration counts. All 102
+named root-module functions are classified (8/46/48); the comment audit
+checks 236 named Python functions, 272 lambdas and 323 individual Deal
+declarations across 22 Python files. Reused lifecycle declarations
+account for the difference between declarations and attachments.
+
+Uses Deal's existing chain decorator, typed short argument namespaces
+and fresh lifecycle wrapper functions. The implementation also separates
+keyboard helper/table, native contract, editor contract and window
+contract modules, retaining the public import paths. Read-only Qt state
+checks are made on live owning-thread widgets where appropriate; no
+validator reads or writes clipboard payloads. No analyzer rule or
+suppression was added. Input contracts can reject malformed direct calls
+earlier; the native editing and keyboard policy remain unchanged for
+valid calls in the tested domain.
+
+| Tool | Raw findings | Approved | Actionable | Raw exit |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 0 | 16 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 0 | 1 |
+
+The five-analyzer gate exited 0; Pylint scored 9.996422182468693/10.
+BasedPyright analyzed 22 files. All 102 tests passed in 2.983 seconds,
+and Python compilation passed. The four new tests check two real
+page-local callback contract inventories, invalid native edit/command
+inputs, invalid small-helper inputs and an actual native length
+postcondition with an incorrect result. Original negative controls
+(118 preconditions/postconditions) remain intact. Not every one of the
+280 new attachments has a separate deliberately failing witness; this
+is a runtime inventory plus representative boundary challenges, not
+formal verification. Both remaining raw findings are the same
+owner-approved Qt naming exception. Zero actionable findings remain;
+no further percentage reduction from zero is possible. The new cycle
+was verified locally with offscreen Qt5, not yet on computer5's
+Python 3.15/Qt6 or either computer's live Wayland session.
 
 ## Reproduction
 

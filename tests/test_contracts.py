@@ -84,7 +84,7 @@ class _ResultValidator(Protocol):
 # A structural assignment checks compatibility against the installed module.
 # The interface describes parameter types missing from upstream annotations;
 # it does not manufacture a replacement contract object or fake validation.
-_introspection: _IntrospectionAPI = deal.introspection
+introspection_api: _IntrospectionAPI = deal.introspection
 
 # Each row names a real decorator and supplies its own invalid input or
 # hypothetical incorrect result. Do not execute any incorrect implementation.
@@ -427,7 +427,7 @@ POST: dict[
 
 # Use the actual library validation API rather than duplicating predicates in
 # tests.
-def _validate_result(
+def validate_result(
     contract: _ResultValidator, args: tuple[object, ...], incorrect: object
 ) -> None:
     """Challenge an individual Deal postcondition with a false result."""
@@ -447,8 +447,8 @@ class ContractTests(unittest.TestCase):
         """Verify contract inventory and all predicate negative controls."""
         for function, cases in PRE.items():
             with self.subTest(function=function.__name__):
-                self.assertIsNot(_introspection.unwrap(function), function)
-                contracts = list(_introspection.get_contracts(function))
+                self.assertIsNot(introspection_api.unwrap(function), function)
+                contracts = list(introspection_api.get_contracts(function))
                 self.assertGreaterEqual(len(contracts), 15)
                 pre = {c.message: c for c in contracts if isinstance(c, Pre)}
                 post = {
@@ -484,7 +484,7 @@ class ContractTests(unittest.TestCase):
                         # precondition.
                         _ = function(*args)
                         with self.assertRaises(deal.PostContractError):
-                            _validate_result(post[name], args, incorrect)
+                            validate_result(post[name], args, incorrect)
 
     # Ensure malformed and unhashable route tags fail cleanly before payload
     # use.
@@ -492,7 +492,7 @@ class ContractTests(unittest.TestCase):
         """Non-string and unhashable tags fail the shape contract cleanly."""
         shape = next(
             contract
-            for contract in _introspection.get_contracts(route_key)
+            for contract in introspection_api.get_contracts(route_key)
             if isinstance(contract, Ensure)
             and contract.message == "one recognized route with payload"
         )
@@ -509,7 +509,7 @@ class ContractTests(unittest.TestCase):
                 self.subTest(result=incorrect),
                 self.assertRaises(deal.PostContractError),
             ):
-                _validate_result(shape, args, incorrect)
+                validate_result(shape, args, incorrect)
 
     # Check native flags and standard Python enum representations at the
     # compatibility boundary.

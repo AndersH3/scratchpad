@@ -204,9 +204,9 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 98 test methods: 67 GUI integration tests, 13 contract/property
-tests, three contract-scope/comment tests, three Qt compatibility tests
-and 12 quality-gate tests. The Deal audit exercises all 118 precondition/postcondition predicates with
+There are 102 test methods: 67 original GUI integration tests, 13 original
+contract/property tests, seven contract-scope/native-boundary tests,
+three Qt compatibility tests and 12 quality-gate tests. The Deal audit exercises all 118 precondition/postcondition predicates with
 deliberately invalid inputs or hypothetical incorrect outputs. The full
 contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
 not formal proofs.
@@ -249,7 +249,12 @@ persistence after exit or real desktop input-method behavior.
 - `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
 - `scratchpad_compat.py`: feature-detected standard/official-backport override.
 - `scratchpad_quality.py`: optional developer-only combined analyzer gate.
-- `scratchpad_keys.py`: command allowlist, KeyEvent and contracted event routing.
+- `scratchpad_key_helpers.py`: shared native command tables and contracted
+  small keyboard helpers (historical imports through scratchpad_keys remain).
+- `scratchpad_keys.py`: KeyEvent, Unicode/keypad policy and contracted event routing.
+- `scratchpad_native_contracts.py`, `scratchpad_editor_contracts.py`, and
+  `scratchpad_window_contracts.py`: typed native Deal lifecycle, editor
+  and window/clipboard command contracts.
 - `scratchpad_contracts.py`: typed facade for the installed Deal decorators.
 - `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
 - `tests/test_tabs.py`: native tab lifecycle, focus, policy and isolation tests.
@@ -308,12 +313,14 @@ declaration includes an explanatory source comment. Each project-authored
 source, test, configuration and documentation file starts with a purpose
 comment; the standard AGPL-3.0 LICENSE text is preserved as the sole
 header exception. See [CONTRACTS.md](CONTRACTS.md) for the per-file
-comment audit (213 named functions, 111 predicate lambdas and 134
-Deal declarations). The scope regression checks all 85 named production
-functions: eight contracted policy functions have 15–20 contracts each;
-77 named exemptions are explicitly justified. Test helpers and contract
-predicates are separately exempt. The source-scope checks are in addition
-to the runtime Deal inventory and negative controls.
+comment audit (236 named functions, 272 predicate lambdas and 323 unique
+individual Deal declarations). The scope regression audits all 102 named
+production functions: eight policy functions have 15–20 contracts each,
+46 concrete adapters and smaller helpers have 5–9 each, and 48 special
+exemptions are individually justified. There are 414 actual attached Deal
+contracts, including reused lifecycle declarations. The source-scope
+checks are in addition to the runtime Deal introspection audit, the
+original 118 negative controls and representative new boundary tests.
 
 ## Static analysis
 
@@ -323,10 +330,10 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 9 (local verification): Pylint 1, Prospector 0, BasedPyright 0,
+Cycle 10 (local verification): Pylint 1, Prospector 0, BasedPyright 0,
 Ruff 0 and Flake8 1 (raw counts). Both remaining findings are the
-repository-owner-approved Qt eventFilter naming exceptions. All 98 tests
-pass, including the audit of 134 Deal contracts and explicit scope checks. The developer-only gate
+repository-owner-approved Qt eventFilter naming exceptions. All 102 tests
+pass, including the audit of 414 Deal contracts and explicit scope checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in
 Pylint/Prospector without suppressing member checks or other rules.

@@ -2,10 +2,14 @@
 
 # Design-by-contract inventory
 
-The project requires **at least 15 meaningful Deal contracts per applicable
-nontrivial policy function**. This is not a requirement to pad GUI callbacks,
-simple wrappers, or validators with invented checks. The following inventory
-is enforced by the tests using the actual Deal introspection API.
+The repository owner requires **at least 15 meaningful Deal contracts per
+applicable nontrivial application-policy function and at least five per
+concrete application adapter or smaller helper**. Protocol declarations,
+contract-only validators, Deal forwarding machinery and verification
+tooling retain explicitly named exceptions. The following inventory uses
+Deal's actual runtime introspection API, not just source decorator counts.
+
+## Fifteen-contract policy tier (unchanged)
 
 | Module / function | Preconditions | Postconditions (ensure) | Effects | Exceptions | Total |
 |---|---:|---:|---:|---:|---:|
@@ -25,67 +29,142 @@ valid inputs). Each addresses a different aspect than the input and output
 checks. Deal's effect checking has a limited runtime scope; it is not a
 proof of the absence of every possible side effect.
 
-## Exhaustive applicability audit (cycle 9)
+## Five-contract adapter/helper tier (cycle 10)
 
-All 85 named root-level Python functions, methods and nested functions
-have been inspected and classified, rather than counting only already
-decorated functions. The owner explicitly reconfirmed the original
-policy scope and requested an audit of every exemption in cycle 9.
+46 formerly exempt concrete functions now carry 5–9 contracts each.
+The native groups are built with Deal's own `chain` API. Shared lifecycle
+decorator functions create fresh instances for each target: a library
+validator stores its bound callable, so sharing a prebuilt mutable
+validator across unrelated functions could misbind arguments.
 
-| Module | Named functions | Required (15+) | Explicit exceptions |
-|---|---:|---:|---:|
-| scratchpad | 38 | 0 | 38 |
-| scratchpad_compat | 0 | 0 | 0 |
-| scratchpad_contracts | 5 | 0 | 5 |
-| scratchpad_core | 20 | 5 | 15 |
-| scratchpad_keys | 11 | 3 | 8 |
-| scratchpad_qt | 1 | 0 | 1 |
-| scratchpad_quality | 10 | 0 | 10 |
-| **Total** | **85** | **8** | **77** |
+| Module / concrete function | Actual contracts |
+|---|---:|
+| `scratchpad.Clipboard.__init__` | 5 |
+| `scratchpad.Clipboard.read` | 5 |
+| `scratchpad.Clipboard.write` | 6 |
+| `scratchpad.Editor.__init__` | 8 |
+| `scratchpad.Editor._route_key_event` | 5 |
+| `scratchpad.Editor.apply_palette` | 6 |
+| `scratchpad.Editor.contents` | 5 |
+| `scratchpad.Editor.delete_character` | 5 |
+| `scratchpad.Editor.eventFilter` | 6 |
+| `scratchpad.Editor.length` | 5 |
+| `scratchpad.Editor.move_cursor` | 5 |
+| `scratchpad.Editor.ranges` | 6 |
+| `scratchpad.Editor.raw_ranges` | 6 |
+| `scratchpad.Editor.replace_ranges` | 8 |
+| `scratchpad.Editor.set_ranges` | 7 |
+| `scratchpad.Editor.type_text` | 5 |
+| `scratchpad.Scratchpad.__init__` | 8 |
+| `scratchpad.Scratchpad._activate_tab` | 5 |
+| `scratchpad.Scratchpad._build_toolbar` | 7 |
+| `scratchpad.Scratchpad._button_action` | 5 |
+| `scratchpad.Scratchpad._button_arrow` | 5 |
+| `scratchpad.Scratchpad._configure_tabs` | 7 |
+| `scratchpad.Scratchpad._copy_selection` | 9 |
+| `scratchpad.Scratchpad._create_tab` | 6 |
+| `scratchpad.Scratchpad._create_tab.is_active` | 5 |
+| `scratchpad.Scratchpad._delete_tab` | 6 |
+| `scratchpad.Scratchpad._paste` | 8 |
+| `scratchpad.Scratchpad._perform` | 5 |
+| `scratchpad.Scratchpad._perform_selection_action` | 7 |
+| `scratchpad.Scratchpad._swap` | 9 |
+| `scratchpad.Scratchpad.editor` | 5 |
+| `scratchpad.Scratchpad.perform` | 5 |
+| `scratchpad.Scratchpad.refresh_buttons` | 5 |
+| `scratchpad.Scratchpad.set_shortcuts_enabled` | 7 |
+| `scratchpad.main` | 5 |
+| `scratchpad.palette_color` | 6 |
+| `scratchpad_core._active` | 8 |
+| `scratchpad_core.merge_ranges` | 7 |
+| `scratchpad_key_helpers._native_edit` | 6 |
+| `scratchpad_key_helpers._native_navigation` | 7 |
+| `scratchpad_key_helpers._ordinary_text` | 6 |
+| `scratchpad_key_helpers._same_ascii_letter` | 7 |
+| `scratchpad_key_helpers._shortcut` | 6 |
+| `scratchpad_key_helpers.enum_value` | 5 |
+| `scratchpad_keys.KeyEvent.modifier_flags` | 5 |
+| `scratchpad_qt.native_enum_member` | 5 |
+| **Five-contract tier total** | **280** |
 
-The eight required functions have 15–20 contracts each (134 total).
-The remaining 77 have no Deal decorators under the documented exception
-policy. Another 128 named functions belong to the test and fixture
-modules, and 111 anonymous lambdas are contract specification predicates.
-Neither group is independently subject to the 15-contract threshold.
-Thus this is full classification, not a claim of 15 contracts on every
-Python function.
+| Contract tier | Functions | Preconditions | Ensures | Effects | Exception declarations | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Original policies | 8 | 43 | 75 | 8 | 8 | 134 |
+| Smaller helpers / native adapters | 46 | 167 | 98 | 8 | 7 | 280 |
+| **All covered functions** | **54** | **210** | **173** | **16** | **15** | **414** |
 
-The new [scope regression](tests/test_contract_scope.py) enumerates
-qualified lexical names using the standard AST library, compares the
-actual production declarations with the real runtime audit inventory
-and an explicit, reason-grouped exemption manifest, rejects duplicate
-or unclassified names, and requires at least 15 decorators at every
-applicable boundary. The original runtime Deal introspection tests
-remain responsible for validating the actual contracts and their
-negative controls; source counting alone is not sufficient. Moving a
-function from the exemption list to the policy inventory requires
-updating both tests. The manifest is a design decision for review, not
-an automatic proof that an exemption is justified.
+Native checks address existing QApplication and owner-thread requirements,
+SIP object lifetime, valid byte geometry and command domains; actual
+results and native tab/selection/control state are checked when safe.
+Native GUI and clipboard adapters are not declared pure. In particular,
+no validator reads or writes clipboard payloads, dispatches commands,
+processes events or calls the protected operation as its own oracle.
+Clipboard transaction ordering and cancellation on tab switch remain
+covered by integration tests. The event loop explicitly declares I/O and
+global state effects. Deal's marker mechanism is limited and does not
+prove arbitrary native state is unchanged.
+
+Smaller pure helper checks cover orientation, range geometry and iterable
+consumption (without consuming a one-shot source in a validator), native
+enum representation, declared shortcut lookup, Unicode typing and flag
+accessor identity. The enum adapters retain their expected errors on
+unsupported values. Direct malformed inputs may now raise a Deal
+precondition error before they reach Qt or a native edit. Valid input
+semantics and public import paths are retained. No arbitrary exception
+whitelist is attached to clipboard or widget mutation methods.
+
+## Exhaustive applicability audit (cycle 10)
+
+The source inventory classifies every named root-level function, method
+and nested function, including the contract machinery added this cycle.
+
+| Module | Named functions | 15+ | 5+ | Exceptions | Attached contracts |
+|---|---:|---:|---:|---:|---:|
+| scratchpad | 38 | 0 | 36 | 2 | 218 |
+| scratchpad_contracts | 5 | 0 | 0 | 5 | 0 |
+| scratchpad_core | 20 | 5 | 2 | 13 | 95 |
+| scratchpad_key_helpers | 6 | 0 | 6 | 0 | 37 |
+| scratchpad_keys | 5 | 3 | 1 | 1 | 59 |
+| scratchpad_native_contracts | 11 | 0 | 0 | 11 | 0 |
+| scratchpad_qt | 1 | 0 | 1 | 0 | 5 |
+| scratchpad_quality | 10 | 0 | 0 | 10 | 0 |
+| scratchpad_window_contracts | 6 | 0 | 0 | 6 | 0 |
+| **Total** | **102** | **8** | **46** | **48** | **414** |
+
+The [scope regression](tests/test_contract_scope.py) requires each source
+function to belong to exactly one tier or explicitly named exemption.
+It counts individual `deal.pre`, `deal.ensure`, `deal.has` and
+`deal.raises` declarations, expands the named Deal chains and their
+fresh lifecycle factories, and compares the count with the actual runtime
+introspection for each contracted function. The captured active-page
+callback is verified on two independently created real Qt tabs.
+This audit also preserves the original 118 negative controls, and tests
+representative new invalid-input and incorrect-result cases. It is not
+a proof of independence of every predicate, or an exhaustive negative
+witness for each of the 280 new attachments.
 
 ## Source explanation coverage
 
-The repository owner requested explicit explaining comments for every
-function, every Deal contract and every file. Each named function
-(including nested helpers, native API adapters, protocol methods and
-tests) now has a purpose comment immediately before its definition.
-Existing Python docstrings are preserved. Every predicate lambda has an
-adjacent condition explanation. Each individual Deal decorator has its
-own explanation of the contract's purpose, including the effect and
-exception declarations, not merely a heading for the decorator stack.
+Every project-written named Python function and lambda has an adjacent
+purpose comment, and each individual Deal declaration has an adjacent
+explanation, including those within a chain or fresh wrapper factory.
 
-| Python file | Named functions commented | Predicate lambdas commented | Deal decorators commented |
+| Python file | Named functions commented | Lambdas commented | Individual Deal declarations commented |
 |---|---:|---:|---:|
-| `scratchpad.py` | 38 | 0 | 0 |
+| `scratchpad.py` | 38 | 2 | 5 |
 | `scratchpad_compat.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.py` | 5 | 0 | 0 |
-| `scratchpad_core.py` | 20 | 63 | 80 |
-| `scratchpad_keys.py` | 11 | 48 | 54 |
-| `scratchpad_qt.py` | 1 | 0 | 0 |
+| `scratchpad_core.py` | 20 | 76 | 95 |
+| `scratchpad_editor_contracts.py` | 0 | 32 | 33 |
+| `scratchpad_key_helpers.py` | 6 | 28 | 37 |
+| `scratchpad_keys.py` | 5 | 51 | 59 |
+| `scratchpad_native_contracts.py` | 11 | 35 | 38 |
+| `scratchpad_qt.py` | 1 | 4 | 5 |
 | `scratchpad_quality.py` | 10 | 0 | 0 |
+| `scratchpad_window_contracts.py` | 6 | 44 | 51 |
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 14 | 0 | 0 |
-| `tests/test_contract_scope.py` | 4 | 0 | 0 |
+| `tests/test_contract_scope.py` | 10 | 0 | 0 |
 | `tests/test_contracts.py` | 18 | 0 | 0 |
 | `tests/test_deletion.py` | 17 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
@@ -94,23 +173,17 @@ exception declarations, not merely a heading for the decorator stack.
 | `tests/test_scratchpad.py` | 16 | 0 | 0 |
 | `tests/test_tabs.py` | 16 | 0 | 0 |
 | `tests/widget_fixture.py` | 14 | 0 | 0 |
-| **Total** | **213** | **111** | **134** |
+| **Total** | **236** | **272** | **323** |
 
-A regression now checks every named function, lambda and Deal decorator
-location in all 18 Python files and confirms the immediately preceding
-source line is a comment. The earlier documentation-only revision
-verified equivalent token streams and syntax trees for its 17 Python
-files. Cycle 9 deliberately changes implementation code, while
-preserving the original decorators, predicate lambda dictionaries and
-negative witness tables by AST comparison. Comment location is an
-automated check, not a proof of the accuracy of every English comment.
-
-All 29 non-license tracked files start with a purpose comment in their
-own file syntax (Python/configuration comments or Markdown HTML
-comments). The added scope test also checks the existing authored
-documentation/configuration header formats. LICENSE starts with the
-standard AGPL-3.0 license title and is preserved verbatim to avoid
-modifying the legal text.
+There are 323 distinct individual source declarations; reused lifecycle
+checks attach to multiple concrete callable targets, yielding 414 actual
+runtime contracts. No contract is counted twice on the same callable.
+The 22 Python files and existing project-authored non-Python formats are
+checked automatically. All 33 non-license tracked files begin with a
+purpose comment. The standard AGPL-3.0 LICENSE is unchanged, not annotated.
+The check verifies comment locations, not the accuracy of every English
+explanation. Test and predicate declarations remain documented even
+where independently applying Deal would be inappropriate.
 
 ## Why the predicates matter
 
@@ -150,31 +223,26 @@ contract simply calls the function under contract as its own oracle or
 asserts a constant true condition. Case-specific implications are checked
 with violating cases belonging to their relevant domain.
 
-## Documented exceptions
+## Documented exceptions (cycle 10)
 
-| Functions or methods | Reason for exception |
-|---|---|
-| `merge_ranges` | One-shot iterable snapshot adapter to the contracted union. |
-| `enum_value`, `KeyEvent.modifier_flags` | Small Qt5/Qt6 representation/type adapters; the property returns the stored value unchanged. |
-| `_ordinary_text`, `_same_ascii_letter`, `_shortcut`, `_native_navigation`, `_native_edit`, `_valid_route` | Small library/predicate helpers used in the contracted input and routing policies. |
-| `_exact_int`, `_content_lines`, `_first_body`, `_last_body`, `_middle_bodies`, `_pairs`, `_integers`, `_separate`, `_active`, `_contains_inputs`, `_no_fabricated_coverage`, `_disjoint`, `_carets_in_document`, `_middle_segments` | Internal contract specification helpers/shared predicates. Some perform nontrivial verification but are not separate public policy functions. Adding runtime contracts recursively to validators is not useful: Deal suspends nested checks while validating. Their outputs are exercised by the deliberate negative controls and property tests. |
-| `Clipboard.__init__`, `read`, `write` | Native Qt clipboard adapter. The read/write ordering and failure cases are separately integration-tested. |
-| `Editor.__init__`, `apply_palette` (including local `color`) | Declarative widget configuration and palette mapping. |
-| `Editor.length`, `contents`, `raw_ranges`, `ranges`, `set_ranges` | Native Scintilla document and selection adapters. No independent selection algorithm here. |
-| `Editor.replace_ranges`, `delete_character`, `type_text`, `move_cursor` | Native byte-range editing and navigation adapters. Multi-caret planning and union are contracted; actual native insertion counts and final length are checked before restoring planned carets, including injected failure tests. |
-| `Editor.eventFilter`, `_route_key_event` | Qt event delivery, active-page gating, dispatch or suppression wrappers; key policy is contracted separately. |
-| `Scratchpad.__init__`, `editor`, `_configure_tabs`, `_build_toolbar`, `_create_tab` (including local `is_active`), `_delete_tab`, `_activate_tab`, `_button_action`, `_button_arrow`, `set_shortcuts_enabled`, `refresh_buttons`, `perform`, `_perform`, `_perform_selection_action` | Native Qt page construction/ownership, focus, signal connections, button state and command dispatch. The tab tests verify one remaining page, page identity, lifetime, and independent editor state. |
-| `Scratchpad._copy_selection`, `_paste`, `_swap` | Thin I/O orchestration of contracted text operations, including active-page checks after clipboard calls, verified by real/fake clipboard and injected tab-switch tests; must not be declared pure. |
-| `main` | Qt event-loop bootstrap, not a pure transformation. |
-| `ClipboardAccess`, `_PredicateAPI`, `_RoutePre`, `_RoutePost`, typed predicate records, `KeyEvent` and `TypingPlan` | Static interface/specification declarations and standard-library data records; their relevant fields are validated by the contracted policies. |
-| `scratchpad_contracts.pre`, `ensure`, `_require_predicate_api` | Thin runtime capability check and typed delegates that return Deal’s original decorators; no application policy or replacement validation engine. |
-| Test methods and fixtures; scratchpad_quality.py | Verification/development tooling, not application policy functions. The quality gate runs external analyzers and checks their raw reports; its scope, exception policy and failure handling are regression-tested. |
+Only the owner-confirmed special categories remain. See the explicit
+`EXEMPTIONS` names in the scope test for the machine-enforced inventory.
 
-The Qt methods are not claimed to have 15 Deal contracts each. They are
-library adapters and I/O orchestration, with the corresponding state changes
-verified by integration tests rather than by duplicating Qt/Scintilla internals
-or introducing meaningless contracts. This scope can be tightened if new
-substantive application logic is added.
+| Module | Named exceptions | Justification |
+|---|---:|---|
+| scratchpad | 2 | Local validators for the page callback result, not independently executed policy. |
+| scratchpad_contracts | 5 | Protocol declarations and thin checked/typed forwarding of Deal's own API. |
+| scratchpad_core | 13 | Contract-only predicates: line-envelope/body, interval shape, exact integer/coverage/disjointness and segment/caret checks. They run while Deal suspends nested validation. |
+| scratchpad_keys | 1 | Contract-only route shape predicate. |
+| scratchpad_native_contracts | 11 | Clipboard and native-handle protocol methods, four read-only validator utilities and four fresh Deal lifecycle forwarding functions. Applying Deal recursively to its own builders is not independent application validation. |
+| scratchpad_window_contracts | 6 | Read-only window-state validators and native interface protocol methods/properties. |
+| scratchpad_quality | 10 | Development-only analyzer orchestration and report validation; not app code. Covered by separate unit tests. |
+| **Total** | **48** | All individually named and audited. |
+
+The 134 named test/fixture functions and anonymous predicate lambdas
+also fall outside the concrete production tiers; they remain subject
+to source-comment coverage. No concrete native clipboard, editor,
+tab-management or keyboard helper is still exempt as a mere wrapper.
 
 ## Verification
 
@@ -236,6 +304,13 @@ retain identical syntax trees; no contract is added, removed or weakened.
 Two extra property regressions and three source-scope/comment regressions
 join the existing tests. See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md)
 for measured results and limitations.
+
+Cycle 10 adds 280 real contracts to 46 native adapters and shared helpers
+without changing any of the eight original policy function ASTs, original
+predicate dictionaries or the two original negative-witness tables.
+Four additional tests audit page-local closures, reject invalid native
+edit/command inputs, reject invalid helper inputs, and directly challenge
+a native result contract. Original tests are retained.
 
 Run the test suite with a normal Python interpreter and installed Deal.
 The audit checks the contract inventory and names, verifies every one of
