@@ -84,10 +84,11 @@ Remove-Item Env:QT_QPA_PLATFORM
 
 The native clipboard tests replace the system clipboard; copy anything
 important elsewhere first. The pinned Qt6 stack passed 104 offscreen
-tests on Linux and all Windows x64 runtime/build wheel files were resolved
-and downloaded for CPython 3.13. Native Windows execution and the Windows
-EXE remain to be confirmed by the workflow or a real Windows desktop.
-Use the native desktop to additionally check physical keypad arrows with
+tests on Linux. On the [Windows Server 2025 x64 verification run](https://github.com/AndersH3/scratchpad/actions/runs/52060019191),
+all 104 offscreen tests and 15 native clipboard tests passed; the Windows
+EXE built and stayed running during a ten-second native startup check.
+The setup and build batch files were exercised on that runner.
+Use a physical Windows 11 desktop to additionally check keypad arrows with
 Num Lock on and off, AltGr, focus switching and multiline clipboard
 exchanges with another Windows application.
 

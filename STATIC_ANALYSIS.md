@@ -1004,3 +1004,15 @@ revision sets the runner's Git initialization hash algorithm using
 the event SHA length, and checks the actual revision equals the
 triggering commit before executing tests. No application checks ran
 in either failed CI attempt.
+
+Third attempt passed: [Windows verification run 52060019191](https://github.com/AndersH3/scratchpad/actions/runs/52060019191),
+job 160970670727, on Windows Server 2025 x64. Checked-out and triggering
+revision both equaled `1f093c7f22b3b3010f24e897d14c87328d330fed0d445cfc12985f35a4284810`.
+The runtime wheel installation and pip check passed; all 104 offscreen
+tests passed in 2.833 seconds and all 15 native Windows clipboard tests
+passed in 4.262 seconds. The pinned PyInstaller 6.22.3 build generated
+the Windows one-folder executable, and the native process stayed alive
+for the ten-second smoke test. All workflow steps succeeded. This is
+native runner evidence, not a physical Windows 11 keyboard or
+cross-machine portability test. Five-analyzer raw results above are
+Linux results; no Windows analyzer execution is claimed.

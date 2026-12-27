@@ -302,5 +302,8 @@ Wayland. Logical arrows are still blocked when shortcuts are disabled.
 The optional PyInstaller one-folder build is a local deployment option,
 not a new editing engine. The workflow checks Windows runtime and build
 behavior without publishing an executable. The Qt6 wheels were tested
-offscreen on Linux; Windows-native execution is not claimed until there
-is a successful Windows runner or desktop result.
+offscreen on Linux, then verified on Windows Server 2025 in
+[run 52060019191](https://github.com/AndersH3/scratchpad/actions/runs/52060019191):
+104 offscreen tests, 15 native clipboard tests, portable EXE build and
+native startup smoke test passed. A physical Windows 11 desktop still
+needs manual keyboard, input-method, clipboard and high-DPI checks.

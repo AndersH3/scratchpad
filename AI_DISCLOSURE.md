@@ -8,7 +8,7 @@
   connector and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `7b6f9ad1462395acf1f9bfc2ab96df0ee66ba036ca10109749de548a7f831c11`
+  `1f093c7f22b3b3010f24e897d14c87328d330fed0d445cfc12985f35a4284810`
 
 ## Scope and provenance
 
@@ -589,6 +589,28 @@ advanced branch. The change is solely workflow infrastructure; both
 native Windows attempts failed before any Python tests. Local test
 and contract counts are unchanged.
 
+## Windows verification succeeded (2026-12-27)
+
+The AI retrieved and examined the native Windows Server 2025 x64
+[workflow run 52060019191](https://github.com/AndersH3/scratchpad/actions/runs/52060019191),
+job 160970670727. The Git object-format correction worked: the runner
+printed identical checked-out and expected event commit IDs
+`1f093c7f22b3b3010f24e897d14c87328d330fed0d445cfc12985f35a4284810`. The log confirms successful
+installation of the exact pinned runtime wheels and no broken pip
+requirements. The full offscreen suite reported 104 tests in 2.833
+seconds; the native Windows clipboard suite reported 15 tests in
+4.262 seconds. Both steps passed. The optional build script installed
+the pinned PyInstaller 6.22.3 and builder dependencies and produced
+`dist-windows/Scratchpad/Scratchpad.exe`; the native startup process
+remained alive for ten seconds and the workflow completed successfully.
+The binary was built on a disposable runner and was not uploaded,
+signed or tested on a second Windows machine. The AI updated the
+documentation and integrity table to reflect this result without
+changing application code, dependencies, tests, or workflow. Actual
+Windows 11 desktop interaction, physical keypad/AltGr, IME and
+high-DPI behavior still require human verification. The README image
+remains the owner-supplied Linux screenshot.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -639,10 +661,10 @@ third-party service as part of this revision.
 
 The AI tested the GUI offscreen rather than on the user's physical
 Wayland desktop; the user supplied successful earlier Wayland launch
-logs, including the tab feature. The Windows port now has Linux offscreen Qt6 verification, but native
-Windows and other operating systems, complex input-method composition,
-real-desktop clipboard ownership and window-manager behavior still need
-testing. Deal's contract checks and negative controls provide useful
+logs, including the tab feature. The Windows port now has Linux offscreen Qt6 and native Windows Server
+2025 verification, but a physical Windows 11 desktop, other operating
+systems, complex input-method composition, real-desktop clipboard
+ownership and window-manager behavior still need testing. Deal's contract checks and negative controls provide useful
 evidence, not a formal proof of independence, safety or correctness; some
 distinct checks can overlap logically. Runtime validation can add CPU and
 memory overhead, especially on large inputs. Normal Python execution is
@@ -672,9 +694,9 @@ included for context.
 | `CONTRACTS.md` | 18295 | `a2060f9aee1536e21ecf3280a59db8dd5739e2cd8265b34468a8ea233cba9562` | `9b0700e1e0fb8d31b22b65159db0308e` |
 | `CREDITS.md` | 6819 | `184da6c6331ee11330433cdcd28d6b734071a4dba41fea0b5e9d8b247b2923a3` | `568e0ffa447d6ddbb85f243e1f0e8e7f` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 17086 | `da13bff846f4171d02ced2750a4bd5060446da8127550c1be5b613a7dcb20a13` | `77bd26214d7c99dff461e6b6d294947e` |
-| `README.md` | 23457 | `744927cb779379d1cceca6b55a4d8f2ed5106656cba257e1bc53b0955658027d` | `21e94b54feb927f1a8d610df49eae255` |
-| `STATIC_ANALYSIS.md` | 55049 | `e27e9231bb69a0c3e6876c0c3897cc39c1f27f0bd3698b4e81a2c31fb576cd1b` | `a4b6b4f945e08cab7c404683b0cf4ee0` |
+| `NOTES.md` | 17317 | `cffa4b2a57eaf19620961584364c06450f1c2fa77e4541cda106fa8bcc5787f7` | `8c8aef6f024fb55fd3b3d5c36f53ddbf` |
+| `README.md` | 23580 | `106bba1fbe138f526fb90952000046990ffb79438db176f1502b3f346743d496` | `a7165caa419ec118aebbe9b05decbd3e` |
+| `STATIC_ANALYSIS.md` | 55881 | `a553713d013d083a8782eae4f0f5ecba75c6210e853639acb5bd450ca201b6f3` | `f6ef344d8aa2bdeed2cc60a1bcdf064c` |
 | `assets/scratchpad.png` | 72508 | `e60f03b23c611431a26fcbd1c70f65a026e17d6ca57db7e221483f39b8e9bb2c` | `383d097d4f8aa49458d029cef68f7a02` |
 | `build-windows.cmd` | 1209 | `087563211cf02c220d261d2fe698e9b644c18a550acf71db3cd11b62b7943a42` | `fd1f413a3714ed8ba07a0128e56f3c0d` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
