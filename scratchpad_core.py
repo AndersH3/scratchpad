@@ -30,9 +30,7 @@ from scratchpad_specifications import HORIZONTAL as _HORIZONTAL
 from scratchpad_specifications import active as _active
 from scratchpad_specifications import body_matches as _body_matches
 from scratchpad_specifications import content_lines as _content_lines
-from scratchpad_specifications import integers as _integers
-from scratchpad_specifications import pairs as _pairs
-from scratchpad_specifications import separate as _separate
+from scratchpad_specifications import range_check as _range_check
 
 __all__ = [
     "Range",
@@ -201,9 +199,9 @@ _UNION_RANGES_PREDICATES: _UnionRangesPredicates = {
         pos >= 0 for pair in ranges for pos in pair
     ),
     # Delegate the exact-integer check over all input endpoints.
-    "pre_03": lambda ranges, keep_empty: _integers(ranges),
+    "pre_03": lambda ranges, keep_empty: _range_check(ranges, "integers"),
     # Delegate the pair-shape check for every input interval.
-    "pre_04": lambda ranges, keep_empty: _pairs(ranges),
+    "pre_04": lambda ranges, keep_empty: _range_check(ranges, "pairs"),
     # Accept only a list or tuple so repeated validation is possible.
     "pre_05": lambda ranges, keep_empty: isinstance(ranges, (tuple, list)),
     # Require every output right endpoint in the set of retained input right
@@ -219,7 +217,9 @@ _UNION_RANGES_PREDICATES: _UnionRangesPredicates = {
         <= {start for start, _ in _active(ranges, keep_empty)}
     ),
     # Check that output components are sorted with strictly positive gaps.
-    "ensure_08": lambda ranges, keep_empty, result: _separate(result),
+    "ensure_08": lambda ranges, keep_empty, result: _range_check(
+        result, "separate"
+    ),
     # When keep_empty is false, require all output starts strictly before their
     # ends.
     "ensure_09": lambda ranges, keep_empty, result: (
@@ -231,7 +231,7 @@ _UNION_RANGES_PREDICATES: _UnionRangesPredicates = {
     ),
     # Check pair structure and exact endpoint integer types together.
     "ensure_11": lambda ranges, keep_empty, result: (
-        _pairs(result) and _integers(result)
+        _range_check(result, "pairs") and _range_check(result, "integers")
     ),
     # Require the canonical range result to be a list.
     "ensure_12": lambda ranges, keep_empty, result: isinstance(result, list),
@@ -344,15 +344,15 @@ _MERGE_RANGES_CHECKS: _MergeRangesChecks = {
     # Result is an editable list.
     "p_02": lambda ranges, result: isinstance(result, list),
     # Every output interval has two endpoints.
-    "p_03": lambda ranges, result: _pairs(result),
+    "p_03": lambda ranges, result: _range_check(result, "pairs"),
     # Output endpoints are exact built-in integers.
-    "p_04": lambda ranges, result: _integers(result),
+    "p_04": lambda ranges, result: _range_check(result, "integers"),
     # Output begins at nonnegative byte offsets.
     "p_05": lambda ranges, result: all(a >= 0 for a, _ in result),
     # Output omits empty or reversed intervals.
     "p_06": lambda ranges, result: all(a < b for a, b in result),
     # Output intervals have positive gaps.
-    "p_07": lambda ranges, result: _separate(result),
+    "p_07": lambda ranges, result: _range_check(result, "separate"),
 }
 
 
@@ -366,11 +366,13 @@ class _MergeSourceArgs(TypedDict):
 _MERGE_SOURCE: tuple[Callable[[_MergeSourceArgs], bool], ...] = (
     # Reusable source has pair-shaped intervals.
     lambda _: (
-        not isinstance(_["ranges"], (list, tuple)) or _pairs(_["ranges"])
+        not isinstance(_["ranges"], (list, tuple))
+        or _range_check(_["ranges"], "pairs")
     ),
     # Reusable source uses exact integer offsets.
     lambda _: (
-        not isinstance(_["ranges"], (list, tuple)) or _integers(_["ranges"])
+        not isinstance(_["ranges"], (list, tuple))
+        or _range_check(_["ranges"], "integers")
     ),
     # Reusable source offsets are nonnegative.
     lambda _: (
@@ -493,7 +495,7 @@ class _ComplementPredicates(TypedDict):
 _COMPLEMENT_PREDICATES: _ComplementPredicates = {
     # Require the input selection union to have strictly separated sorted
     # intervals.
-    "pre_01": lambda ranges, length: _separate(ranges),
+    "pre_01": lambda ranges, length: _range_check(ranges, "separate"),
     # Require each input pair to describe a positive-width interval within
     # document bounds.
     "pre_02": lambda ranges, length: all(
@@ -504,9 +506,9 @@ _COMPLEMENT_PREDICATES: _ComplementPredicates = {
     # Delegate the exact built-in integer check for the document extent.
     "pre_04": lambda ranges, length: is_(type(length), int),
     # Delegate the exact integer check over all selected byte endpoints.
-    "pre_05": lambda ranges, length: _integers(ranges),
+    "pre_05": lambda ranges, length: _range_check(ranges, "integers"),
     # Require two coordinates per selected interval before unpacking.
-    "pre_06": lambda ranges, length: _pairs(ranges),
+    "pre_06": lambda ranges, length: _range_check(ranges, "pairs"),
     # Accept a list or tuple as the reusable input range snapshot.
     "pre_07": lambda ranges, length: isinstance(ranges, (tuple, list)),
     # Add input and inverse interval widths and require the original document
@@ -519,14 +521,16 @@ _COMPLEMENT_PREDICATES: _ComplementPredicates = {
     # intervals.
     "ensure_09": lambda ranges, length, result: _disjoint(ranges, result),
     # Check that inverse components are sorted and strictly separated.
-    "ensure_10": lambda ranges, length, result: _separate(result),
+    "ensure_10": lambda ranges, length, result: _range_check(
+        result, "separate"
+    ),
     # Require nonempty inverse intervals within the original document's bounds.
     "ensure_11": lambda ranges, length, result: all(
         (0 <= a < b <= length for a, b in result)
     ),
     # Check the inverse endpoints' pair shape and exact integer types.
     "ensure_12": lambda ranges, length, result: (
-        _pairs(result) and _integers(result)
+        _range_check(result, "pairs") and _range_check(result, "integers")
     ),
     # Require a materialized list of inverse intervals.
     "ensure_13": lambda ranges, length, result: isinstance(result, list),
@@ -619,7 +623,7 @@ class _SelectionBytesPredicates(TypedDict):
 
 _SELECTION_BYTES_PREDICATES: _SelectionBytesPredicates = {
     # Check that selected intervals are ordered and strictly separated.
-    "pre_01": lambda data, ranges: _separate(ranges),
+    "pre_01": lambda data, ranges: _range_check(ranges, "separate"),
     # Require every selected end to be at most the source byte length.
     "pre_02": lambda data, ranges: all((b <= len(data) for _, b in ranges)),
     # Require every interval start strictly before its end.
@@ -627,9 +631,9 @@ _SELECTION_BYTES_PREDICATES: _SelectionBytesPredicates = {
     # Require every interval start to be nonnegative.
     "pre_04": lambda data, ranges: all((a >= 0 for a, _ in ranges)),
     # Check all endpoints for exact built-in integer types.
-    "pre_05": lambda data, ranges: _integers(ranges),
+    "pre_05": lambda data, ranges: _range_check(ranges, "integers"),
     # Require an interval pair before evaluating its endpoints.
-    "pre_06": lambda data, ranges: _pairs(ranges),
+    "pre_06": lambda data, ranges: _range_check(ranges, "pairs"),
     # Require a reusable list or tuple of selections.
     "pre_07": lambda data, ranges: isinstance(ranges, (list, tuple)),
     # Require the source document to be a bytes instance.
@@ -738,7 +742,7 @@ class _TypingCaretsPredicates(TypedDict):
 
 _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
     # Check that coalesced input intervals are sorted and strictly separated.
-    "pre_01": lambda ranges, size, length: _separate(ranges),
+    "pre_01": lambda ranges, size, length: _range_check(ranges, "separate"),
     # Require all endpoints ordered and bounded, allowing zero-width carets.
     "pre_02": lambda ranges, size, length: all(
         (0 <= a <= b <= length for a, b in ranges)
@@ -750,9 +754,9 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
     # Require the insertion size to be an exact integer at least zero.
     "pre_04": lambda ranges, size, length: is_(type(size), int) and size >= 0,
     # Require exact integer input coordinate types.
-    "pre_05": lambda ranges, size, length: _integers(ranges),
+    "pre_05": lambda ranges, size, length: _range_check(ranges, "integers"),
     # Require every input edit to contain two positions.
-    "pre_06": lambda ranges, size, length: _pairs(ranges),
+    "pre_06": lambda ranges, size, length: _range_check(ranges, "pairs"),
     # Require a list or tuple of input edits for repeatable checking.
     "pre_07": lambda ranges, size, length: isinstance(ranges, (tuple, list)),
     # Compare consecutive planned caret positions to the input gap plus
@@ -780,7 +784,8 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
     ),
     # Check pair shape and exact integer types for every resulting caret.
     "ensure_12": lambda ranges, size, length, result: (
-        _pairs(result.carets) and _integers(result.carets)
+        _range_check(result.carets, "pairs")
+        and _range_check(result.carets, "integers")
     ),
     # Require the plan's caret collection to be a list.
     "ensure_13": lambda ranges, size, length, result: isinstance(

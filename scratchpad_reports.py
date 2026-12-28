@@ -14,12 +14,25 @@ from scratchpad_diagnostics import (
     approved_pylint,
     callback_line,
 )
+from scratchpad_report_values import (
+    ReportObject,
+    ReportRecords,
+    report_value,
+)
 
 # Retain the existing report module API while locating policy separately.
 __all__ = [
-    "NATIVE_QT_MODULES", "PROSPECTOR_TOOLS", "Analyzer",
-    "approved_flake8", "approved_pylint", "callback_line",
-    "report_count", "report_counts", "report_object", "validate_summary",
+    "NATIVE_QT_MODULES",
+    "PROSPECTOR_TOOLS",
+    "Analyzer",
+    "ReportObject",
+    "ReportRecords",
+    "approved_flake8",
+    "approved_pylint",
+    "callback_line",
+    "report_counts",
+    "report_value",
+    "validate_summary",
 ]
 
 
@@ -65,103 +78,6 @@ class Analyzer:
     finding_status: int = 1
 
 
-class _ReportObjectSpec(TypedDict):
-    """Deal argument namespace for report_object."""
-
-    value: object
-    result: dict[str, object]
-
-
-_REPORT_OBJECT_CHECKS: tuple[Callable[[_ReportObjectSpec], bool], ...] = (
-    # A successful parse returns a mapping.
-    lambda _: isinstance(cast(object, _["result"]), dict),
-    # Narrow the original JSON object without copying.
-    lambda _: _["result"] is _["value"],
-    # TypeError is reserved for a non-mapping input.
-    lambda _: not isinstance(_["value"], dict),
-)
-
-
-# Perform computation only; do not access clipboard, files or network.
-@deal.has()
-# Reject non-object JSON values with the documented type error.
-@deal.raises(TypeError)
-# TypeError is reserved for non-mapping input, not a valid JSON object.
-@deal.reason(
-    TypeError,
-    _REPORT_OBJECT_CHECKS[2],
-    message="type error only for a non-mapping input",
-)
-# Narrow the original JSON object without copying.
-@deal.ensure(
-    _REPORT_OBJECT_CHECKS[1],
-    message="narrow the original json object without copying",
-)
-# A successful parse returns a mapping.
-@deal.ensure(
-    _REPORT_OBJECT_CHECKS[0],
-    message="a successful parse returns a mapping",
-)
-# Narrow JSON values at the parsing boundary before accessing required fields.
-def report_object(value: object) -> dict[str, object]:
-    """Narrow a JSON object before reading its required fields."""
-    if not isinstance(value, dict):
-        raise TypeError("Expected a report object")
-    return cast(dict[str, object], value)
-
-
-class _ReportCountSpec(TypedDict):
-    """Deal argument namespace for report_count."""
-
-    value: object
-    result: int
-
-
-_REPORT_COUNT_CHECKS: tuple[Callable[[_ReportCountSpec], bool], ...] = (
-    # Successful count is an integer.
-    lambda _: isinstance(cast(object, _["result"]), int),
-    # Successful count is not a Boolean.
-    lambda _: not isinstance(cast(object, _["result"]), bool),
-    # Successful count is nonnegative.
-    lambda _: _["result"] >= 0,
-    # Count validation preserves the input value.
-    lambda _: _["result"] is _["value"],
-)
-
-
-# Perform computation only; do not access clipboard, files or network.
-@deal.has()
-# Reject malformed counts with the documented value error.
-@deal.raises(ValueError)
-# Count validation preserves the input value.
-@deal.ensure(
-    _REPORT_COUNT_CHECKS[3],
-    message="count validation preserves the input value",
-)
-# Successful count is nonnegative.
-@deal.ensure(
-    _REPORT_COUNT_CHECKS[2],
-    message="successful count is nonnegative",
-)
-# Successful count is not a Boolean.
-@deal.ensure(
-    _REPORT_COUNT_CHECKS[1],
-    message="successful count is not a boolean",
-)
-# Successful count is an integer.
-@deal.ensure(
-    _REPORT_COUNT_CHECKS[0],
-    message="successful count is an integer",
-)
-# Reject invalid count types and ranges rather than coercing malformed report
-# values.
-def report_count(value: object) -> int:
-    """Reject negative counts, booleans and other non-integer values."""
-    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
-        raise ValueError("Expected a nonnegative diagnostic or file count")
-    return value
-
-
 class _ValidateSummarySpec(TypedDict):
     """Deal argument namespace for validate_summary."""
 
@@ -204,15 +120,18 @@ _VALIDATE_SUMMARY_CHECKS: tuple[
     lambda _: (
         _["name"] != "pylint"
         or set(PYLINT_MESSAGE_TYPES)
-        <= report_object(
-            report_object(_["payload"]["statistics"])["messageTypeCount"]
+        <= report_value(
+            report_value(
+                _["payload"]["statistics"], ReportObject
+            )["messageTypeCount"],
+            ReportObject,
         ).keys()
     ),
     # BasedPyright counts all configured diagnostic categories.
     lambda _: (
         _["name"] != "basedpyright"
         or set(PYRIGHT_MESSAGE_TYPES)
-        <= report_object(_["payload"]["summary"]).keys()
+        <= report_value(_["payload"]["summary"], ReportObject).keys()
     ),
     # Prospector reports the selected tool profile.
     lambda _: (
@@ -223,13 +142,16 @@ _VALIDATE_SUMMARY_CHECKS: tuple[
     lambda _: (
         _["name"] != "prospector"
         or isinstance(
-            report_object(_["payload"]["summary"]).get("tools"), list
+            report_value(_["payload"]["summary"], ReportObject).get("tools"),
+            list,
         )
     ),
     # Prospector reports the same number of diagnostics.
     lambda _: (
         _["name"] != "prospector"
-        or report_object(_["payload"]["summary"])["message_count"] == _["raw"]
+        or report_value(_["payload"]["summary"], ReportObject)[
+            "message_count"
+        ] == _["raw"]
     ),
 )
 
@@ -324,26 +246,30 @@ def validate_summary(
     of every line: Pylint may count imported modules in addition to files.
     """
     if name == "pylint":
-        summary = report_object(payload["statistics"])
-        counts = report_object(summary["messageTypeCount"])
-        total = sum(report_count(counts[k]) for k in PYLINT_MESSAGE_TYPES)
-        files = report_count(summary["modulesLinted"])
+        summary = report_value(payload["statistics"], ReportObject)
+        counts = report_value(summary["messageTypeCount"], ReportObject)
+        total = sum(report_value(counts[k], int) for k in PYLINT_MESSAGE_TYPES)
+        files = report_value(summary["modulesLinted"], int)
     elif name == "basedpyright":
-        summary = report_object(payload["summary"])
-        total = sum(report_count(summary[k]) for k in PYRIGHT_MESSAGE_TYPES)
-        files = report_count(summary["filesAnalyzed"])
+        summary = report_value(payload["summary"], ReportObject)
+        total = sum(
+            report_value(summary[k], int) for k in PYRIGHT_MESSAGE_TYPES
+        )
+        files = report_value(summary["filesAnalyzed"], int)
     elif name == "prospector":
-        summary = report_object(payload["summary"])
-        total = report_count(summary["message_count"])
+        summary = report_value(payload["summary"], ReportObject)
+        total = report_value(summary["message_count"], int)
         tools = summary["tools"]
         if not isinstance(tools, list) or not PROSPECTOR_TOOLS.issubset(
             cast(list[object], tools)
         ):
             raise ValueError("Prospector did not report all expected tools")
-        profile = report_object(payload["profile"])
-        pylint = report_object(profile["pylint"])
-        options = report_object(pylint["options"])
-        if options["extension-pkg-allow-list"] != ",".join(NATIVE_QT_MODULES):
+        profile = report_value(payload["profile"], ReportObject)
+        pylint = report_value(profile["pylint"], ReportObject)
+        options = report_value(pylint["options"], ReportObject)
+        if report_value(options["extension-pkg-allow-list"], str) != ",".join(
+            NATIVE_QT_MODULES
+        ):
             raise ValueError("Prospector Qt extension allow-list differs")
         # The pinned Prospector summary reports tools, not file count.
         files = minimum_files
@@ -417,7 +343,9 @@ _REPORT_COUNTS_CHECKS: tuple[Callable[[_ReportCountsSpec], bool], ...] = (
         == len(
             cast(
                 list[object],
-                report_object(cast(object, json.loads(_["output"])))[
+                report_value(
+                    cast(object, json.loads(_["output"])), ReportObject
+                )[
                     _["analyzer"].json_key
                 ],
             )
@@ -526,21 +454,17 @@ def report_counts(
     # partial reports or missing summary fields must not look clean.
     payload = cast(object, json.loads(output))
     if analyzer.json_key is not None:
-        report = report_object(payload)
+        report = report_value(payload, ReportObject)
         payload = report[analyzer.json_key]
     else:
         report = {}
-    if not isinstance(payload, list):
-        raise TypeError("Expected an analyzer diagnostic list")
-    records = cast(list[object], payload)
-    # Each JSON diagnostic in the four pinned formats is an object.
-    if not all(isinstance(item, dict) for item in records):
-        raise TypeError("Expected diagnostic objects")
+    # Validate the diagnostic array and every record in one typed boundary.
+    records = report_value(payload, ReportRecords)
     if analyzer.json_key is not None:
         validate_summary(analyzer.name, report, len(records), minimum_files)
     accepted = (
         int(
-            any(approved_pylint(report_object(item), line) for item in records)
+            any(approved_pylint(item, line) for item in records)
         )
         if analyzer.name == "pylint"
         else 0

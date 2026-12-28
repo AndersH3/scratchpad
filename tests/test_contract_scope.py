@@ -46,45 +46,17 @@ REMAINING = {
     "scratchpad_clipboard.Clipboard.write": 6,
     # Native byte snapshot; arbitrary valid bytes cannot be restricted further.
     "scratchpad_editor.Editor.contents": 8,
-    # Native palette getter with exact RGB result; no additional independent
-    # color policy.
-    "scratchpad_editor.palette_color": 6,
-    # One text-membership decision, including control-character cases.
-    "scratchpad_key_helpers._ordinary_text": 6,
-    # Two input characters and one case-insensitive ASCII comparison.
-    "scratchpad_key_helpers._same_ascii_letter": 7,
-    # One lookup of a declared keyboard binding; no separate output fields.
-    "scratchpad_key_helpers._shortcut": 6,
     # Exact native enum conversion; no independent application policy.
     "scratchpad_key_helpers.enum_value": 5,
     # Qt SIP stubs require a typed accessor preserving the original flags; no
     # separate application policy.
     "scratchpad_keys.KeyEvent.modifier_flags": 5,
-    # One native decoding validity decision; no restrictions on valid Unicode
-    # beyond actual encoding.
-    "scratchpad_native_contracts.utf8": 7,
     # Qt5/Qt6 compatibility lookup; arbitrary extra enum constraints are
     # unjustified.
     "scratchpad_qt.native_enum_member": 5,
-    # File inventory has ordering, extension and scope checks; additional
-    # filters risk omitting files.
-    "scratchpad_quality.analysis_files": 11,
     # External analyzer orchestration and reporting; subprocess outcomes are
     # not predictable.
     "scratchpad_quality.main": 6,
-    # Counts cannot admit fabricated diagnostic data; only report shape and
-    # count are observable.
-    "scratchpad_reports.report_count": 6,
-    # Runtime narrowing of an arbitrary report to an object; no domain fields
-    # guaranteed.
-    "scratchpad_reports.report_object": 5,
-    # One exact-type predicate on endpoints; no numeric bounds implied.
-    "scratchpad_specifications.integers": 7,
-    # One structural predicate for endpoint pairs; no semantics for unrelated
-    # objects.
-    "scratchpad_specifications.pairs": 5,
-    # Ordered interval-separation predicate; no independent extra data.
-    "scratchpad_specifications.separate": 9,
 }
 
 # Named policies required to meet at least fifteen direct contracts.
@@ -126,17 +98,21 @@ FIFTEEN = frozenset(
         "scratchpad_geometry_contracts.disjoint",
         "scratchpad_geometry_contracts.middle_segments",
         "scratchpad_geometry_contracts.no_fabricated_coverage",
+        "scratchpad_key_helpers._shortcut",
         "scratchpad_keys.accepts_text",
         "scratchpad_keys.is_keypad_navigation",
         "scratchpad_keys.route_key",
         "scratchpad_native_contracts.within",
+        "scratchpad_quality.analysis_files",
         "scratchpad_quality.run_analyzer",
+        "scratchpad_report_values.report_value",
         "scratchpad_reports.report_counts",
         "scratchpad_reports.validate_summary",
         "scratchpad_route_contracts.validate_route",
         "scratchpad_specifications.active",
         "scratchpad_specifications.body_matches",
         "scratchpad_specifications.content_lines",
+        "scratchpad_specifications.range_check",
         "scratchpad_transactions._copy_selection",
         "scratchpad_transactions._paste",
         "scratchpad_transactions.perform_selection_action",

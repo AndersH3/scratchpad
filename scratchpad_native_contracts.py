@@ -22,72 +22,6 @@ if TYPE_CHECKING:
     from scratchpad_types import ClipboardState
 
 
-class _Utf8Spec(TypedDict):
-    """Deal argument namespace for utf8."""
-
-    data: bytes
-    result: bool
-
-
-_UTF8_CHECKS: tuple[Callable[[_Utf8Spec], bool], ...] = (
-    # Require data to be bytes.
-    lambda _: isinstance(cast(object, _["data"]), bytes),
-    # Return an actual Boolean.
-    lambda _: isinstance(cast(object, _["result"]), bool),
-    # ASCII is always decodable UTF-8.
-    lambda _: not _["data"].isascii() or _["result"],
-    # Decodable text round-trips without replacement.
-    lambda _: (
-        not _["result"]
-        or _["data"].decode("utf-8", "replace").encode("utf-8") == _["data"]
-    ),
-    # A failed decoding must lose or replace invalid bytes.
-    lambda _: (
-        _["result"]
-        or _["data"].decode("utf-8", "replace").encode("utf-8") != _["data"]
-    ),
-)
-
-
-# Perform computation only; do not access clipboard, files or network.
-@deal.has()
-# Valid inputs must complete without raising an application exception.
-@deal.raises()
-# A failed decoding must lose or replace invalid bytes.
-@deal.ensure(
-    _UTF8_CHECKS[4],
-    message="a failed decoding must lose or replace invalid bytes",
-)
-# Decodable text round-trips without replacement.
-@deal.ensure(
-    _UTF8_CHECKS[3],
-    message="decodable text round-trips without replacement",
-)
-# ASCII is always decodable UTF-8.
-@deal.ensure(
-    _UTF8_CHECKS[2],
-    message="ascii is always decodable utf-8",
-)
-# Return an actual Boolean.
-@deal.ensure(
-    _UTF8_CHECKS[1],
-    message="return an actual boolean",
-)
-# Require data to be bytes.
-@deal.pre(
-    _UTF8_CHECKS[0],
-    message="require data to be bytes",
-)
-# Validate UTF-8 without querying or changing the system clipboard.
-def utf8(data: bytes) -> bool:
-    """Distinguish decodable native text from arbitrary bytes."""
-    try:
-        _ = data.decode("utf-8")
-    except UnicodeDecodeError:
-        return False
-    return True
-
-
 class _WithinSpec(TypedDict):
     """Deal argument namespace for within."""
 
@@ -419,7 +353,8 @@ CLIPBOARD_READ_PREDICATES: _ClipboardReadPredicates = {
     "p_02": lambda _: (
         _["result"] is None
         or isinstance(_["result"], bytes)
-        and utf8(_["result"])
+        and _["result"].decode("utf-8", "replace").encode("utf-8")
+        == _["result"]
     ),
 }
 
@@ -441,7 +376,9 @@ CLIPBOARD_WRITE_PREDICATES: _ClipboardWritePredicates = {
     # Clipboard write uses a byte payload.
     "p_01": lambda _: isinstance(cast(object, _["data"]), bytes),
     # Clipboard payload can be decoded without loss.
-    "p_02": lambda _: utf8(_["data"]),
+    "p_02": lambda _: (
+        _["data"].decode("utf-8", "replace").encode("utf-8") == _["data"]
+    ),
 }
 
 
@@ -515,54 +452,6 @@ EDITOR_PALETTE_PREDICATES: _EditorPalettePredicates = {
         0
         <= _["self"].SendScintilla(S.SCI_STYLEGETBACK, S.STYLE_DEFAULT)
         <= 0xFFFFFF
-    ),
-}
-
-
-class _PaletteColorArgs(TypedDict):
-    """Arguments used by palette color validators."""
-
-    palette: QtGui.QPalette
-    which: QtGui.QPalette.ColorRole
-    result: object
-
-
-class _PaletteColorPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_PaletteColorArgs], bool]
-    p_02: Callable[[_PaletteColorArgs], bool]
-    p_03: Callable[[_PaletteColorArgs], bool]
-    p_04: Callable[[_PaletteColorArgs], bool]
-    p_05: Callable[[_PaletteColorArgs], bool]
-    p_06: Callable[[_PaletteColorArgs], bool]
-
-
-PALETTE_COLOR_PREDICATES: _PaletteColorPredicates = {
-    # Palette conversion requires a Qt palette.
-    "p_01": lambda _: isinstance(cast(object, _["palette"]), QtGui.QPalette),
-    # Color lookup requires a Qt palette role.
-    "p_02": lambda _: isinstance(
-        cast(object, _["which"]), QtGui.QPalette.ColorRole
-    ),
-    # COLORREF fits its unsigned 24-bit representation.
-    "p_03": lambda _: (
-        isinstance(_["result"], int) and 0 <= _["result"] <= 0xFFFFFF
-    ),
-    # Low COLORREF byte is the red channel.
-    "p_04": lambda _: (
-        isinstance(_["result"], int)
-        and _["result"] & 0xFF == _["palette"].color(_["which"]).red()
-    ),
-    # Middle COLORREF byte is the green channel.
-    "p_05": lambda _: (
-        isinstance(_["result"], int)
-        and _["result"] >> 8 & 0xFF == _["palette"].color(_["which"]).green()
-    ),
-    # High COLORREF byte is the blue channel.
-    "p_06": lambda _: (
-        isinstance(_["result"], int)
-        and _["result"] >> 16 & 0xFF == _["palette"].color(_["which"]).blue()
     ),
 }
 

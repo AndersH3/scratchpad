@@ -10,7 +10,7 @@ from scratchpad_geometry_contracts import (
     no_fabricated_coverage,
 )
 from scratchpad_qt import STRONG_FOCUS, Event, Qt, QtCore, QtGui, S, sip
-from scratchpad_specifications import integers, pairs
+from scratchpad_specifications import range_check
 
 
 class EditorState(TypedDict):
@@ -389,9 +389,9 @@ CANONICAL: tuple[Callable[[RangeResult], bool], ...] = (
     # The public result is a materialized list rather than an iterator.
     lambda _: isinstance(cast(object, _["result"]), list),
     # Native API coordinates must be two-element tuples.
-    lambda _: pairs(_["result"]),
+    lambda _: range_check(_["result"], "pairs"),
     # No Boolean, float or overloaded integer can masquerade as an offset.
-    lambda _: integers(_["result"]),
+    lambda _: range_check(_["result"], "integers"),
     # Each canonical interval starts at an actual nonempty source start.
     lambda _: (
         {a for a, _b in _["result"]}

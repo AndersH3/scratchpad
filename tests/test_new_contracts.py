@@ -1,6 +1,7 @@
 # Direct exercises for the previously exempt validation and report functions.
 """Check newly contracted functions independently of outer Deal validators."""
 
+import unicodedata
 import unittest
 from collections.abc import Callable
 from typing import cast
@@ -8,7 +9,7 @@ from typing import cast
 import deal
 from deal.introspection import Ensure
 
-from scratchpad import S
+from scratchpad import Clipboard, Key, Mod, QtGui, S
 from scratchpad_geometry import TypingPlan
 from scratchpad_geometry_contracts import (
     carets_in_document,
@@ -17,20 +18,26 @@ from scratchpad_geometry_contracts import (
     middle_segments,
     no_fabricated_coverage,
 )
-from scratchpad_key_helpers import NATIVE_COMMANDS, SHORTCUTS
-from scratchpad_native_contracts import (
-    utf8,
-    within,
+from scratchpad_key_helpers import (
+    ACTIONS,
+    INSERTABLE_TEXT,
+    NATIVE_COMMANDS,
+    SHORTCUTS,
+    _shortcut,
 )
-from scratchpad_reports import report_count, report_object
+from scratchpad_keys import ModifierFlags, accepts_text
+from scratchpad_native_contracts import within
+from scratchpad_report_values import (
+    ReportObject,
+    ReportRecords,
+    report_value,
+)
 from scratchpad_route_contracts import validate_route
 from scratchpad_specifications import (
     active,
     body_matches,
     content_lines,
-    integers,
-    pairs,
-    separate,
+    range_check,
 )
 from tests.test_contracts import introspection_api, validate_result
 from tests.widget_fixture import WidgetTestCase
@@ -51,18 +58,22 @@ class SpecificationTests(unittest.TestCase):
         self.assertFalse(body_matches(data, b"a\n  b\nc", "last"))
         self.assertTrue(body_matches(data, b"a\n  b\n c", "middle"))
         self.assertFalse(body_matches(data, b"a\nb\n c", "middle"))
-        self.assertTrue(utf8("Åβ".encode()))
-        self.assertFalse(utf8(b"\xff"))
 
     # Direct interval checks distinguish carets, direction and malformed data.
     def test_range_specifications(self) -> None:
         """Challenge pair shape, integer type and candidate geometry."""
-        self.assertTrue(pairs(iter([(0, 1), (2, 3)])))
-        self.assertFalse(pairs([(1, 2, 3)]))
-        self.assertTrue(integers([(1, 2)]))
-        self.assertFalse(integers([(True, 2)]))
-        self.assertTrue(separate([(0, 1), (2, 3)]))
-        self.assertFalse(separate([(0, 1), (1, 2)]))
+        self.assertTrue(range_check(iter([(0, 1), (2, 3)]), "pairs"))
+        self.assertFalse(range_check([(1, 2, 3)], "pairs"))
+        self.assertTrue(range_check([(1, 2)], "integers"))
+        self.assertFalse(range_check([(True, 2)], "integers"))
+        self.assertTrue(range_check([(0, 1), (2, 3)], "separate"))
+        self.assertFalse(range_check([(0, 1), (1, 2)], "separate"))
+        self.assertTrue(range_check([("x", None)], "pairs"))
+        self.assertFalse(range_check([(0, False)], "integers"))
+        self.assertFalse(range_check([(0,)], "integers"))
+        self.assertFalse(range_check([(0, 2), (1, 3)], "separate"))
+        self.assertFalse(range_check([("x", 1)], "separate"))
+        self.assertTrue(range_check([], "separate"))
         self.assertEqual(active([(4, 2), (0, 0)], False), [(2, 4)])
         self.assertTrue(contains_inputs([(3, 1)], False, [(0, 4)]))
         self.assertFalse(contains_inputs([(3, 1)], False, [(0, 2)]))
@@ -110,7 +121,6 @@ class SpecificationTests(unittest.TestCase):
     def test_new_postconditions_reject_false_results(self) -> None:
         """Demonstrate that the new geometry and decoder checks can fail."""
         cases = (
-            (utf8, (b"ABC",), False, "ascii is always decodable utf-8"),
             (
                 active, ([(4, 2), (0, 0)], True), [(1, 4), (0, 0)],
                 "ordered lower endpoints preserved",
@@ -120,10 +130,22 @@ class SpecificationTests(unittest.TestCase):
                 "ordered upper endpoints preserved",
             ),
             (
-                integers,
-                ([(True, 2)],),
+                range_check,
+                ([(True, 2)], "integers"),
                 True,
-                "a malformed numeric coordinate must fail",
+                "numeric starts are exact integers",
+            ),
+            (
+                range_check,
+                ([(2, False)], "integers"),
+                True,
+                "numeric ends are exact integers",
+            ),
+            (
+                range_check,
+                ([(0, 1), (1, 2)], "separate"),
+                True,
+                "touching neighbors fail",
             ),
             (
                 contains_inputs,
@@ -152,17 +174,28 @@ class SpecificationTests(unittest.TestCase):
                 with self.assertRaises(deal.PostContractError):
                     validate_result(matches[0], args, result)
 
-    # Exercise the two report narrowing boundaries without a subprocess.
+    # Exercise every typed report shape without a subprocess.
     def test_report_narrowing(self) -> None:
         """Preserve valid objects and reject malformed diagnostic counts."""
         value: dict[str, object] = {"messages": []}
-        self.assertIs(report_object(value), value)
+        self.assertIs(report_value(value, ReportObject), value)
         with self.assertRaises(TypeError):
-            _ = report_object([])
-        self.assertEqual(report_count(2), 2)
+            _ = report_value([], ReportObject)
+        self.assertEqual(report_value(2, int), 2)
         for bad in (False, -1, "2"):
             with self.assertRaises(ValueError):
-                _ = report_count(bad)
+                _ = report_value(bad, int)
+        records = [{"code": "X"}]
+        self.assertIs(report_value(records, ReportRecords), records)
+        self.assertEqual(report_value("config", str), "config")
+        empty: dict[str, object] = {}
+        for bad in ([empty, 1], [{1: "not a JSON key"}]):
+            with self.assertRaises(TypeError):
+                _ = report_value(bad, ReportRecords)
+        with self.assertRaises(TypeError):
+            _ = report_value({1: "not a JSON key"}, ReportObject)
+        with self.assertRaises(ValueError):
+            _ = report_value(" \t", str)
         route = validate_route
         self.assertTrue(route(("ignore", None)))
         self.assertFalse(route(("unknown", None)))
@@ -189,6 +222,46 @@ class SpecificationTests(unittest.TestCase):
         for candidate in invalid:
             with self.subTest(candidate=repr(candidate)):
                 self.assertFalse(validate_route(candidate))
+
+    # Compare every code point to the independent Unicode category oracle.
+    def test_insertable_text_library_equivalence(self) -> None:
+        """The regex must match precisely the old Cc/Cs exclusion policy."""
+        mismatch = next(
+            (
+                code
+                for code in range(0x110000)
+                if (INSERTABLE_TEXT.fullmatch(chr(code)) is not None)
+                != (unicodedata.category(chr(code)) not in {"Cc", "Cs"})
+            ),
+            None,
+        )
+        self.assertIsNone(mismatch)
+        self.assertIsNone(INSERTABLE_TEXT.fullmatch(""))
+        self.assertIsNone(INSERTABLE_TEXT.fullmatch("a\x00b"))
+        self.assertIsNotNone(INSERTABLE_TEXT.fullmatch("a\u200db"))
+        altgr = cast(ModifierFlags, Mod.ControlModifier | Mod.AltModifier)
+        # These characters casefold to ASCII despite having non-ASCII code
+        # points; the prior keyboard policy rejects the matching key.
+        self.assertFalse(accepts_text("K", int(Key.Key_K), altgr))
+        self.assertFalse(accepts_text("ſ", int(Key.Key_S), altgr))
+        self.assertTrue(accepts_text("K", int(Key.Key_X), altgr))
+
+    # Challenge each new exact-command predicate independently of the table.
+    def test_shortcut_contract_witnesses(self) -> None:
+        """A missing or misrouted shortcut must fail its own contract."""
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(_shortcut)
+            if isinstance(item, Ensure)
+        }
+        for action, _, key, modifiers, _hint in ACTIONS:
+            if key is None or modifiers is None:
+                continue
+            with self.subTest(action=action):
+                self.assertEqual(_shortcut(int(key), modifiers), action)
+                name = action.replace("_", " ") + " shortcut is exact"
+                with self.assertRaises(deal.PostContractError):
+                    validate_result(checks[name], (int(key), modifiers), None)
 
 
 class NativeSpecificationTests(WidgetTestCase):
@@ -264,3 +337,40 @@ class NativeSpecificationTests(WidgetTestCase):
                 (self.editor,), None,
             )
         self.editor.apply_palette()
+
+    # Challenge the real clipboard codec pre/postconditions without rereads
+    # inside validators; replacement characters are valid if supplied as text.
+    def test_clipboard_codec_boundary(self) -> None:
+        """Reject invalid UTF-8 without changing the existing clipboard."""
+        clip = Clipboard()
+        data = "Åβ�".encode()
+        self.assertTrue(clip.write(data))
+        self.assertEqual(clip.read(), data)
+        with self.assertRaises(deal.PreContractError):
+            _ = clip.write(b"\xff")
+        self.assertEqual(clip.read(), data)
+        check = next(
+            item for item in introspection_api.get_contracts(clip.read)
+            if isinstance(item, Ensure)
+            and item.message == "textual clipboard data is valid UTF-8"
+        )
+        with self.assertRaises(deal.PostContractError):
+            validate_result(check, (clip,), b"\xff")
+
+    # Asymmetric colours detect red/blue swaps in native QColor conversion.
+    def test_native_qcolor_conversion(self) -> None:
+        """QScintilla's colour overload preserves all three channels."""
+        palette = self.editor.palette()
+        role = QtGui.QPalette.ColorRole
+        palette.setColor(role.Text, QtGui.QColor(13, 57, 201))
+        palette.setColor(role.Base, QtGui.QColor(87, 23, 149))
+        self.editor.setPalette(palette)
+        self.editor.apply_palette()
+        for msg, expected in (
+            (S.SCI_STYLEGETFORE, bytes((13, 57, 201))),
+            (S.SCI_STYLEGETBACK, bytes((87, 23, 149))),
+        ):
+            self.assertEqual(
+                self.editor.SendScintilla(msg, 0),
+                int.from_bytes(expected, "little"),
+            )

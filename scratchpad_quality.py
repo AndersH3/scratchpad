@@ -23,9 +23,7 @@ from scratchpad_reports import (
     approved_flake8,
     approved_pylint,
     callback_line,
-    report_count,
     report_counts,
-    report_object,
     validate_summary,
 )
 
@@ -38,9 +36,7 @@ __all__ = [
     "approved_pylint",
     "callback_line",
     "main",
-    "report_count",
     "report_counts",
-    "report_object",
     "run_analyzer",
     "validate_summary",
 ]
@@ -131,9 +127,31 @@ _ANALYSIS_FILES_CHECKS: tuple[Callable[[_AnalysisFilesSpec], bool], ...] = (
     ),
     # Source names are not command options.
     lambda _: all(not name.startswith("-") for name in _["result"]),
+    # A source argument must be a string, not an arbitrary path-like object.
+    lambda _: all(isinstance(cast(object, p), str) for p in _["result"]),
+    # Reject alternate spellings that can evade path identity checks.
+    lambda _: all(str(Path(p)) == p for p in _["result"]),
+    # A symlink must not point outside the intended repository scope.
+    lambda _: all(
+        (ROOT / p).resolve().is_relative_to(ROOT.resolve())
+        for p in _["result"]
+    ),
+    # Distinct diagnostic arguments must refer to distinct resolved paths.
+    lambda _: len({(ROOT / p).resolve() for p in _["result"]})
+    == len(_["result"]),
+    # Line-based diagnostic formats cannot safely encode a newline in a path.
+    lambda _: all("\n" not in p and "\r" not in p for p in _["result"]),
 )
 
 
+# Refuse ambiguous line-based diagnostic paths.
+@deal.ensure(_ANALYSIS_FILES_CHECKS[14], message="no path line separator")
+# Different source arguments must not resolve to the same file path.
+@deal.ensure(_ANALYSIS_FILES_CHECKS[13], message="unique resolved sources")
+# Every resolved path remains inside the requested repository.
+@deal.ensure(_ANALYSIS_FILES_CHECKS[12], message="resolved source in scope")
+# Preserve canonical native spelling for diagnostics.
+@deal.ensure(_ANALYSIS_FILES_CHECKS[11], message="canonical source spelling")
 # Returned entries identify regular files.
 @deal.ensure(
     _ANALYSIS_FILES_CHECKS[6],
@@ -179,6 +197,10 @@ _ANALYSIS_FILES_CHECKS: tuple[Callable[[_AnalysisFilesSpec], bool], ...] = (
     _ANALYSIS_FILES_CHECKS[1],
     message="paths are relative and project-local",
 )
+# Path arguments are actual strings.
+@deal.ensure(
+    _ANALYSIS_FILES_CHECKS[10], message="source arguments are strings"
+)
 # Return a list of source paths.
 @deal.ensure(
     _ANALYSIS_FILES_CHECKS[0],
@@ -187,12 +209,24 @@ _ANALYSIS_FILES_CHECKS: tuple[Callable[[_AnalysisFilesSpec], bool], ...] = (
 # Derive the deterministic source and test analysis scope from the repository.
 def analysis_files() -> list[str]:
     """List the complete, deterministic source and test scope."""
-    return sorted(
+    files = sorted(
         str(p.relative_to(ROOT))
         for pattern in ("*.py", "tests/*.py")
         for p in ROOT.glob(pattern)
         if p.is_file()
     )
+    resolved = [(ROOT / path).resolve() for path in files]
+    # Do not silently drop aliases or external targets: fail closed instead.
+    if any(not p.is_relative_to(ROOT.resolve()) for p in resolved):
+        raise ValueError("Source path resolves outside the repository")
+    if len(set(resolved)) != len(resolved):
+        raise ValueError("Several source arguments resolve to the same path")
+    if any(
+        name.startswith("-") or "\r" in name or "\n" in name
+        for name in files
+    ):
+        raise ValueError("Unsafe analyzer source argument")
+    return files
 
 
 class _RunAnalyzerSpec(TypedDict):

@@ -27,7 +27,6 @@ from scratchpad_editor import (
     WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS,
     Clipboard,
     Editor,
-    palette_color,
 )
 from scratchpad_key_helpers import ARROW_ACTIONS
 from scratchpad_keys import (
@@ -80,7 +79,6 @@ __all__ = [
     "main",
     "merge_ranges",
     "normalize",
-    "palette_color",
     "route_key",
     "selection_bytes",
     "sip",

@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-import unicodedata
+import re
+import string
 from collections.abc import Callable
 from enum import Enum
 from typing import TypedDict, cast
@@ -16,7 +17,9 @@ __all__ = [
     "ARROWS",
     "ARROW_ACTIONS",
     "ARROW_KEYS",
+    "ASCII_KEY_FOLDS",
     "EDIT_KEYS",
+    "INSERTABLE_TEXT",
     "KEYPAD_ARROW_DIGITS",
     "NATIVE_COMMANDS",
     "NAVIGATION",
@@ -24,8 +27,6 @@ __all__ = [
     "_ALTGR",
     "_EMULATED_ALTGR",
     "_PLAIN",
-    "_ordinary_text",
-    "_same_ascii_letter",
     "_shortcut",
     "enum_value",
 ]
@@ -177,121 +178,17 @@ EDIT_KEYS: dict[int, int] = {
 }
 
 
-class _OrdinaryTextChecks(TypedDict):
-    """Typed checks for _ordinary_text."""
+# Unicode general categories Cc and Cs occupy these exact code-point ranges.
+# Fullmatch rejects empty text and any embedded control/surrogate, while
+# permitting all ordinary Unicode, including combining and format characters.
+INSERTABLE_TEXT = re.compile(r"[^\x00-\x1f\x7f-\x9f\ud800-\udfff]+")
 
-    p_01: Callable[[object], bool]
-    p_02: Callable[[str, object], bool]
-    p_03: Callable[[str, bool], bool]
-    p_04: Callable[[str, bool], bool]
-
-
-_ORDINARY_TEXT_CHECKS: _OrdinaryTextChecks = {
-    # Ordinary text classification requires a string.
-    "p_01": lambda value: isinstance(value, str),
-    # Ordinary text result is Boolean.
-    "p_02": lambda value, result: isinstance(result, bool),
-    # Empty input is not ordinary typing.
-    "p_03": lambda value, result: bool(value) or not result,
-    # Control or surrogate text cannot be accepted.
-    "p_04": lambda value, result: (
-        not result
-        or all(
-            unicodedata.category(char) not in {"Cc", "Cs"} for char in value
-        )
-    ),
+# Qt letter-key positions are uppercase ASCII. Python casefold can also
+# map non-ASCII characters such as Kelvin sign to an ASCII letter; preserve
+# that behavior without converting arbitrary Qt key codes to characters.
+ASCII_KEY_FOLDS = {
+    ord(letter): letter.lower() for letter in string.ascii_uppercase
 }
-
-
-# Declare the expected exception types for this input domain.
-@deal.raises()
-# Declare the allowed effects of this adapter.
-@deal.has()
-# Ordinary text classification requires a string.
-@deal.pre(
-    _ORDINARY_TEXT_CHECKS["p_01"],
-    message="ordinary text classification requires a string",
-)
-# Control or surrogate text cannot be accepted.
-@deal.ensure(
-    _ORDINARY_TEXT_CHECKS["p_04"],
-    message="control or surrogate text cannot be accepted",
-)
-# Empty input is not ordinary typing.
-@deal.ensure(
-    _ORDINARY_TEXT_CHECKS["p_03"], message="empty input is not ordinary typing"
-)
-# Ordinary text result is Boolean.
-@deal.ensure(
-    _ORDINARY_TEXT_CHECKS["p_02"], message="ordinary text result is Boolean"
-)
-# Separate insertable Unicode from control and surrogate characters.
-def _ordinary_text(value: str) -> bool:
-    """Qt key events with control or surrogate code points are not typing."""
-    return bool(value) and all(
-        unicodedata.category(char) not in {"Cc", "Cs"} for char in value
-    )
-
-
-class _SameAsciiLetterChecks(TypedDict):
-    """Typed checks for _same_ascii_letter."""
-
-    p_01: Callable[[object, object], bool]
-    p_02: Callable[[object, object], bool]
-    p_03: Callable[[str, int, object], bool]
-    p_04: Callable[[str, int, bool], bool]
-    p_05: Callable[[str, int, bool], bool]
-
-
-_SAME_ASCII_LETTER_CHECKS: _SameAsciiLetterChecks = {
-    # AltGr comparison receives text.
-    "p_01": lambda value, key: isinstance(value, str),
-    # Logical key has integer representation.
-    "p_02": lambda value, key: isinstance(key, int),
-    # Letter comparison produces a Boolean result.
-    "p_03": lambda value, key, result: isinstance(result, bool),
-    # Only ASCII uppercase logical key positions can match.
-    "p_04": lambda value, key, result: (
-        not result or ord("A") <= key <= ord("Z")
-    ),
-    # Empty text cannot match an ASCII key.
-    "p_05": lambda value, key, result: bool(value) or not result,
-}
-
-
-# Declare the expected exception types for this input domain.
-@deal.raises()
-# Declare the allowed effects of this adapter.
-@deal.has()
-# Logical key has integer representation.
-@deal.pre(
-    _SAME_ASCII_LETTER_CHECKS["p_02"],
-    message="logical key has integer representation",
-)
-# AltGr comparison receives text.
-@deal.pre(
-    _SAME_ASCII_LETTER_CHECKS["p_01"], message="AltGr comparison receives text"
-)
-# Empty text cannot match an ASCII key.
-@deal.ensure(
-    _SAME_ASCII_LETTER_CHECKS["p_05"],
-    message="empty text cannot match an ASCII key",
-)
-# Only ASCII uppercase logical key positions can match.
-@deal.ensure(
-    _SAME_ASCII_LETTER_CHECKS["p_04"],
-    message="only ASCII uppercase logical key positions can match",
-)
-# Letter comparison produces a Boolean result.
-@deal.ensure(
-    _SAME_ASCII_LETTER_CHECKS["p_03"],
-    message="letter comparison produces a Boolean result",
-)
-# Distinguish matching ASCII shortcut letters from actual AltGr-produced
-# symbols.
-def _same_ascii_letter(value: str, key: int) -> bool:
-    """Distinguish a Ctrl+Alt letter command from a generated AltGr symbol."""
-    return ord("A") <= key <= ord("Z") and value.casefold() == chr(key).lower()
 
 
 _ALTGR = Mod.ControlModifier | Mod.AltModifier
@@ -307,6 +204,15 @@ class _ShortcutChecks(TypedDict):
     p_03: Callable[[int, ModifierFlags, object], bool]
     p_04: Callable[[int, ModifierFlags, str | None], bool]
     p_05: Callable[[int, ModifierFlags, str | None], bool]
+    p_06: Callable[[int, ModifierFlags, str | None], bool]
+    p_07: Callable[[int, ModifierFlags, str | None], bool]
+    p_08: Callable[[int, ModifierFlags, str | None], bool]
+    p_09: Callable[[int, ModifierFlags, str | None], bool]
+    p_10: Callable[[int, ModifierFlags, str | None], bool]
+    p_11: Callable[[int, ModifierFlags, str | None], bool]
+    p_12: Callable[[int, ModifierFlags, str | None], bool]
+    p_13: Callable[[int, ModifierFlags, str | None], bool]
+    p_14: Callable[[int, ModifierFlags, str | None], bool]
 
 
 _SHORTCUT_CHECKS: _ShortcutChecks = {
@@ -326,9 +232,121 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
     "p_05": lambda key, modifiers, result: (
         (enum_value(key), enum_value(modifiers)) in SHORTCUTS or result is None
     ),
+    # Cut must resolve only from its exact keyboard combination.
+    "p_06": lambda key, modifiers, result: (
+        (result == "cut")
+        == (
+            key == Key.Key_X
+            and cast(bool, modifiers == (Mod.ControlModifier))
+        )
+    ),
+    # Copy must resolve only from its exact keyboard combination.
+    "p_07": lambda key, modifiers, result: (
+        (result == "copy")
+        == (
+            key == Key.Key_C
+            and cast(bool, modifiers == (Mod.ControlModifier))
+        )
+    ),
+    # Paste must resolve only from its exact keyboard combination.
+    "p_08": lambda key, modifiers, result: (
+        (result == "paste")
+        == (
+            key == Key.Key_V
+            and cast(bool, modifiers == (Mod.ControlModifier))
+        )
+    ),
+    # Delete selected must resolve only from its exact keyboard combination.
+    "p_09": lambda key, modifiers, result: (
+        (result == "delete_selected")
+        == (
+            key == Key.Key_Delete
+            and cast(bool, modifiers == (NO_MODIFIER))
+        )
+    ),
+    # Backspace must resolve only from its exact keyboard combination.
+    "p_10": lambda key, modifiers, result: (
+        (result == "backspace")
+        == (
+            key == Key.Key_Backspace
+            and cast(bool, modifiers == (NO_MODIFIER))
+        )
+    ),
+    # Select all must resolve only from its exact keyboard combination.
+    "p_11": lambda key, modifiers, result: (
+        (result == "select_all")
+        == (
+            key == Key.Key_A
+            and cast(bool, modifiers == (Mod.ControlModifier))
+        )
+    ),
+    # Invert selection must resolve only from its exact keyboard combination.
+    "p_12": lambda key, modifiers, result: (
+        (result == "invert_selection")
+        == (
+            key == Key.Key_I
+            and cast(bool, modifiers == (Mod.ControlModifier))
+        )
+    ),
+    # Swap clipboard must resolve only from its exact keyboard combination.
+    "p_13": lambda key, modifiers, result: (
+        (result == "swap_clipboard")
+        == (
+            key == Key.Key_X
+            and cast(
+                bool, modifiers == (Mod.ControlModifier | Mod.ShiftModifier)
+            )
+        )
+    ),
+    # Swap selected must resolve only from its exact keyboard combination.
+    "p_14": lambda key, modifiers, result: (
+        (result == "swap_selected")
+        == (
+            key == Key.Key_I
+            and cast(
+                bool, modifiers == (Mod.ControlModifier | Mod.ShiftModifier)
+            )
+        )
+    ),
 }
 
 
+# Verify the declared cut shortcut independently of the lookup table.
+@deal.ensure(
+    _SHORTCUT_CHECKS["p_06"], message="cut shortcut is exact"
+)
+# Verify the declared copy shortcut independently of the lookup table.
+@deal.ensure(
+    _SHORTCUT_CHECKS["p_07"], message="copy shortcut is exact"
+)
+# Verify the declared paste shortcut independently of the lookup table.
+@deal.ensure(
+    _SHORTCUT_CHECKS["p_08"], message="paste shortcut is exact"
+)
+# Independently verify the declared delete selected shortcut.
+@deal.ensure(
+    _SHORTCUT_CHECKS["p_09"], message="delete selected shortcut is exact"
+)
+# Verify the declared backspace shortcut independently of the lookup table.
+@deal.ensure(
+    _SHORTCUT_CHECKS["p_10"], message="backspace shortcut is exact"
+)
+# Verify the declared select all shortcut independently of the lookup table.
+@deal.ensure(
+    _SHORTCUT_CHECKS["p_11"], message="select all shortcut is exact"
+)
+# Independently verify the declared invert selection shortcut.
+@deal.ensure(
+    _SHORTCUT_CHECKS["p_12"], message="invert selection shortcut is exact"
+)
+# Independently verify the declared swap clipboard shortcut.
+@deal.ensure(
+    _SHORTCUT_CHECKS["p_13"], message="swap clipboard shortcut is exact"
+)
+# Verify the declared swap selected shortcut independently of the lookup table.
+@deal.ensure(
+    _SHORTCUT_CHECKS["p_14"], message="swap selected shortcut is exact"
+)
 # Declare the allowed effects of this adapter.
 @deal.has()
 # Shortcut modifiers use Qt flag representation.

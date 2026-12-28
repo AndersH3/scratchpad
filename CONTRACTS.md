@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 14, 2026-12-28)
+## Current contract policy (cycle 15, 2026-12-28)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,15 +22,19 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 51 | 290 | 502 | 24 | 22 | 0 | 838 |
-| Unresolved shortfalls | 21 | 42 | 64 | 13 | 10 | 1 | 130 |
-| **Total** | 72 | 332 | 566 | 37 | 32 | 1 | 968 |
+| 15+ target reached | 55 | 296 | 550 | 28 | 23 | 2 | 899 |
+| Unresolved shortfalls | 10 | 28 | 21 | 3 | 3 | 0 | 55 |
+| **Total** | 65 | 324 | 571 | 31 | 26 | 2 | 954 |
 
-Relative to cycle 13 (79 functions, 42 at 15+, 945 contracts),
-seven net executable helpers were eliminated, and coverage increased
-from 53.2% to 70.8%. The below-target count decreased from 37 to 21
-(43.2%). The total increased by 23 direct attachments. No executable
-function is silently excluded from the audit.
+Relative to cycle 14 (72 functions, 51 at 15+, 968 direct contracts),
+seven net executable functions were eliminated, and coverage increased
+from 70.8% to 84.6%. The below-target count fell from 21 to 10
+(52.4%), exceeding the cycle's 50% reduction goal. There are 954 direct
+attachments: the net decrease of 14 reflects removal/consolidation of
+redundant wrappers and replacement with library operations, not a cut
+to the recorded contract counts or diagnostic labels on surviving
+functions. All 51 previously qualifying functions still qualify.
+No executable function is silently excluded from the audit.
 
 ## Fifteen-contract target reached
 
@@ -72,17 +76,21 @@ function is silently excluded from the audit.
 | `scratchpad_geometry_contracts.disjoint` | 10 | 5 | 1 | 1 | 0 | 17 |
 | `scratchpad_geometry_contracts.middle_segments` | 8 | 5 | 1 | 1 | 0 | 15 |
 | `scratchpad_geometry_contracts.no_fabricated_coverage` | 9 | 5 | 1 | 1 | 0 | 16 |
+| `scratchpad_key_helpers._shortcut` | 2 | 12 | 1 | 0 | 0 | 15 |
 | `scratchpad_keys.accepts_text` | 3 | 14 | 1 | 1 | 0 | 19 |
 | `scratchpad_keys.is_keypad_navigation` | 5 | 8 | 1 | 1 | 0 | 15 |
 | `scratchpad_keys.route_key` | 7 | 11 | 1 | 1 | 0 | 20 |
 | `scratchpad_native_contracts.within` | 4 | 9 | 1 | 1 | 0 | 15 |
+| `scratchpad_quality.analysis_files` | 0 | 15 | 1 | 0 | 0 | 16 |
 | `scratchpad_quality.run_analyzer` | 14 | 1 | 1 | 0 | 0 | 16 |
+| `scratchpad_report_values.report_value` | 1 | 10 | 1 | 1 | 2 | 15 |
 | `scratchpad_reports.report_counts` | 5 | 11 | 1 | 1 | 0 | 18 |
 | `scratchpad_reports.validate_summary` | 6 | 9 | 1 | 1 | 0 | 17 |
 | `scratchpad_route_contracts.validate_route` | 0 | 18 | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications.active` | 4 | 9 | 1 | 1 | 0 | 15 |
 | `scratchpad_specifications.body_matches` | 3 | 11 | 1 | 1 | 0 | 16 |
 | `scratchpad_specifications.content_lines` | 1 | 12 | 1 | 1 | 0 | 15 |
+| `scratchpad_specifications.range_check` | 3 | 11 | 1 | 0 | 0 | 15 |
 | `scratchpad_transactions._copy_selection` | 15 | 4 | 0 | 0 | 0 | 19 |
 | `scratchpad_transactions._paste` | 14 | 6 | 0 | 0 | 0 | 20 |
 | `scratchpad_transactions.perform_selection_action` | 12 | 4 | 0 | 0 | 0 | 16 |
@@ -90,34 +98,22 @@ function is silently excluded from the audit.
 
 ## Remaining shortfalls (15+ target not reached)
 
-The following table records **every** function still below 15, its exact
-current count, missing count, and the reason further independent contracts
-were not introduced in this cycle. These are not waivers of all contracts.
-Some may be resolved through future refactoring or better domain models.
+Every function below 15 is listed with its current count, remaining
+gap and reason. These are unresolved shortfalls, not permanent waivers.
+Further meaningful consolidation is preferable to invented restrictions.
 
 | Function | Current | Missing to 15 | Limitation |
-|---|---:|---:|---|
+|---|---:|---:|---:|
 | `scratchpad.Scratchpad.editor` | 5 | 10 | One native current-widget lookup; only identity, liveness and thread checks. |
 | `scratchpad.main` | 5 | 10 | External Qt event loop; arbitrary session state and return codes cannot be predicted. |
 | `scratchpad_clipboard.Clipboard.__init__` | 5 | 10 | One native clipboard acquisition; no clipboard payload is read. |
 | `scratchpad_clipboard.Clipboard.read` | 5 | 10 | External clipboard may change; rereading it would create a race. |
 | `scratchpad_clipboard.Clipboard.write` | 6 | 9 | External clipboard write and verification; subsequent reads may race with owners. |
 | `scratchpad_editor.Editor.contents` | 8 | 7 | Native byte snapshot; arbitrary valid bytes cannot be restricted further. |
-| `scratchpad_editor.palette_color` | 6 | 9 | Native palette getter with exact RGB result; no additional independent color policy. |
-| `scratchpad_key_helpers._ordinary_text` | 6 | 9 | One text-membership decision, including control-character cases. |
-| `scratchpad_key_helpers._same_ascii_letter` | 7 | 8 | Two input characters and one case-insensitive ASCII comparison. |
-| `scratchpad_key_helpers._shortcut` | 6 | 9 | One lookup of a declared keyboard binding; no separate output fields. |
 | `scratchpad_key_helpers.enum_value` | 5 | 10 | Exact native enum conversion; no independent application policy. |
 | `scratchpad_keys.KeyEvent.modifier_flags` | 5 | 10 | Qt SIP stubs require a typed accessor preserving the original flags; no separate application policy. |
-| `scratchpad_native_contracts.utf8` | 7 | 8 | One native decoding validity decision; no restrictions on valid Unicode beyond actual encoding. |
 | `scratchpad_qt.native_enum_member` | 5 | 10 | Qt5/Qt6 compatibility lookup; arbitrary extra enum constraints are unjustified. |
-| `scratchpad_quality.analysis_files` | 11 | 4 | File inventory has ordering, extension and scope checks; additional filters risk omitting files. |
 | `scratchpad_quality.main` | 6 | 9 | External analyzer orchestration and reporting; subprocess outcomes are not predictable. |
-| `scratchpad_reports.report_count` | 6 | 9 | Counts cannot admit fabricated diagnostic data; only report shape and count are observable. |
-| `scratchpad_reports.report_object` | 5 | 10 | Runtime narrowing of an arbitrary report to an object; no domain fields guaranteed. |
-| `scratchpad_specifications.integers` | 7 | 8 | One exact-type predicate on endpoints; no numeric bounds implied. |
-| `scratchpad_specifications.pairs` | 5 | 10 | One structural predicate for endpoint pairs; no semantics for unrelated objects. |
-| `scratchpad_specifications.separate` | 9 | 6 | Ordered interval-separation predicate; no independent extra data. |
 
 ## Complete executable inventory
 
@@ -127,26 +123,27 @@ Some may be resolved through future refactoring or better domain models.
 | `scratchpad_clipboard` | 3 | 0 | 3 | 16 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
-| `scratchpad_editor` | 14 | 12 | 2 | 208 |
+| `scratchpad_editor` | 13 | 12 | 1 | 202 |
 | `scratchpad_geometry_contracts` | 5 | 5 | 0 | 80 |
-| `scratchpad_key_helpers` | 4 | 0 | 4 | 24 |
+| `scratchpad_key_helpers` | 2 | 1 | 1 | 20 |
 | `scratchpad_keys` | 4 | 3 | 1 | 59 |
-| `scratchpad_native_contracts` | 2 | 1 | 1 | 22 |
+| `scratchpad_native_contracts` | 1 | 1 | 0 | 15 |
 | `scratchpad_qt` | 1 | 0 | 1 | 5 |
-| `scratchpad_quality` | 3 | 1 | 2 | 33 |
-| `scratchpad_reports` | 4 | 2 | 2 | 46 |
+| `scratchpad_quality` | 3 | 2 | 1 | 38 |
+| `scratchpad_report_values` | 1 | 1 | 0 | 15 |
+| `scratchpad_reports` | 2 | 2 | 0 | 35 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
-| `scratchpad_specifications` | 6 | 3 | 3 | 67 |
+| `scratchpad_specifications` | 4 | 4 | 0 | 61 |
 | `scratchpad_transactions` | 4 | 4 | 0 | 77 |
-| **Total** | 72 | 51 | 21 | 968 |
+| **Total** | 65 | 55 | 10 | 954 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. The type-only declarations are
 in .pyi stubs. Tests and anonymous predicate specifications remain
-outside the executable function count as previously specified by the
-owner, but retain source explanations. No page-local callback remains:
-the native tab container supplies the current-widget identity. All named
-functions are checked directly through Deal runtime introspection.
+outside the executable function count as explicitly specified by the
+owner, but retain source explanations. All named production and
+development functions are checked directly through Deal runtime
+introspection.
 
 ## Source explanation coverage
 
@@ -166,19 +163,20 @@ are not Python/source-comment artifacts.
 | `scratchpad_contracts.pyi` | 3 | 0 | 0 |
 | `scratchpad_core.py` | 6 | 85 | 95 |
 | `scratchpad_diagnostics.py` | 3 | 40 | 46 |
-| `scratchpad_editor.py` | 14 | 0 | 208 |
+| `scratchpad_editor.py` | 13 | 0 | 202 |
 | `scratchpad_editor_contracts.py` | 0 | 32 | 0 |
 | `scratchpad_editor_invariants.py` | 0 | 73 | 0 |
 | `scratchpad_geometry.py` | 0 | 0 | 0 |
 | `scratchpad_geometry_contracts.py` | 5 | 71 | 80 |
-| `scratchpad_key_helpers.py` | 4 | 18 | 24 |
+| `scratchpad_key_helpers.py` | 2 | 18 | 20 |
 | `scratchpad_keys.py` | 4 | 51 | 59 |
-| `scratchpad_native_contracts.py` | 2 | 53 | 22 |
+| `scratchpad_native_contracts.py` | 1 | 42 | 15 |
 | `scratchpad_qt.py` | 1 | 4 | 5 |
-| `scratchpad_quality.py` | 3 | 30 | 33 |
-| `scratchpad_reports.py` | 4 | 38 | 46 |
+| `scratchpad_quality.py` | 3 | 35 | 38 |
+| `scratchpad_report_values.py` | 1 | 13 | 15 |
+| `scratchpad_reports.py` | 2 | 31 | 35 |
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
-| `scratchpad_specifications.py` | 6 | 56 | 67 |
+| `scratchpad_specifications.py` | 4 | 54 | 61 |
 | `scratchpad_transactions.py` | 4 | 0 | 77 |
 | `scratchpad_types.py` | 0 | 0 | 0 |
 | `scratchpad_types.pyi` | 8 | 0 | 0 |
@@ -190,13 +188,13 @@ are not Python/source-comment artifacts.
 | `tests/test_contracts.py` | 18 | 0 | 0 |
 | `tests/test_deletion.py` | 17 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
-| `tests/test_new_contracts.py` | 9 | 0 | 0 |
+| `tests/test_new_contracts.py` | 13 | 0 | 0 |
 | `tests/test_qt_compat.py` | 3 | 0 | 0 |
-| `tests/test_quality.py` | 15 | 0 | 0 |
+| `tests/test_quality.py` | 17 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_tabs.py` | 16 | 0 | 0 |
 | `tests/widget_fixture.py` | 14 | 0 | 0 |
-| **Total** | 234 | 674 | 968 |
+| **Total** | 233 | 672 | 954 |
 
 ## Why the predicates matter
 
@@ -233,6 +231,14 @@ are not Python/source-comment artifacts.
 - Native boundaries: separately verify cut, copy, delete and swap enablement
   against active ranges, native EOF/last-line geometry, merged endpoint
   provenance and the actual style-zero font, size and colors.
+- Interval specification: distinct shape, exact-integer and separation
+  modes; empty/singleton cases and malformed ranges are handled explicitly.
+- Shortcut lookup: each of the nine declared native command bindings has
+  an exact key/modifier/result condition and an independent negative witness.
+- Analyzer report values: exact built-in nonnegative counts, nonblank text,
+  JSON object string keys, diagnostic-list element shape, identity and
+  specific invalid-value exceptions. The source inventory rejects path
+  aliases, external resolved paths and ambiguous command/diagnostic names.
 - Analyzer exceptions: reject ambiguous AST callback locations and require
   canonical positive Flake8 line/column numbers and exact diagnostic text.
 
@@ -266,9 +272,12 @@ contract enforcement can add runtime overhead.
 For native adapters, malformed direct calls may be rejected by Deal
 before reaching Qt. Previously public type-only protocol classes are now
 static declarations, not importable runtime protocol objects. The
-application's GUI and existing documented public editor imports are
-retained. Internal transaction functions now live in scratchpad_transactions;
-redundant private helpers were removed.
+application's GUI is retained. Cycle 15 retires the historical
+palette_color import in favor of QScintilla's native QColor overload;
+the other documented editor imports are retained. The three interval
+specifications use range_check with an explicit mode, the developer
+report-value helpers use report_value with a type selector, and redundant
+private helpers were removed. See README.md for the helper migration.
 
 ## Verification
 
@@ -369,3 +378,12 @@ displayed font/color state are exercised by the expanded 120-test suite.
 This cycle adds independently checked lower/upper endpoints of the
 oriented interval sequence. Existing 118 original witnesses remain;
 additional false-result tests challenge selected new predicates.
+
+Cycle 15 preserves the original 118 witnesses byte-for-byte, and all
+surviving function contract-count floors and diagnostic labels. The
+126-test suite passes on both Qt bindings. It exhaustively compares
+the compiled insertable-text character policy with Python Unicode
+categories at every code point, tests every shortcut and native color
+conversion, and adds direct range, report-value, source-path and
+clipboard validation witnesses. These checks do not prove that every
+contract is logically independent or individually falsified in tests.

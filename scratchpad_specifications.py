@@ -368,198 +368,132 @@ def body_matches(data: bytes, candidate: bytes, zone: BodyZone) -> bool:
     ]
 
 
-class _PairsSpec(TypedDict):
-    """Deal argument namespace for pairs."""
+# Shape, integer and ordering checks share one policy over endpoint pairs.
+RangeCheck = Literal["pairs", "integers", "separate"]
+
+
+class _RangeCheckSpec(TypedDict):
+    """Model the requested level of interval validation."""
 
     ranges: Iterable[object]
+    check: RangeCheck
     result: bool
 
 
-_PAIRS_CHECKS: tuple[Callable[[_PairsSpec], bool], ...] = (
-    # Require ranges to be Iterable.
+_RANGE_CHECKS: tuple[Callable[[_RangeCheckSpec], bool], ...] = (
+    # Every mode takes iterable input.
     lambda _: isinstance(cast(object, _["ranges"]), Iterable),
-    # Return an actual Boolean.
+    # Only the three meaningful validation levels are supported.
+    lambda _: _["check"] in ("pairs", "integers", "separate"),
+    # Numeric and ordering modes require a repeatable snapshot.
+    lambda _: _["check"] == "pairs"
+    or isinstance(_["ranges"], (list, tuple)),
+    # Return an explicit decision rather than a range or count.
     lambda _: isinstance(cast(object, _["result"]), bool),
-    # An empty reusable snapshot has no malformed entry.
-    lambda _: (
-        not isinstance(_["ranges"], (tuple, list))
-        or bool(_["ranges"])
-        or _["result"]
+    # Empty reusable snapshots satisfy all three validation levels.
+    lambda _: not isinstance(_["ranges"], (list, tuple))
+    or bool(_["ranges"]) or _["result"],
+    # A reusable snapshot containing a non-tuple entry must fail.
+    lambda _: not isinstance(_["ranges"], (list, tuple))
+    or all(isinstance(pair, tuple) for pair in _["ranges"])
+    or not _["result"],
+    # A tuple with the wrong number of endpoints cannot be approved.
+    lambda _: not isinstance(_["ranges"], (list, tuple))
+    or all(
+        not isinstance(pair, tuple) or len(cast(tuple[object, ...], pair)) == 2
+        for pair in _["ranges"]
+    ) or not _["result"],
+    # Shape mode accepts all two-item tuples, regardless of coordinate types.
+    lambda _: _["check"] != "pairs"
+    or not isinstance(_["ranges"], (list, tuple))
+    or not all(
+        isinstance(pair, tuple) and len(cast(tuple[object, ...], pair)) == 2
+        for pair in _["ranges"]
+    ) or _["result"],
+    # A positive numeric result must contain exact built-in integer starts.
+    lambda _: _["check"] == "pairs" or not _["result"]
+    or all(is_(type(a), int) for a, _ in cast(Ranges, _["ranges"])),
+    # A positive numeric result must contain exact built-in integer ends.
+    lambda _: _["check"] == "pairs" or not _["result"]
+    or all(is_(type(b), int) for _, b in cast(Ranges, _["ranges"])),
+    # Integer mode accepts all exact integer pairs, irrespective of direction.
+    lambda _: _["check"] != "integers" or _["result"]
+    or not all(
+        isinstance(pair, tuple)
+        and len(items := cast(tuple[object, ...], pair)) == 2
+        and all(is_(type(item), int) for item in items)
+        for pair in _["ranges"]
     ),
-    # Reject a reusable snapshot with a non-tuple entry.
-    lambda _: (
-        not isinstance(_["ranges"], (tuple, list))
-        or all(isinstance(pair, tuple) for pair in _["ranges"])
-        or not _["result"]
-    ),
+    # Separation mode rejects touching adjacent intervals.
+    lambda _: _["check"] != "separate" or not _["result"]
+    or all(a[1] != b[0] for a, b in pairwise(cast(Ranges, _["ranges"]))),
+    # Separation mode rejects overlap between adjacent intervals.
+    lambda _: _["check"] != "separate" or not _["result"]
+    or all(a[1] <= b[0] for a, b in pairwise(cast(Ranges, _["ranges"]))),
+    # A well-formed exact-integer snapshot with positive gaps must pass.
+    lambda _: _["check"] != "separate" or _["result"]
+    or not all(
+        isinstance(pair, tuple)
+        and len(items := cast(tuple[object, ...], pair)) == 2
+        and all(is_(type(item), int) for item in items)
+        for pair in _["ranges"]
+    )
+    or not all(a[1] < b[0] for a, b in pairwise(cast(Ranges, _["ranges"]))),
 )
 
 
-# Perform computation only; do not access clipboard, files or network.
+# Pure validation does not mutate or perform I/O.
 @deal.has()
-# Reject a reusable snapshot with a non-tuple entry.
-@deal.ensure(
-    _PAIRS_CHECKS[3],
-    message="reject a reusable snapshot with a non-tuple entry",
-)
-# An empty reusable snapshot has no malformed entry.
-@deal.ensure(
-    _PAIRS_CHECKS[2],
-    message="an empty reusable snapshot has no malformed entry",
-)
-# Return an actual Boolean.
-@deal.ensure(
-    _PAIRS_CHECKS[1],
-    message="return an actual boolean",
-)
-# Require ranges to be Iterable.
-@deal.pre(
-    _PAIRS_CHECKS[0],
-    message="require ranges to be iterable",
-)
-# Check interval shape before dependent validators unpack coordinates.
-def pairs(ranges: Iterable[object]) -> bool:
-    """Check pair shape before coordinate arithmetic."""
-    # A native tuple can contain any object until the coordinate checks
-    # run; only its arity is tested here.
-    return all(
+# Positive gaps in well-formed numeric input must pass.
+@deal.ensure(_RANGE_CHECKS[13], message="positive gaps pass separation")
+# Overlapping adjacent components fail the separation check.
+@deal.ensure(_RANGE_CHECKS[12], message="overlapping neighbors fail")
+# Touching adjacent components fail the separation check.
+@deal.ensure(_RANGE_CHECKS[11], message="touching neighbors fail")
+# Valid integer pairs must pass numeric-only checks.
+@deal.ensure(_RANGE_CHECKS[10], message="exact integer pair snapshot passes")
+# Endpoints on the right must be exact integers in numeric modes.
+@deal.ensure(_RANGE_CHECKS[9], message="numeric ends are exact integers")
+# Endpoints on the left must be exact integers in numeric modes.
+@deal.ensure(_RANGE_CHECKS[8], message="numeric starts are exact integers")
+# Shape-only checks do not reject nonnumeric endpoint values.
+@deal.ensure(_RANGE_CHECKS[7], message="all two-item tuples pass shape check")
+# A malformed tuple length cannot pass any level.
+@deal.ensure(_RANGE_CHECKS[6], message="incorrect pair arity fails")
+# A malformed entry container cannot pass any level.
+@deal.ensure(_RANGE_CHECKS[5], message="non-tuple range entry fails")
+# The empty reusable snapshot satisfies every mode.
+@deal.ensure(_RANGE_CHECKS[4], message="empty snapshot passes")
+# Results are actual Boolean decisions.
+@deal.ensure(_RANGE_CHECKS[3], message="explicit Boolean range validity")
+# Only shape-only validation may consume a one-shot iterator.
+@deal.pre(_RANGE_CHECKS[2], message="numeric modes require reusable snapshot")
+# Reject unsupported validation modes.
+@deal.pre(_RANGE_CHECKS[1], message="recognized interval validation level")
+# All validation modes accept iterable inputs.
+@deal.pre(_RANGE_CHECKS[0], message="range input is iterable")
+# Validate shape before unpacking, then only the requested numeric policy.
+def range_check(ranges: Iterable[object], check: RangeCheck) -> bool:
+    """Check tuple shape, exact numeric endpoints or strict adjacent gaps.
+
+    Numeric levels include structural validity; they return False for
+    malformed endpoint pairs. Shape-only checks may consume generators.
+    The gap check intentionally does not constrain an individual interval's
+    orientation or document bounds: the caller checks those separately.
+    """
+    if not all(
         isinstance(pair, tuple) and len(cast(tuple[object, ...], pair)) == 2
         for pair in ranges
+    ):
+        return False
+    if check == "pairs":
+        return True
+    pairs = cast(Ranges, ranges)
+    if not all(is_(type(x), int) for x in chain.from_iterable(pairs)):
+        return False
+    return check == "integers" or all(
+        a[1] < b[0] for a, b in pairwise(pairs)
     )
-
-
-class _IntegersSpec(TypedDict):
-    """Deal argument namespace for integers."""
-
-    ranges: Ranges
-    result: bool
-
-
-_INTEGERS_CHECKS: tuple[Callable[[_IntegersSpec], bool], ...] = (
-    # Require a reusable ranges snapshot.
-    lambda _: isinstance(cast(object, _["ranges"]), (list, tuple)),
-    # Require pair-shaped ranges entries.
-    lambda _: pairs(_["ranges"]),
-    # Return an actual Boolean.
-    lambda _: isinstance(cast(object, _["result"]), bool),
-    # A malformed numeric coordinate must fail.
-    lambda _: (
-        all(is_(type(x), int) for pair in _["ranges"] for x in pair)
-        or not _["result"]
-    ),
-    # An empty snapshot contains no invalid coordinates.
-    lambda _: bool(_["ranges"]) or _["result"],
-)
-
-
-# Perform computation only; do not access clipboard, files or network.
-@deal.has()
-# Valid inputs must complete without raising an application exception.
-@deal.raises()
-# An empty snapshot contains no invalid coordinates.
-@deal.ensure(
-    _INTEGERS_CHECKS[4],
-    message="an empty snapshot contains no invalid coordinates",
-)
-# A malformed numeric coordinate must fail.
-@deal.ensure(
-    _INTEGERS_CHECKS[3],
-    message="a malformed numeric coordinate must fail",
-)
-# Return an actual Boolean.
-@deal.ensure(
-    _INTEGERS_CHECKS[2],
-    message="return an actual boolean",
-)
-# Require pair-shaped ranges entries.
-@deal.pre(
-    _INTEGERS_CHECKS[1],
-    message="require pair-shaped ranges entries",
-)
-# Require a reusable ranges snapshot.
-@deal.pre(
-    _INTEGERS_CHECKS[0],
-    message="require a reusable ranges snapshot",
-)
-# Check all endpoints without coercing malformed coordinates to integers.
-def integers(ranges: Ranges) -> bool:
-    """Require exact integer offsets, excluding booleans and subclasses."""
-    # bool is a subclass of int, but it is not a valid byte coordinate.
-    return all(is_(type(value), int) for value in chain.from_iterable(ranges))
-
-
-class _SeparateSpec(TypedDict):
-    """Deal argument namespace for separate."""
-
-    ranges: Ranges
-    result: bool
-
-
-_SEPARATE_CHECKS: tuple[Callable[[_SeparateSpec], bool], ...] = (
-    # Require a reusable ranges snapshot.
-    lambda _: isinstance(cast(object, _["ranges"]), (list, tuple)),
-    # Require pair-shaped ranges entries.
-    lambda _: pairs(_["ranges"]),
-    # Require integer ranges endpoints.
-    lambda _: integers(_["ranges"]),
-    # Return an actual Boolean.
-    lambda _: isinstance(cast(object, _["result"]), bool),
-    # A single interval or no intervals cannot touch a neighbor.
-    lambda _: len(_["ranges"]) > 1 or _["result"],
-    # Touching neighbors cannot be separate.
-    lambda _: (
-        all(a[1] != b[0] for a, b in pairwise(_["ranges"])) or not _["result"]
-    ),
-    # Overlapping neighbors cannot be separate.
-    lambda _: (
-        all(a[1] <= b[0] for a, b in pairwise(_["ranges"])) or not _["result"]
-    ),
-)
-
-
-# Perform computation only; do not access clipboard, files or network.
-@deal.has()
-# Valid inputs must complete without raising an application exception.
-@deal.raises()
-# Overlapping neighbors cannot be separate.
-@deal.ensure(
-    _SEPARATE_CHECKS[6],
-    message="overlapping neighbors cannot be separate",
-)
-# Touching neighbors cannot be separate.
-@deal.ensure(
-    _SEPARATE_CHECKS[5],
-    message="touching neighbors cannot be separate",
-)
-# A single interval or no intervals cannot touch a neighbor.
-@deal.ensure(
-    _SEPARATE_CHECKS[4],
-    message="a single interval or no intervals cannot touch a neighbor",
-)
-# Return an actual Boolean.
-@deal.ensure(
-    _SEPARATE_CHECKS[3],
-    message="return an actual boolean",
-)
-# Require integer ranges endpoints.
-@deal.pre(
-    _SEPARATE_CHECKS[2],
-    message="require integer ranges endpoints",
-)
-# Require pair-shaped ranges entries.
-@deal.pre(
-    _SEPARATE_CHECKS[1],
-    message="require pair-shaped ranges entries",
-)
-# Require a reusable ranges snapshot.
-@deal.pre(
-    _SEPARATE_CHECKS[0],
-    message="require a reusable ranges snapshot",
-)
-# Require strictly positive gaps for canonical sorted interval components.
-def separate(ranges: Ranges) -> bool:
-    """Canonical intervals have a positive gap; touching ranges must merge."""
-    return all(left[1] < right[0] for left, right in pairwise(ranges))
 
 
 class _ActiveChecks(TypedDict):
@@ -576,17 +510,17 @@ _ACTIVE_CHECKS: tuple[Callable[[_ActiveChecks], bool], ...] = (
     # Caret retention is an explicit flag.
     lambda _: isinstance(cast(object, _["keep_empty"]), bool),
     # Every input interval has two endpoints before arithmetic.
-    lambda _: pairs(_["ranges"]),
+    lambda _: range_check(_["ranges"], "pairs"),
     # Input offsets are exact integers, not booleans.
-    lambda _: integers(_["ranges"]),
+    lambda _: range_check(_["ranges"], "integers"),
     # Return a newly materialized mutable list.
     lambda _: isinstance(cast(object, _["result"]), list),
     # Result cannot alias a mutable input list.
     lambda _: _["result"] is not _["ranges"],
     # Every retained interval has two endpoints.
-    lambda _: pairs(_["result"]),
+    lambda _: range_check(_["result"], "pairs"),
     # Retained coordinate type is preserved.
-    lambda _: integers(_["result"]),
+    lambda _: range_check(_["result"], "integers"),
     # One output for each retained input pair.
     lambda _: (
         len(_["result"])

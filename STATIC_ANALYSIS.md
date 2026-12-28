@@ -1228,3 +1228,66 @@ names. No new suppression, dependency or license change was introduced.
 A further 50% raw reduction is not meaningful while only these fixed
 callback naming findings remain. The actionable count stays zero.
 
+## Cycle 15: library reuse and contract consolidation (2026-12-28)
+
+Parent: `1a43402a5682a7f595245b39d16b7c2490af0e07b3e5fda9550872d357e36152`.
+
+The owner asked to continue the migration toward 15 meaningful Deal
+contracts per executable named production/development function, eliminating
+redundant helpers rather than padding predicates. The inventory now covers
+65 functions: 55 meet 15+ (84.6%, previously 51 of 72 or 70.8%), and ten
+remain below target (down from 21, a 52.4% reduction). All functions have
+at least five direct contracts. Seven net functions were removed, leaving
+954 direct attachments compared with 968 previously. The original 51
+qualifying functions all remain qualified, and surviving functions retain
+their previous counts and contract diagnostic labels or gain checks.
+
+- Use the native QScintilla QColor overload rather than a separate RGB
+  packing helper; test asymmetric RGB channels on both Qt bindings.
+  The historical palette_color utility import is intentionally retired.
+- Use the standard regular-expression engine and ASCII case-fold table
+  instead of two redundant helpers; compare every Unicode code point
+  with the independent Unicode category oracle. Add nine exact shortcut
+  binding contracts and negative witnesses.
+- Consolidate three interval predicates into range_check with explicit
+  shape, exact-integer and separation modes. Preserve the separate
+  application-level caller predicates; malformed numeric pairs return
+  False instead of failing a nested precondition.
+- Replace a UTF-8 helper with the standard library codec's exact byte
+  round trip; invalid bytes are rejected before clipboard write, and
+  valid U+FFFD remains valid. No additional clipboard read is required.
+- Consolidate report_object and report_count into typed report_value
+  validation, including exact counts, object keys, diagnostic arrays and
+  nonblank text; reject malformed analyzer values without fabricating data.
+- Enforce canonical, unambiguous source names, path containment and
+  distinct resolved targets in analysis_files. Known outside symlinks
+  and duplicate aliases are rejected; concurrent path mutation is not
+  solved. No source-analysis rules or tool scopes are suppressed.
+
+The owner's computer10 logs confirmed the cycle-14 120-test suite twice
+(6.221 and 6.294 s) with the same raw 1/0/0/0/1 findings and zero actionable.
+Cycle 15 locally passes 126 tests, under Python 3.13.5 with PyQt 5.15.11 /
+Qt 5.15.15 / QScintilla 2.14.1 (12.013 s) and PyQt 6.12.2 / Qt 6.12.0 /
+QScintilla 2.14.1 (9.886 s), using real offscreen widgets. Compilation,
+source-comment coverage, direct contract counts and duplicate-expression
+and label checks pass. The original 118 witnesses are byte-identical.
+Not all added predicates have separate falsifying witnesses, and exact
+syntactic distinctness is not a proof of semantic independence. Qt GUI
+behavior is intended to be unchanged; the listed helper migrations change
+Python utility interfaces. No new dependency or analyzer suppression
+was added. Native Windows, real desktop input/clipboard ownership and
+large-document performance were not independently revalidated.
+
+### Combined analyzer comparison
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+The combined gate exits 0. Pylint's raw score is 9.99687792694349/10.
+Only the two expected, owner-approved Qt eventFilter naming diagnostics
+remain; no additional exceptions or filtering were introduced.

@@ -9,7 +9,7 @@ from typing import TypedDict, cast
 
 import scratchpad_contracts as deal
 from scratchpad_geometry import Ranges, TypingPlan
-from scratchpad_specifications import active, integers, pairs, separate
+from scratchpad_specifications import active, range_check
 
 
 class _ContainsInputsSpec(TypedDict):
@@ -25,21 +25,21 @@ _CONTAINS_INPUTS_CHECKS: tuple[Callable[[_ContainsInputsSpec], bool], ...] = (
     # Require a reusable ranges snapshot.
     lambda _: isinstance(cast(object, _["ranges"]), (list, tuple)),
     # Require pair-shaped ranges entries.
-    lambda _: pairs(_["ranges"]),
+    lambda _: range_check(_["ranges"], "pairs"),
     # Require integer ranges endpoints.
-    lambda _: integers(_["ranges"]),
+    lambda _: range_check(_["ranges"], "integers"),
     # Require a reusable candidate snapshot.
     lambda _: isinstance(cast(object, _["candidate"]), (list, tuple)),
     # Require pair-shaped candidate entries.
-    lambda _: pairs(_["candidate"]),
+    lambda _: range_check(_["candidate"], "pairs"),
     # Require integer candidate endpoints.
-    lambda _: integers(_["candidate"]),
+    lambda _: range_check(_["candidate"], "integers"),
     # Require keep_empty to be bool.
     lambda _: isinstance(cast(object, _["keep_empty"]), bool),
     # Require forward candidate intervals.
     lambda _: all(a <= b for a, b in _["candidate"]),
     # Require separated candidate intervals.
-    lambda _: separate(_["candidate"]),
+    lambda _: range_check(_["candidate"], "separate"),
     # Return an actual Boolean.
     lambda _: isinstance(cast(object, _["result"]), bool),
     # No retained sources are always contained.
@@ -175,21 +175,21 @@ _NO_FABRICATED_COVERAGE_CHECKS: tuple[
     # Require a reusable ranges snapshot.
     lambda _: isinstance(cast(object, _["ranges"]), (list, tuple)),
     # Require pair-shaped ranges entries.
-    lambda _: pairs(_["ranges"]),
+    lambda _: range_check(_["ranges"], "pairs"),
     # Require integer ranges endpoints.
-    lambda _: integers(_["ranges"]),
+    lambda _: range_check(_["ranges"], "integers"),
     # Require a reusable candidate snapshot.
     lambda _: isinstance(cast(object, _["candidate"]), (list, tuple)),
     # Require pair-shaped candidate entries.
-    lambda _: pairs(_["candidate"]),
+    lambda _: range_check(_["candidate"], "pairs"),
     # Require integer candidate endpoints.
-    lambda _: integers(_["candidate"]),
+    lambda _: range_check(_["candidate"], "integers"),
     # Require keep_empty to be bool.
     lambda _: isinstance(cast(object, _["keep_empty"]), bool),
     # Require forward candidate intervals.
     lambda _: all(a <= b for a, b in _["candidate"]),
     # Require separated candidate intervals.
-    lambda _: separate(_["candidate"]),
+    lambda _: range_check(_["candidate"], "separate"),
     # Return an actual Boolean.
     lambda _: isinstance(cast(object, _["result"]), bool),
     # Zero-measure source and candidate have equal coverage.
@@ -330,23 +330,23 @@ _DISJOINT_CHECKS: tuple[Callable[[_DisjointSpec], bool], ...] = (
     # Require a reusable left snapshot.
     lambda _: isinstance(cast(object, _["left"]), (list, tuple)),
     # Require pair-shaped left entries.
-    lambda _: pairs(_["left"]),
+    lambda _: range_check(_["left"], "pairs"),
     # Require integer left endpoints.
-    lambda _: integers(_["left"]),
+    lambda _: range_check(_["left"], "integers"),
     # Require a reusable right snapshot.
     lambda _: isinstance(cast(object, _["right"]), (list, tuple)),
     # Require pair-shaped right entries.
-    lambda _: pairs(_["right"]),
+    lambda _: range_check(_["right"], "pairs"),
     # Require integer right endpoints.
-    lambda _: integers(_["right"]),
+    lambda _: range_check(_["right"], "integers"),
     # Require forward left intervals.
     lambda _: all(a <= b for a, b in _["left"]),
     # Require forward right intervals.
     lambda _: all(a <= b for a, b in _["right"]),
     # Require separated left intervals.
-    lambda _: separate(_["left"]),
+    lambda _: range_check(_["left"], "separate"),
     # Require separated right intervals.
-    lambda _: separate(_["right"]),
+    lambda _: range_check(_["right"], "separate"),
     # Return an actual Boolean.
     lambda _: isinstance(cast(object, _["result"]), bool),
     # No left intervals implies no intersection.
@@ -478,9 +478,9 @@ _CARETS_IN_DOCUMENT_CHECKS: tuple[
     # Require a reusable ranges snapshot.
     lambda _: isinstance(cast(object, _["ranges"]), (list, tuple)),
     # Require pair-shaped ranges entries.
-    lambda _: pairs(_["ranges"]),
+    lambda _: range_check(_["ranges"], "pairs"),
     # Require integer ranges endpoints.
-    lambda _: integers(_["ranges"]),
+    lambda _: range_check(_["ranges"], "integers"),
     # Require forward ranges intervals.
     lambda _: all(a <= b for a, b in _["ranges"]),
     # Require a built-in integer size.
@@ -502,9 +502,9 @@ _CARETS_IN_DOCUMENT_CHECKS: tuple[
     # Candidate supplies a typed edit plan.
     lambda _: isinstance(cast(object, _["candidate"]), TypingPlan),
     # Candidate positions are endpoint pairs.
-    lambda _: pairs(_["candidate"].carets),
+    lambda _: range_check(_["candidate"].carets, "pairs"),
     # Candidate endpoints are exact integers.
-    lambda _: integers(_["candidate"].carets),
+    lambda _: range_check(_["candidate"].carets, "integers"),
     # Positions beyond predicted extent must fail.
     lambda _: (
         not _["result"]
@@ -623,9 +623,9 @@ _MIDDLE_SEGMENTS_CHECKS: tuple[Callable[[_MiddleSegmentsSpec], bool], ...] = (
     # Require a reusable ranges snapshot.
     lambda _: isinstance(cast(object, _["ranges"]), (list, tuple)),
     # Require pair-shaped ranges entries.
-    lambda _: pairs(_["ranges"]),
+    lambda _: range_check(_["ranges"], "pairs"),
     # Require integer ranges endpoints.
-    lambda _: integers(_["ranges"]),
+    lambda _: range_check(_["ranges"], "integers"),
     # Require forward ranges intervals.
     lambda _: all(a <= b for a, b in _["ranges"]),
     # Return an actual Boolean.

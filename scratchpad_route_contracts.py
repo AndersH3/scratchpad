@@ -8,7 +8,7 @@ from operator import is_
 from typing import TypedDict, cast
 
 import scratchpad_contracts as deal
-from scratchpad_key_helpers import NATIVE_COMMANDS, SHORTCUTS, _ordinary_text
+from scratchpad_key_helpers import INSERTABLE_TEXT, NATIVE_COMMANDS, SHORTCUTS
 
 # The only native messages that a route may deliver to the editor.
 _ROUTE_NATIVE_MESSAGES = frozenset(NATIVE_COMMANDS.values())
@@ -139,7 +139,7 @@ _VALID_ROUTE_CHECKS: tuple[Callable[[_ValidRouteSpec], bool], ...] = (
             and isinstance(items[0], str)
             and items[0] == "text"
             and isinstance(items[1], str)
-            and _ordinary_text(items[1])
+            and INSERTABLE_TEXT.fullmatch(items[1]) is not None
         )
     ),
     # Ignore routes cannot carry a payload.
@@ -227,7 +227,10 @@ def validate_route(candidate: object) -> bool:
                 and payload in _ROUTE_NATIVE_MESSAGES
             )
         case "text":
-            return isinstance(payload, str) and _ordinary_text(payload)
+            return (
+                isinstance(payload, str)
+                and INSERTABLE_TEXT.fullmatch(payload) is not None
+            )
         case "ignore":
             return payload is None
         case _:

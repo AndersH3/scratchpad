@@ -8,6 +8,8 @@ import re
 import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from scratchpad_quality import (
@@ -107,6 +109,48 @@ def valid_reports(
 
 class QualityTests(unittest.TestCase):
     """Check that unrelated diagnostics can never count as accepted."""
+
+    # Exercise actual root inventory rather than an artificial result.
+    def test_analysis_files_rejects_resolved_aliases(self) -> None:
+        """Reject external symlinks and duplicate resolved source paths."""
+        with TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            root = base / "repo"
+            root.mkdir()
+            (root / "tests").mkdir()
+            (root / "module.py").touch()
+            (root / "tests" / "test_module.py").touch()
+            with patch("scratchpad_quality.ROOT", root):
+                self.assertEqual(
+                    analysis_files(),
+                    ["module.py", str(Path("tests/test_module.py"))],
+                )
+                alias = root / "alias.py"
+                try:
+                    alias.symlink_to(root / "module.py")
+                except OSError:
+                    self.skipTest("Host does not support creating symlinks")
+                with self.assertRaises(ValueError):
+                    _ = analysis_files()
+                alias.unlink()
+                outside = base / "external.py"
+                outside.touch()
+                alias.symlink_to(outside)
+                with self.assertRaises(ValueError):
+                    _ = analysis_files()
+
+    # Command-option names and line separators cannot become tool arguments.
+    def test_analysis_files_rejects_unsafe_names(self) -> None:
+        """Fail closed for a source filename that is a command option."""
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "tests").mkdir()
+            (root / "-bad.py").touch()
+            with (
+                patch("scratchpad_quality.ROOT", root),
+                self.assertRaises(ValueError),
+            ):
+                _ = analysis_files()
 
     # Check that source shifts work but similarly named methods cannot acquire
     # the exception.

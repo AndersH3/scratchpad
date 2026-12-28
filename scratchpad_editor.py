@@ -1,4 +1,4 @@
-# Native memory-only Scintilla editor, clipboard and palette conversion.
+# Native memory-only Scintilla editor and clipboard compatibility import.
 
 """Native Qt/Scintilla editing and clipboard boundaries."""
 
@@ -40,40 +40,12 @@ from scratchpad_qt import (
 # Keep the historical Clipboard import alongside the native editor.
 __all__ = [
     "WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS", "Clipboard", "Editor",
-    "palette_color",
 ]
 
 
 # Win32 VK_NUMPAD2/4/6/8 identify physical arrow-position digit keys
 # even when the Windows Qt backend omits KeypadModifier.
 WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS = frozenset((0x62, 0x64, 0x66, 0x68))
-
-
-# High COLORREF byte is the blue channel.
-@deal.ensure(native.PALETTE_COLOR_PREDICATES['p_06'],
-             message='high COLORREF byte is the blue channel')
-# Middle COLORREF byte is the green channel.
-@deal.ensure(native.PALETTE_COLOR_PREDICATES['p_05'],
-             message='middle COLORREF byte is the green channel')
-# Low COLORREF byte is the red channel.
-@deal.ensure(native.PALETTE_COLOR_PREDICATES['p_04'],
-             message='low COLORREF byte is the red channel')
-# COLORREF fits its unsigned 24-bit representation.
-@deal.ensure(native.PALETTE_COLOR_PREDICATES['p_03'],
-             message='COLORREF fits its unsigned 24-bit representation')
-# Color lookup requires a Qt palette role.
-@deal.pre(native.PALETTE_COLOR_PREDICATES['p_02'],
-          message='color lookup requires a Qt palette role')
-# Palette conversion requires a Qt palette.
-@deal.pre(native.PALETTE_COLOR_PREDICATES['p_01'],
-          message='palette conversion requires a Qt palette')
-# Convert Qt RGB channels to the byte order used by Scintilla COLORREF.
-def palette_color(
-    palette: QtGui.QPalette, which: QtGui.QPalette.ColorRole
-) -> int:
-    """Encode a palette role with red in the low byte."""
-    rgb = palette.color(which)
-    return rgb.red() | rgb.green() << 8 | rgb.blue() << 16
 
 
 class Editor(S):
@@ -227,31 +199,32 @@ class Editor(S):
         _ = send(
             S.SCI_STYLESETSIZE, S.STYLE_DEFAULT, max(10, font.pointSize())
         )
+        # QScintilla accepts QColor and converts it to native COLORREF.
         _ = send(
             S.SCI_STYLESETFORE,
             S.STYLE_DEFAULT,
-            palette_color(palette, role.Text),
+            palette.color(role.Text),
         )
         _ = send(
             S.SCI_STYLESETBACK,
             S.STYLE_DEFAULT,
-            palette_color(palette, role.Base),
+            palette.color(role.Base),
         )
         _ = send(S.SCI_STYLECLEARALL)
         _ = send(
-            S.SCI_SETSELFORE, 1, palette_color(palette, role.HighlightedText)
+            S.SCI_SETSELFORE, 1, palette.color(role.HighlightedText)
         )
-        _ = send(S.SCI_SETSELBACK, 1, palette_color(palette, role.Highlight))
+        _ = send(S.SCI_SETSELBACK, 1, palette.color(role.Highlight))
         _ = send(
             S.SCI_SETADDITIONALSELFORE,
-            palette_color(palette, role.HighlightedText),
+            palette.color(role.HighlightedText),
         )
         _ = send(
-            S.SCI_SETADDITIONALSELBACK, palette_color(palette, role.Highlight)
+            S.SCI_SETADDITIONALSELBACK, palette.color(role.Highlight)
         )
-        _ = send(S.SCI_SETCARETFORE, palette_color(palette, role.Text))
+        _ = send(S.SCI_SETCARETFORE, palette.color(role.Text))
         _ = send(
-            S.SCI_SETADDITIONALCARETFORE, palette_color(palette, role.Text)
+            S.SCI_SETADDITIONALCARETFORE, palette.color(role.Text)
         )
 
     # Byte EOF maps to the last native logical line.

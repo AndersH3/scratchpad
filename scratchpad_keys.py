@@ -23,13 +23,13 @@ from scratchpad_key_helpers import (
     ACTIONS,
     ARROW_KEYS,
     ARROWS,
+    ASCII_KEY_FOLDS,
     EDIT_KEYS,
+    INSERTABLE_TEXT,
     KEYPAD_ARROW_DIGITS,
     NATIVE_COMMANDS,
     NAVIGATION,
     SHORTCUTS,
-    _ordinary_text,
-    _same_ascii_letter,
     _shortcut,
     enum_value,
 )
@@ -146,18 +146,18 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
     # Accept ordinary nonmatching-letter text with emulated AltGr plus Shift.
     "ensure_07": lambda value, key, modifiers, result: (
         not (
-            _ordinary_text(value)
+            (INSERTABLE_TEXT.fullmatch(value) is not None)
             and modifiers == _ALTGR | Mod.ShiftModifier
-            and (not _same_ascii_letter(value, key))
+            and value.casefold() != ASCII_KEY_FOLDS.get(key)
         )
         or result
     ),
     # Accept ordinary nonmatching-letter text with emulated AltGr.
     "ensure_08": lambda value, key, modifiers, result: (
         not (
-            _ordinary_text(value)
+            (INSERTABLE_TEXT.fullmatch(value) is not None)
             and modifiers == _ALTGR
-            and (not _same_ascii_letter(value, key))
+            and value.casefold() != ASCII_KEY_FOLDS.get(key)
         )
         or result
     ),
@@ -165,9 +165,9 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
     # combinations.
     "ensure_09": lambda value, key, modifiers, result: (
         not (
-            _ordinary_text(value)
+            (INSERTABLE_TEXT.fullmatch(value) is not None)
             and modifiers in _EMULATED_ALTGR
-            and _same_ascii_letter(value, key)
+            and (value.casefold() == ASCII_KEY_FOLDS.get(key))
         )
         or not result
     ),
@@ -178,7 +178,7 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
     # Accept ordinary GroupSwitch text unless the Meta bit is also present.
     "ensure_11": lambda value, key, modifiers, result: (
         not (
-            _ordinary_text(value)
+            (INSERTABLE_TEXT.fullmatch(value) is not None)
             and bool(modifiers & Mod.GroupSwitchModifier)
             and (not bool(modifiers & Mod.MetaModifier))
         )
@@ -186,12 +186,18 @@ _ACCEPTS_TEXT_PREDICATES: _AcceptsTextPredicates = {
     ),
     # Require a true result for ordinary text with exactly Shift.
     "ensure_12": lambda value, key, modifiers, result: (
-        not (_ordinary_text(value) and modifiers == Mod.ShiftModifier)
+        not (
+            INSERTABLE_TEXT.fullmatch(value) is not None
+            and modifiers == Mod.ShiftModifier
+        )
         or result
     ),
     # Require a true result for ordinary text with no modifier.
     "ensure_13": lambda value, key, modifiers, result: (
-        not (_ordinary_text(value) and modifiers == NO_MODIFIER) or result
+        not (
+            INSERTABLE_TEXT.fullmatch(value) is not None
+            and modifiers == NO_MODIFIER
+        ) or result
     ),
     # Reject a payload containing a Unicode surrogate-category code point.
     "ensure_14": lambda value, key, modifiers, result: (
@@ -286,7 +292,7 @@ def accepts_text(value: str, key: int, modifiers: ModifierFlags) -> bool:
     The explicit allowlist prevents ordinary Ctrl/Alt combinations from
     accidentally inserting text after the command-key bindings are cleared.
     """
-    if not _ordinary_text(value):
+    if INSERTABLE_TEXT.fullmatch(value) is None:
         return False
     if modifiers in _PLAIN:
         return True
@@ -295,7 +301,7 @@ def accepts_text(value: str, key: int, modifiers: ModifierFlags) -> bool:
     ):
         return True
     if modifiers in _EMULATED_ALTGR:
-        return not _same_ascii_letter(value, key)
+        return value.casefold() != ASCII_KEY_FOLDS.get(key)
     return False
 
 
