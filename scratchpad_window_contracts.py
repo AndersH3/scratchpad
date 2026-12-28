@@ -7,15 +7,10 @@ from collections.abc import Callable, Sequence
 from operator import is_
 from typing import Protocol, TypedDict, cast
 
-import scratchpad_contracts as deal
 from scratchpad_core import Range
 from scratchpad_keys import ACTIONS, ARROWS
 from scratchpad_native_contracts import (
-    OUTCOME_POST,
     ClipboardAccess,
-    applying_on_gui_thread,
-    live_origin,
-    live_widget,
     within,
 )
 from scratchpad_qt import NO_FOCUS, QtWidgets, S, sip
@@ -106,7 +101,7 @@ class _WindowInitPredicates(TypedDict):
     p_06: Callable[[_WindowInitArgs], bool]
 
 
-_WINDOW_INIT_PREDICATES: _WindowInitPredicates = {
+WINDOW_INIT_PREDICATES: _WindowInitPredicates = {
     # Provided clipboard exposes a callable read operation.
     "p_01": lambda _: _["clipboard"] is None or callable(_["clipboard"].read),
     # Provided clipboard exposes a callable write operation.
@@ -120,42 +115,6 @@ _WINDOW_INIT_PREDICATES: _WindowInitPredicates = {
     # Scratchpad window refuses native drops.
     "p_06": lambda _: not cast(QtWidgets.QWidget, _["self"]).acceptDrops(),
 }
-
-
-window_init = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    applying_on_gui_thread,
-    # Provided clipboard exposes a callable read operation.
-    deal.pre(
-        _WINDOW_INIT_PREDICATES["p_01"],
-        message="provided clipboard exposes a callable read operation",
-    ),
-    # Provided clipboard exposes a callable write operation.
-    deal.pre(
-        _WINDOW_INIT_PREDICATES["p_02"],
-        message="provided clipboard exposes a callable write operation",
-    ),
-    # Fresh scratchpad contains one native page.
-    deal.ensure(
-        _WINDOW_INIT_PREDICATES["p_03"],
-        message="fresh scratchpad contains one native page",
-    ),
-    # Fresh scratchpad starts with an empty document.
-    deal.ensure(
-        _WINDOW_INIT_PREDICATES["p_04"],
-        message="fresh scratchpad starts with an empty document",
-    ),
-    # Fresh shortcut toggle defaults to on.
-    deal.ensure(
-        _WINDOW_INIT_PREDICATES["p_05"],
-        message="fresh shortcut toggle defaults to on",
-    ),
-    # Scratchpad window refuses native drops.
-    deal.ensure(
-        _WINDOW_INIT_PREDICATES["p_06"],
-        message="scratchpad window refuses native drops",
-    ),
-)
 
 
 class _WindowEditorArgs(TypedDict):
@@ -172,7 +131,7 @@ class _WindowEditorPredicates(TypedDict):
     p_02: Callable[[_WindowEditorArgs], bool]
 
 
-_WINDOW_EDITOR_PREDICATES: _WindowEditorPredicates = {
+WINDOW_EDITOR_PREDICATES: _WindowEditorPredicates = {
     # Returned page is the current Qt widget.
     "p_01": lambda _: _["result"] is _["self"].tabs.currentWidget(),
     # Returned page is a live Scintilla widget.
@@ -181,22 +140,6 @@ _WINDOW_EDITOR_PREDICATES: _WindowEditorPredicates = {
         and not sip.isdeleted(_["result"])
     ),
 }
-
-
-window_editor = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Returned page is the current Qt widget.
-    deal.ensure(
-        _WINDOW_EDITOR_PREDICATES["p_01"],
-        message="returned page is the current Qt widget",
-    ),
-    # Returned page is a live Scintilla widget.
-    deal.ensure(
-        _WINDOW_EDITOR_PREDICATES["p_02"],
-        message="returned page is a live Scintilla widget",
-    ),
-)
 
 
 class _WindowConfigureArgs(TypedDict):
@@ -214,7 +157,7 @@ class _WindowConfigurePredicates(TypedDict):
     p_04: Callable[[_WindowConfigureArgs], bool]
 
 
-_WINDOW_CONFIGURE_PREDICATES: _WindowConfigurePredicates = {
+WINDOW_CONFIGURE_PREDICATES: _WindowConfigurePredicates = {
     # Native tabs cannot be closed by inline buttons.
     "p_01": lambda _: not _["self"].tabs.tabsClosable(),
     # Native tab reorder is disabled.
@@ -224,32 +167,6 @@ _WINDOW_CONFIGURE_PREDICATES: _WindowConfigurePredicates = {
     # Native tab container cannot steal editor keyboard focus.
     "p_04": lambda _: _["self"].tabs.focusPolicy() == NO_FOCUS,
 }
-
-
-window_configure = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Native tabs cannot be closed by inline buttons.
-    deal.ensure(
-        _WINDOW_CONFIGURE_PREDICATES["p_01"],
-        message="native tabs cannot be closed by inline buttons",
-    ),
-    # Native tab reorder is disabled.
-    deal.ensure(
-        _WINDOW_CONFIGURE_PREDICATES["p_02"],
-        message="native tab reorder is disabled",
-    ),
-    # Tab container refuses native drops.
-    deal.ensure(
-        _WINDOW_CONFIGURE_PREDICATES["p_03"],
-        message="tab container refuses native drops",
-    ),
-    # Native tab container cannot steal editor keyboard focus.
-    deal.ensure(
-        _WINDOW_CONFIGURE_PREDICATES["p_04"],
-        message="native tab container cannot steal editor keyboard focus",
-    ),
-)
 
 
 class _WindowToolbarArgs(TypedDict):
@@ -268,7 +185,7 @@ class _WindowToolbarPredicates(TypedDict):
     p_04: Callable[[_WindowToolbarArgs], bool]
 
 
-_WINDOW_TOOLBAR_PREDICATES: _WindowToolbarPredicates = {
+WINDOW_TOOLBAR_PREDICATES: _WindowToolbarPredicates = {
     # Toolbar is installed in a vertical Qt layout.
     "p_01": lambda _: isinstance(
         cast(object, _["layout"]), QtWidgets.QVBoxLayout
@@ -283,32 +200,6 @@ _WINDOW_TOOLBAR_PREDICATES: _WindowToolbarPredicates = {
     # Shortcut control supports a toggle state.
     "p_04": lambda _: _["self"].shortcut_toggle.isCheckable(),
 }
-
-
-window_toolbar = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Toolbar is installed in a vertical Qt layout.
-    deal.pre(
-        _WINDOW_TOOLBAR_PREDICATES["p_01"],
-        message="toolbar is installed in a vertical Qt layout",
-    ),
-    # Toolbar contains only the declared command names.
-    deal.ensure(
-        _WINDOW_TOOLBAR_PREDICATES["p_02"],
-        message="toolbar contains only the declared command names",
-    ),
-    # Arrow controls cover all four directions.
-    deal.ensure(
-        _WINDOW_TOOLBAR_PREDICATES["p_03"],
-        message="arrow controls cover all four directions",
-    ),
-    # Shortcut control supports a toggle state.
-    deal.ensure(
-        _WINDOW_TOOLBAR_PREDICATES["p_04"],
-        message="shortcut control supports a toggle state",
-    ),
-)
 
 
 class _WindowCreateArgs(TypedDict):
@@ -326,7 +217,7 @@ class _WindowCreatePredicates(TypedDict):
     p_03: Callable[[_WindowCreateArgs], bool]
 
 
-_WINDOW_CREATE_PREDICATES: _WindowCreatePredicates = {
+WINDOW_CREATE_PREDICATES: _WindowCreatePredicates = {
     # Tab creation reports success.
     "p_01": lambda _: _["result"] is True,
     # Newly active tab starts empty.
@@ -337,27 +228,6 @@ _WINDOW_CREATE_PREDICATES: _WindowCreatePredicates = {
         == _["self"].shortcut_toggle.isChecked()
     ),
 }
-
-
-window_create = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Tab creation reports success.
-    deal.ensure(
-        _WINDOW_CREATE_PREDICATES["p_01"],
-        message="tab creation reports success",
-    ),
-    # Newly active tab starts empty.
-    deal.ensure(
-        _WINDOW_CREATE_PREDICATES["p_02"],
-        message="newly active tab starts empty",
-    ),
-    # New tab inherits window shortcut mode.
-    deal.ensure(
-        _WINDOW_CREATE_PREDICATES["p_03"],
-        message="new tab inherits window shortcut mode",
-    ),
-)
 
 
 class _WindowDeleteArgs(TypedDict):
@@ -374,31 +244,12 @@ class _WindowDeletePredicates(TypedDict):
     p_02: Callable[[_WindowDeleteArgs], bool]
 
 
-_WINDOW_DELETE_PREDICATES: _WindowDeletePredicates = {
+WINDOW_DELETE_PREDICATES: _WindowDeletePredicates = {
     # At least one tab remains.
     "p_01": lambda _: _["self"].tabs.count() >= 1,
     # Refusal means the final tab was retained.
     "p_02": lambda _: _["result"] is not False or _["self"].tabs.count() == 1,
 }
-
-
-window_delete = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Explicit Boolean command outcome.
-    deal.ensure(
-        OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-    ),
-    # At least one tab remains.
-    deal.ensure(
-        _WINDOW_DELETE_PREDICATES["p_01"], message="at least one tab remains"
-    ),
-    # Refusal means the final tab was retained.
-    deal.ensure(
-        _WINDOW_DELETE_PREDICATES["p_02"],
-        message="refusal means the final tab was retained",
-    ),
-)
 
 
 class _WindowActivateArgs(TypedDict):
@@ -415,28 +266,12 @@ class _WindowActivatePredicates(TypedDict):
     p_02: Callable[[_WindowActivateArgs], bool]
 
 
-_WINDOW_ACTIVATE_PREDICATES: _WindowActivatePredicates = {
+WINDOW_ACTIVATE_PREDICATES: _WindowActivatePredicates = {
     # Qt currentChanged index is an integer.
     "p_01": lambda _: is_(type(_["index"]), int),
     # Activation index is minus one or an existing tab index.
     "p_02": lambda _: -1 <= _["index"] < _["self"].tabs.count(),
 }
-
-
-window_activate = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Qt currentChanged index is an integer.
-    deal.pre(
-        _WINDOW_ACTIVATE_PREDICATES["p_01"],
-        message="Qt currentChanged index is an integer",
-    ),
-    # Activation index is minus one or an existing tab index.
-    deal.pre(
-        _WINDOW_ACTIVATE_PREDICATES["p_02"],
-        message="activation index is minus one or an existing tab index",
-    ),
-)
 
 
 class _WindowActionButtonArgs(TypedDict):
@@ -453,28 +288,12 @@ class _WindowActionButtonPredicates(TypedDict):
     p_02: Callable[[_WindowActionButtonArgs], bool]
 
 
-_WINDOW_ACTION_BUTTON_PREDICATES: _WindowActionButtonPredicates = {
+WINDOW_ACTION_BUTTON_PREDICATES: _WindowActionButtonPredicates = {
     # Button dispatch is restricted to declared commands.
     "p_01": lambda _: _["action"] in _COMMANDS,
     # Qt clicked payload is a Boolean check state.
     "p_02": lambda _: isinstance(cast(object, _["_checked"]), bool),
 }
-
-
-window_action_button = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Button dispatch is restricted to declared commands.
-    deal.pre(
-        _WINDOW_ACTION_BUTTON_PREDICATES["p_01"],
-        message="button dispatch is restricted to declared commands",
-    ),
-    # Qt clicked payload is a Boolean check state.
-    deal.pre(
-        _WINDOW_ACTION_BUTTON_PREDICATES["p_02"],
-        message="Qt clicked payload is a Boolean check state",
-    ),
-)
 
 
 class _WindowArrowButtonArgs(TypedDict):
@@ -491,28 +310,12 @@ class _WindowArrowButtonPredicates(TypedDict):
     p_02: Callable[[_WindowArrowButtonArgs], bool]
 
 
-_WINDOW_ARROW_BUTTON_PREDICATES: _WindowArrowButtonPredicates = {
+WINDOW_ARROW_BUTTON_PREDICATES: _WindowArrowButtonPredicates = {
     # Arrow button uses a physical arrow direction.
     "p_01": lambda _: _["key"] in {key for _, _, key in ARROWS},
     # Qt clicked payload is a Boolean check state.
     "p_02": lambda _: isinstance(cast(object, _["_checked"]), bool),
 }
-
-
-window_arrow_button = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Arrow button uses a physical arrow direction.
-    deal.pre(
-        _WINDOW_ARROW_BUTTON_PREDICATES["p_01"],
-        message="arrow button uses a physical arrow direction",
-    ),
-    # Qt clicked payload is a Boolean check state.
-    deal.pre(
-        _WINDOW_ARROW_BUTTON_PREDICATES["p_02"],
-        message="Qt clicked payload is a Boolean check state",
-    ),
-)
 
 
 class _WindowShortcutsArgs(TypedDict):
@@ -531,7 +334,7 @@ class _WindowShortcutsPredicates(TypedDict):
     p_04: Callable[[_WindowShortcutsArgs], bool]
 
 
-_WINDOW_SHORTCUTS_PREDICATES: _WindowShortcutsPredicates = {
+WINDOW_SHORTCUTS_PREDICATES: _WindowShortcutsPredicates = {
     # Shortcut state is an explicit Boolean.
     "p_01": lambda _: isinstance(cast(object, _["enabled"]), bool),
     # Toggle checkbox reflects the requested state.
@@ -544,33 +347,6 @@ _WINDOW_SHORTCUTS_PREDICATES: _WindowShortcutsPredicates = {
     # Every existing native editor has the requested shortcut state.
     "p_04": lambda _: _tab_modes(_["self"], _["enabled"]),
 }
-
-
-window_shortcuts = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Shortcut state is an explicit Boolean.
-    deal.pre(
-        _WINDOW_SHORTCUTS_PREDICATES["p_01"],
-        message="shortcut state is an explicit Boolean",
-    ),
-    # Toggle checkbox reflects the requested state.
-    deal.ensure(
-        _WINDOW_SHORTCUTS_PREDICATES["p_02"],
-        message="toggle checkbox reflects the requested state",
-    ),
-    # Toggle label reflects the requested state.
-    deal.ensure(
-        _WINDOW_SHORTCUTS_PREDICATES["p_03"],
-        message="toggle label reflects the requested state",
-    ),
-    # Every existing native editor has the requested shortcut state.
-    deal.ensure(
-        _WINDOW_SHORTCUTS_PREDICATES["p_04"],
-        message=("every existing native editor has the requested "
-                 "shortcut state"),
-    ),
-)
 
 
 class _WindowRefreshArgs(TypedDict):
@@ -586,7 +362,7 @@ class _WindowRefreshPredicates(TypedDict):
     p_02: Callable[[_WindowRefreshArgs], bool]
 
 
-_WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
+WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
     # Delete-tab control reflects the number of pages.
     "p_01": lambda _: (
         _["self"]
@@ -597,22 +373,6 @@ _WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
     # Selection-required controls reflect the current page only.
     "p_02": lambda _: _selection_buttons_match(_["self"]),
 }
-
-
-window_refresh = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Delete-tab control reflects the number of pages.
-    deal.ensure(
-        _WINDOW_REFRESH_PREDICATES["p_01"],
-        message="delete-tab control reflects the number of pages",
-    ),
-    # Selection-required controls reflect the current page only.
-    deal.ensure(
-        _WINDOW_REFRESH_PREDICATES["p_02"],
-        message="selection-required controls reflect the current page only",
-    ),
-)
 
 
 class _WindowPerformArgs(TypedDict):
@@ -627,25 +387,10 @@ class _WindowPerformPredicates(TypedDict):
     p_01: Callable[[_WindowPerformArgs], bool]
 
 
-_WINDOW_PERFORM_PREDICATES: _WindowPerformPredicates = {
+WINDOW_PERFORM_PREDICATES: _WindowPerformPredicates = {
     # Dispatch receives a command name string.
     "p_01": lambda _: isinstance(cast(object, _["action"]), str),
 }
-
-
-window_perform = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Dispatch receives a command name string.
-    deal.pre(
-        _WINDOW_PERFORM_PREDICATES["p_01"],
-        message="dispatch receives a command name string",
-    ),
-    # Explicit Boolean command outcome.
-    deal.ensure(
-        OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-    ),
-)
 
 
 class _WindowRouteArgs(TypedDict):
@@ -660,25 +405,10 @@ class _WindowRoutePredicates(TypedDict):
     p_01: Callable[[_WindowRouteArgs], bool]
 
 
-_WINDOW_ROUTE_PREDICATES: _WindowRoutePredicates = {
+WINDOW_ROUTE_PREDICATES: _WindowRoutePredicates = {
     # Dispatch receives a command name string.
     "p_01": lambda _: isinstance(cast(object, _["action"]), str),
 }
-
-
-window_route = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Dispatch receives a command name string.
-    deal.pre(
-        _WINDOW_ROUTE_PREDICATES["p_01"],
-        message="dispatch receives a command name string",
-    ),
-    # Explicit Boolean command outcome.
-    deal.ensure(
-        OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-    ),
-)
 
 
 class _WindowSelectionArgs(TypedDict):
@@ -693,27 +423,10 @@ class _WindowSelectionPredicates(TypedDict):
     p_01: Callable[[_WindowSelectionArgs], bool]
 
 
-_WINDOW_SELECTION_PREDICATES: _WindowSelectionPredicates = {
+WINDOW_SELECTION_PREDICATES: _WindowSelectionPredicates = {
     # Selection command name is textual.
     "p_01": lambda _: isinstance(cast(object, _["action"]), str),
 }
-
-
-window_selection = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Attach fresh documented lifecycle preconditions.
-    live_origin,
-    # Selection command name is textual.
-    deal.pre(
-        _WINDOW_SELECTION_PREDICATES["p_01"],
-        message="selection command name is textual",
-    ),
-    # Explicit Boolean command outcome.
-    deal.ensure(
-        OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-    ),
-)
 
 
 class _WindowCopyArgs(TypedDict):
@@ -732,7 +445,7 @@ class _WindowCopyPredicates(TypedDict):
     p_03: Callable[[_WindowCopyArgs], bool]
 
 
-_WINDOW_COPY_PREDICATES: _WindowCopyPredicates = {
+WINDOW_COPY_PREDICATES: _WindowCopyPredicates = {
     # Copy and cut receive a nonempty selected union.
     "p_01": lambda _: bool(_["ranges"]),
     # Selection stays within the originating document.
@@ -742,33 +455,6 @@ _WINDOW_COPY_PREDICATES: _WindowCopyPredicates = {
     # Cut is an explicit Boolean flag.
     "p_03": lambda _: isinstance(cast(object, _["cut"]), bool),
 }
-
-
-window_copy = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Attach fresh documented lifecycle preconditions.
-    live_origin,
-    # Copy and cut receive a nonempty selected union.
-    deal.pre(
-        _WINDOW_COPY_PREDICATES["p_01"],
-        message="copy and cut receive a nonempty selected union",
-    ),
-    # Selection stays within the originating document.
-    deal.pre(
-        _WINDOW_COPY_PREDICATES["p_02"],
-        message="selection stays within the originating document",
-    ),
-    # Cut is an explicit Boolean flag.
-    deal.pre(
-        _WINDOW_COPY_PREDICATES["p_03"],
-        message="cut is an explicit Boolean flag",
-    ),
-    # Explicit Boolean command outcome.
-    deal.ensure(
-        OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-    ),
-)
 
 
 class _WindowPasteArgs(TypedDict):
@@ -785,7 +471,7 @@ class _WindowPastePredicates(TypedDict):
     p_02: Callable[[_WindowPasteArgs], bool]
 
 
-_WINDOW_PASTE_PREDICATES: _WindowPastePredicates = {
+WINDOW_PASTE_PREDICATES: _WindowPastePredicates = {
     # Clipboard operation receives reusable ranges.
     "p_01": lambda _: isinstance(cast(object, _["ranges"]), Sequence),
     # Replacement endpoints stay within the originating document.
@@ -793,28 +479,6 @@ _WINDOW_PASTE_PREDICATES: _WindowPastePredicates = {
         _["ranges"], _["editor"].SendScintilla(S.SCI_GETLENGTH), ordered=True
     ),
 }
-
-
-window_paste = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Attach fresh documented lifecycle preconditions.
-    live_origin,
-    # Clipboard operation receives reusable ranges.
-    deal.pre(
-        _WINDOW_PASTE_PREDICATES["p_01"],
-        message="clipboard operation receives reusable ranges",
-    ),
-    # Replacement endpoints stay within the originating document.
-    deal.pre(
-        _WINDOW_PASTE_PREDICATES["p_02"],
-        message="replacement endpoints stay within the originating document",
-    ),
-    # Explicit Boolean command outcome.
-    deal.ensure(
-        OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-    ),
-)
 
 
 class _WindowSwapArgs(TypedDict):
@@ -833,7 +497,7 @@ class _WindowSwapPredicates(TypedDict):
     p_03: Callable[[_WindowSwapArgs], bool]
 
 
-_WINDOW_SWAP_PREDICATES: _WindowSwapPredicates = {
+WINDOW_SWAP_PREDICATES: _WindowSwapPredicates = {
     # Clipboard operation receives reusable ranges.
     "p_01": lambda _: isinstance(cast(object, _["ranges"]), Sequence),
     # Replacement endpoints stay within the originating document.
@@ -843,30 +507,3 @@ _WINDOW_SWAP_PREDICATES: _WindowSwapPredicates = {
     # Outgoing swap payload is bytes.
     "p_03": lambda _: isinstance(cast(object, _["outgoing"]), bytes),
 }
-
-
-window_swap = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Attach fresh documented lifecycle preconditions.
-    live_origin,
-    # Clipboard operation receives reusable ranges.
-    deal.pre(
-        _WINDOW_SWAP_PREDICATES["p_01"],
-        message="clipboard operation receives reusable ranges",
-    ),
-    # Replacement endpoints stay within the originating document.
-    deal.pre(
-        _WINDOW_SWAP_PREDICATES["p_02"],
-        message="replacement endpoints stay within the originating document",
-    ),
-    # Outgoing swap payload is bytes.
-    deal.pre(
-        _WINDOW_SWAP_PREDICATES["p_03"],
-        message="outgoing swap payload is bytes",
-    ),
-    # Explicit Boolean command outcome.
-    deal.ensure(
-        OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-    ),
-)

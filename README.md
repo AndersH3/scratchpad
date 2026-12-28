@@ -287,9 +287,9 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 104 test methods: 67 existing GUI integration tests, two new
+There are 107 test methods: 67 existing GUI integration tests, two new
 Windows clipboard/keypad regressions, 13 contract/property tests,
-seven contract-scope/native-boundary tests, three Qt compatibility tests
+ten contract-scope/native-boundary tests, three Qt compatibility tests
 and 12 quality-gate tests. The Deal audit exercises all 118 precondition/postcondition predicates with
 deliberately invalid inputs or hypothetical incorrect outputs. The full
 contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
@@ -322,14 +322,16 @@ native tab shortcuts.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 104 tests also passed under the pinned Qt 6 wheel stack
+platform. All 107 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
 
 ## Source and history
 
-- `scratchpad.py`: native Qt tabbed window, editing adapter, clipboard transactions.
+- `scratchpad.py`: native Qt tabbed window, toolbar and clipboard transactions.
+- `scratchpad_editor.py`: native Scintilla editor, clipboard adapter and
+  palette conversion (historical imports through `scratchpad` remain).
 - `scratchpad_core.py`: contracted byte/range transformations and TypingPlan.
 - `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
 - `scratchpad_compat.py`: feature-detected standard/official-backport override.
@@ -339,7 +341,8 @@ behavior.
 - `scratchpad_keys.py`: KeyEvent, Unicode/keypad policy and contracted event routing.
 - `scratchpad_native_contracts.py`, `scratchpad_editor_contracts.py`, and
   `scratchpad_window_contracts.py`: typed native Deal lifecycle, editor
-  and window/clipboard command contracts.
+  and window/clipboard command predicates. Individual decorators are
+  written directly on each applicable function.
 - `scratchpad_contracts.py`: typed facade for the installed Deal decorators.
 - `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
 - `tests/test_tabs.py`: native tab lifecycle, focus, policy and isolation tests.
@@ -398,13 +401,13 @@ declaration includes an explanatory source comment. Each project-authored
 source, test, configuration and documentation file starts with a purpose
 comment. The standard AGPL-3.0 LICENSE text is preserved unchanged; the
 user-provided PNG screenshot is a binary asset, not a source file. See [CONTRACTS.md](CONTRACTS.md) for the per-file
-comment audit (238 named functions, 272 predicate lambdas and 323 unique
-individual Deal declarations). The scope regression audits all 102 named
+comment audit (236 named functions, 272 predicate lambdas and 414 direct
+individual Deal declarations). The scope regression audits all 98 named
 production functions: eight policy functions have 15–20 contracts each,
-46 concrete adapters and smaller helpers have 5–9 each, and 48 special
+46 concrete adapters and smaller helpers have 5–9 each, and 44 special
 exemptions are individually justified. There are 414 actual attached Deal
-contracts, including reused lifecycle declarations. The source-scope
-checks are in addition to the runtime Deal introspection audit, the
+contracts, each visible as an individual commented decorator at the
+protected function. The source-scope checks are in addition to the runtime Deal introspection audit, the
 original 118 negative controls and representative new boundary tests.
 
 ## Static analysis
@@ -415,10 +418,10 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Windows port (local Linux verification): Pylint 1, Prospector 0,
+Cycle 11 (local Linux verification): Pylint 1, Prospector 0,
 BasedPyright 0, Ruff 0 and Flake8 1 (raw counts). Both remaining findings
 are the repository-owner-approved Qt eventFilter naming exceptions.
-All 104 tests pass on both Qt5 and Qt6, including the audit of 414 Deal
+All 107 tests pass on both Qt5 and Qt6, including the audit of 414 Deal
 contracts and explicit scope checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in

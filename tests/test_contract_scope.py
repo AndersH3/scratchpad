@@ -12,12 +12,14 @@ import unittest
 from collections.abc import Callable, Iterator
 from importlib import import_module
 from pathlib import Path
+from textwrap import dedent
 from typing import cast
+from unittest.mock import patch
 
 import deal
 from deal.introspection import Ensure
 
-from scratchpad import Editor, Key
+from scratchpad import Editor, Key, QtWidgets
 from scratchpad_core import merge_ranges
 from scratchpad_keys import enum_value
 from scratchpad_quality import analysis_files
@@ -74,8 +76,6 @@ EXEMPTIONS = {
             "within",
             "ClipboardState.qt",
             "ClipboardAccess.read", "ClipboardAccess.write",
-            "applying_on_gui_thread", "live_widget", "live_clipboard",
-            "live_origin",
         ),
     },
     "scratchpad_window_contracts": {
@@ -103,10 +103,10 @@ EXEMPTIONS = {
     },
 }
 
-# Each previously exempt concrete function is explicitly promoted to the
-# five-contract tier. No function is classified merely by name prefix.
+# Every applicable smaller function is named explicitly. Its minimum must
+# be visible as individual Deal decorators, not hidden behind an alias.
 FIVE = {
-    "scratchpad": (
+    "scratchpad_editor": (
         "palette_color",
         "Clipboard.__init__",
         "Clipboard.read",
@@ -124,6 +124,8 @@ FIVE = {
         "Editor.move_cursor",
         "Editor.eventFilter",
         "Editor._route_key_event",
+    ),
+    "scratchpad": (
         "Scratchpad.__init__",
         "Scratchpad.editor",
         "Scratchpad._configure_tabs",
@@ -155,44 +157,10 @@ FIVE = {
 CLOSURE = "scratchpad.Scratchpad._create_tab.is_active"
 
 
-# Count actual individual Deal attachments inside each named library chain.
-def groups() -> dict[str, int]:
-    """Read the two declarative native contract modules."""
-    result: dict[str, int] = {}
-    factory_counts: dict[str, int] = {}
-    for alias, filename in (
-        ("native", "scratchpad_native_contracts.py"),
-        ("editor_contracts", "scratchpad_editor_contracts.py"),
-        ("window_contracts", "scratchpad_window_contracts.py"),
-    ):
-        parsed = ast.parse((ROOT / filename).read_text(encoding="utf-8"))
-        for declaration in parsed.body:
-            if isinstance(declaration, ast.FunctionDef):
-                factory_counts[declaration.name] = sum(
-                    isinstance(item, ast.Call)
-                    and ast.unparse(item.func) in (
-                        "deal.pre", "deal.ensure", "deal.has", "deal.raises",
-                    )
-                    for item in ast.walk(declaration)
-                )
-        for node in parsed.body:
-            if (
-                isinstance(node, ast.Assign)
-                and len(node.targets) == 1
-                and isinstance(node.targets[0], ast.Name)
-                and isinstance(node.value, ast.Call)
-                and ast.unparse(node.value.func) == "deal.chain"
-            ):
-                result[f"{alias}.{node.targets[0].id}"] = sum(
-                    int(isinstance(arg, ast.Call)
-                        and ast.unparse(arg.func) in (
-                            "deal.pre", "deal.ensure",
-                            "deal.has", "deal.raises",
-                        ))
-                    + factory_counts.get(ast.unparse(arg), 0)
-                    for arg in node.value.args
-                )
-    return result
+# Only these individual Deal decorators qualify for either minimum.
+DEAL_DECORATORS = frozenset({
+    "deal.pre", "deal.ensure", "deal.has", "deal.raises",
+})
 
 
 # Resolve the declared Python object instead of assuming source annotation
@@ -214,7 +182,6 @@ def runtime_callable(name: str) -> Callable[..., object]:
 # and class methods, using the standard AST traversal rather than regexes.
 def declarations(
     node: ast.AST,
-    chain_counts: dict[str, int],
     scope: tuple[str, ...] = (),
 ) -> Iterator[tuple[str, int]]:
     """Yield qualified function names with their Deal decorator counts."""
@@ -222,14 +189,13 @@ def declarations(
         scope = (*scope, node.name)
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         count = sum(
-            int(ast.unparse(dec.func).startswith("deal."))
-            if isinstance(dec, ast.Call)
-            else chain_counts.get(ast.unparse(dec), 0)
+            isinstance(dec, ast.Call)
+            and ast.unparse(dec.func) in DEAL_DECORATORS
             for dec in node.decorator_list
         )
         yield ".".join(scope), count
     for child in ast.iter_child_nodes(node):
-        yield from declarations(child, chain_counts, scope)
+        yield from declarations(child, scope)
 
 
 class ContractScopeTests(unittest.TestCase):
@@ -239,12 +205,11 @@ class ContractScopeTests(unittest.TestCase):
     # exception. This checks production code even when no wrapper exists.
     def test_every_production_function_has_an_explicit_scope(self) -> None:
         """Require 15+ or 5+ as classified; reject unclassified helpers."""
-        chain_counts = groups()
         entries = [
             (f"{path.stem}.{name}", count)
             for path in ROOT.glob("*.py")
             for name, count in declarations(
-                ast.parse(path.read_text(encoding="utf-8")), chain_counts
+                ast.parse(path.read_text(encoding="utf-8"))
             )
         ]
         declared = dict(entries)
@@ -285,6 +250,19 @@ class ContractScopeTests(unittest.TestCase):
             with self.subTest(exemption=name):
                 self.assertEqual(declared[name], 0)
 
+    # Prevent future grouped or unrelated aliases from satisfying the count.
+    def test_only_individual_deal_decorators_count(self) -> None:
+        """Reject a grouped wrapper or arbitrary Deal-prefixed call."""
+        sample = ast.parse(dedent("""
+            @grouped_contracts
+            @deal.chain(deal.pre(check))
+            @deal.unrelated()
+            @deal.pre(check)
+            @deal.ensure(check)
+            def example(): pass
+        """))
+        self.assertEqual(list(declarations(sample)), [("example", 2)])
+
     # Verify the earlier source-comment coverage at future edit boundaries,
     # including test methods and the contract dictionary's anonymous helpers.
     def test_all_python_declarations_have_comments(self) -> None:
@@ -293,7 +271,6 @@ class ContractScopeTests(unittest.TestCase):
         self.assertEqual(
             analysis_files(), [str(path.relative_to(ROOT)) for path in paths]
         )
-        chain_names = groups()
         for path in paths:
             source = path.read_text(encoding="utf-8")
             lines = source.splitlines()
@@ -310,27 +287,11 @@ class ContractScopeTests(unittest.TestCase):
                         )
                     if isinstance(node, ast.Call) and ast.unparse(
                         node.func
-                    ) in (
-                        "deal.pre",
-                        "deal.ensure",
-                        "deal.has",
-                        "deal.raises",
-                    ):
+                    ) in DEAL_DECORATORS:
                         self.assertTrue(
                             lines[node.lineno - 2].lstrip().startswith("#"),
                             f"{path.name}:{node.lineno}",
                         )
-                    if isinstance(
-                        node, (ast.FunctionDef, ast.AsyncFunctionDef)
-                    ):
-                        for dec in node.decorator_list:
-                            if ast.unparse(dec) in chain_names:
-                                self.assertTrue(
-                                    lines[dec.lineno - 2]
-                                    .lstrip()
-                                    .startswith("#"),
-                                    f"{path.name}:{dec.lineno}",
-                                )
 
     # Include the authored non-Python project files without treating the
     # standardized legal text as a file that may be annotated.
@@ -379,6 +340,49 @@ class NativeBoundaryContractTests(WidgetTestCase):
             ),
             5,
         )
+
+    # Challenge the real toolbar precondition before its body can run.
+    def test_toolbar_rejects_horizontal_layout(self) -> None:
+        """A toolbar requires a vertical layout, not a horizontal one."""
+        builder = runtime_callable("scratchpad.Scratchpad._build_toolbar")
+        original = self.window.buttons.copy()
+        with self.assertRaisesRegex(deal.PreContractError, "vertical Qt"):
+            _ = builder(self.window, QtWidgets.QHBoxLayout())
+        self.assertEqual(self.window.buttons, original)
+
+    # Mutate only test-window state to challenge the actual toolbar ensures.
+    def test_toolbar_postconditions_reject_missing_controls(self) -> None:
+        """Each toolbar-specific result predicate rejects its own bad state."""
+        builder = runtime_callable("scratchpad.Scratchpad._build_toolbar")
+        contracts = {
+            item.message: item
+            for item in introspection_api.get_contracts(builder)
+            if isinstance(item, Ensure)
+        }
+        args = (self.window, QtWidgets.QVBoxLayout())
+        for controls, message in (
+            (self.window.buttons,
+             "toolbar contains only the declared command names"),
+            (self.window.arrow_buttons,
+             "arrow controls cover all four directions"),
+        ):
+            with (
+                self.subTest(message=message),
+                patch.dict(controls, clear=True),
+                self.assertRaises(deal.PostContractError),
+            ):
+                validate_result(contracts[message], args, None)
+        toggle = self.window.shortcut_toggle
+        toggle.setCheckable(False)
+        try:
+            with self.assertRaises(deal.PostContractError):
+                validate_result(
+                    contracts["shortcut control supports a toggle state"],
+                    args, None,
+                )
+        finally:
+            toggle.setCheckable(True)
+            toggle.setChecked(True)
 
     # The checks must reject invalid direct calls before native mutation.
     def test_native_invalid_inputs_are_rejected(self) -> None:

@@ -28,7 +28,7 @@ from scratchpad_quality import (
 def pylint_callback(line: int) -> dict[str, object]:
     """Provide a representative raw record from the pinned Pylint."""
     return {
-        "path": "scratchpad.py", "obj": "Editor.eventFilter",
+        "path": "scratchpad_editor.py", "obj": "Editor.eventFilter",
         "messageId": "C0103", "line": line, "type": "convention",
         "symbol": "invalid-name",
         "message": (
@@ -127,13 +127,13 @@ class QualityTests(unittest.TestCase):
     def test_only_exact_flake8_diagnostic_is_accepted(self) -> None:
         """Reject another file, line, diagnostic or method."""
         good = (
-            "scratchpad.py:305:10: N802 "
+            "scratchpad_editor.py:305:10: N802 "
             "function name 'eventFilter' should be lowercase"
         )
         self.assertTrue(approved_flake8(good, 305))
         self.assertFalse(approved_flake8(good, None))
         for old, new in (
-            ("scratchpad.py", "tests/test_example.py"), ("305", "306"),
+            ("scratchpad_editor.py", "tests/test_example.py"), ("305", "306"),
             ("N802", "E802"), ("eventFilter", "keyPressEvent"),
         ):
             with self.subTest(old=old):
@@ -192,7 +192,7 @@ class QualityTests(unittest.TestCase):
         line = 305
         item = pylint_callback(line)
         flake8 = (
-            f"scratchpad.py:{line}:10: N802 "
+            f"scratchpad_editor.py:{line}:10: N802 "
             "function name 'eventFilter' should be lowercase"
         )
         for extra in (False, True):

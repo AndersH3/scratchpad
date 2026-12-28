@@ -1016,3 +1016,49 @@ for the ten-second smoke test. All workflow steps succeeded. This is
 native runner evidence, not a physical Windows 11 keyboard or
 cross-machine portability test. Five-analyzer raw results above are
 Linux results; no Windows analyzer execution is claimed.
+
+## Cycle 11: direct contract visibility (2026-12-28)
+
+Parent: `c6102dd618678584cf5de02a69eba5646dd523e93537f77fb42cedbb3b1f05fb`.
+
+The owner identified `Scratchpad._build_toolbar` as appearing to have
+fewer than five contracts. Its seven runtime validators were attached
+through one grouped Deal decorator. All 35 grouped native attachments
+were expanded into individually commented decorators while retaining
+the original predicate bodies, messages and evaluation order. The
+native editor and clipboard class definitions moved to
+`scratchpad_editor.py` and are re-exported from `scratchpad`.
+The old four lifecycle decorator factories and unused chain alias were
+removed. No application contract was added, removed or weakened.
+The source audit now rejects grouped decorators as qualifying for either
+minimum; 414 individual declaration sites equal 414 runtime attachments
+on 54 covered functions. There are 44 individually named exceptions.
+The original 118 negative-witness cases remain byte-identical.
+
+The actual pinned five-analyzer gate was run over all 23 Python files.
+The same narrow, owner-approved Qt callback naming exception follows
+the relocated `Editor.eventFilter` definition, with its exact
+AST-derived line, path, code and message. No diagnostic suppression
+or broader exception was introduced.
+
+| Analyzer | Previous raw | Cycle 11 raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+The combined gate exited 0. Compilation succeeded. The Linux offscreen
+suites passed 107 tests each under Qt5 and Qt6 (10.181 and 9.923 seconds
+respectively, with concurrent execution); the Qt6 entry-point process
+remained running through a three-second timeout. Three additional tests
+reject non-individual decorators, an incorrect toolbar layout and each
+missing toolbar result control. Runtime introspection compared the
+ordered contract types, messages and markers of the 53 non-closure
+callables against the parent (409 equal attachments); the remaining
+five-contract closure was unchanged and tested on two actual tabs.
+Every precondition/postcondition message pair is unique within its
+non-closure callable. This is not a formal proof of semantic independence.
+The native Windows workflow and actual Windows/Wayland desktop
+interaction were not rerun during local verification of this revision.

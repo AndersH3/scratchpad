@@ -13,10 +13,9 @@ from typing import Protocol, TypeVar, runtime_checkable
 
 import deal
 
-__all__ = ["chain", "ensure", "has", "pre", "raises"]
+__all__ = ["ensure", "has", "pre", "raises"]
 
 # Keep markers as the original library functions, not wrappers.
-chain = deal.chain
 has = deal.has
 raises = deal.raises
 

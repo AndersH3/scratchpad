@@ -12,9 +12,8 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable, Sequence
 from operator import is_
-from typing import Protocol, TypedDict, TypeVar, cast
+from typing import Protocol, TypedDict, cast
 
-import scratchpad_contracts as deal
 from scratchpad_core import Range
 from scratchpad_qt import QtCore, QtGui, QtWidgets, S, sip
 
@@ -184,73 +183,6 @@ OUTCOME_POST: _OutcomePostPredicates = {
 }
 
 
-_F = TypeVar("_F", bound=Callable[..., object])
-
-
-# Create independent application lifecycle contracts for each constructor.
-def applying_on_gui_thread(func: _F) -> _F:
-    """Attach fresh application-existence and owner-thread checks."""
-    return deal.chain(
-        # Require the QApplication before constructing native objects.
-        deal.pre(APP_PRE["p_01"], message="Qt application exists"),
-        # Construction must occur on the application's owning thread.
-        deal.pre(
-            APP_PRE["p_02"],
-            message="construction runs on the Qt application thread",
-        ),
-    )(func)
-
-
-# Create fresh lifecycle contracts; Deal binds each validator to a function.
-def live_widget(func: _F) -> _F:
-    """Require an existing application and a live owner-thread widget."""
-    return deal.chain(
-        # Native widget calls require a GUI application.
-        deal.pre(APP_PRE["p_01"], message="Qt application exists"),
-        # Reject a destroyed SIP wrapper before other native method calls.
-        deal.pre(WIDGET_PRE["p_01"], message="native widget is still alive"),
-        # Prevent accesses from the wrong Qt thread.
-        deal.pre(
-            WIDGET_PRE["p_02"],
-            message="native widget belongs to the calling Qt thread",
-        ),
-    )(func)
-
-
-# Attach independent clipboard lifecycle constraints without reading data.
-def live_clipboard(func: _F) -> _F:
-    """Require the existing native clipboard on its own Qt thread."""
-    return deal.chain(
-        # The clipboard belongs to a live QApplication.
-        deal.pre(APP_PRE["p_01"], message="Qt application exists"),
-        # Reject a deleted clipboard handle before native methods.
-        deal.pre(
-            CLIPBOARD_PRE["p_01"], message="clipboard handle is still alive"
-        ),
-        # Access clipboard state only on its Qt owner thread.
-        deal.pre(
-            CLIPBOARD_PRE["p_02"],
-            message="clipboard access runs on its owner thread",
-        ),
-    )(func)
-
-
-# Protect the originating editor independently of the window lifecycle.
-def live_origin(func: _F) -> _F:
-    """Ensure the captured editor is live and owner-thread accessible."""
-    return deal.chain(
-        # Avoid stale native pages during clipboard command orchestration.
-        deal.pre(
-            ORIGIN_PRE["p_01"], message="originating native editor is alive"
-        ),
-        # Only its native owner thread may inspect the editor.
-        deal.pre(
-            ORIGIN_PRE["p_02"],
-            message="originating editor belongs to the current Qt thread",
-        ),
-    )(func)
-
-
 class _ClipboardInitArgs(TypedDict):
     """Arguments used by clipboard init validators."""
 
@@ -265,7 +197,7 @@ class _ClipboardInitPredicates(TypedDict):
     p_03: Callable[[_ClipboardInitArgs], bool]
 
 
-_CLIPBOARD_INIT_PREDICATES: _ClipboardInitPredicates = {
+CLIPBOARD_INIT_PREDICATES: _ClipboardInitPredicates = {
     # Constructor acquires a native QClipboard.
     "p_01": lambda _: isinstance(cast(object, _["self"].qt), QtGui.QClipboard),
     # Constructed clipboard handle is live.
@@ -273,27 +205,6 @@ _CLIPBOARD_INIT_PREDICATES: _ClipboardInitPredicates = {
     # Constructed clipboard belongs to the Qt application thread.
     "p_03": lambda _: _["self"].qt.thread() == QtCore.QThread.currentThread(),
 }
-
-
-clipboard_init = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    applying_on_gui_thread,
-    # Constructor acquires a native QClipboard.
-    deal.ensure(
-        _CLIPBOARD_INIT_PREDICATES["p_01"],
-        message="constructor acquires a native QClipboard",
-    ),
-    # Constructed clipboard handle is live.
-    deal.ensure(
-        _CLIPBOARD_INIT_PREDICATES["p_02"],
-        message="constructed clipboard handle is live",
-    ),
-    # Constructed clipboard belongs to the Qt application thread.
-    deal.ensure(
-        _CLIPBOARD_INIT_PREDICATES["p_03"],
-        message="constructed clipboard belongs to the Qt application thread",
-    ),
-)
 
 
 class _ClipboardReadArgs(TypedDict):
@@ -309,7 +220,7 @@ class _ClipboardReadPredicates(TypedDict):
     p_02: Callable[[_ClipboardReadArgs], bool]
 
 
-_CLIPBOARD_READ_PREDICATES: _ClipboardReadPredicates = {
+CLIPBOARD_READ_PREDICATES: _ClipboardReadPredicates = {
     # Clipboard read returns bytes or the nontext sentinel.
     "p_01": lambda _: _["result"] is None or isinstance(_["result"], bytes),
     # Textual clipboard data is valid UTF-8.
@@ -319,22 +230,6 @@ _CLIPBOARD_READ_PREDICATES: _ClipboardReadPredicates = {
         and utf8(_["result"])
     ),
 }
-
-
-clipboard_read = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_clipboard,
-    # Clipboard read returns bytes or the nontext sentinel.
-    deal.ensure(
-        _CLIPBOARD_READ_PREDICATES["p_01"],
-        message="clipboard read returns bytes or the nontext sentinel",
-    ),
-    # Textual clipboard data is valid UTF-8.
-    deal.ensure(
-        _CLIPBOARD_READ_PREDICATES["p_02"],
-        message="textual clipboard data is valid UTF-8",
-    ),
-)
 
 
 class _ClipboardWriteArgs(TypedDict):
@@ -350,32 +245,12 @@ class _ClipboardWritePredicates(TypedDict):
     p_02: Callable[[_ClipboardWriteArgs], bool]
 
 
-_CLIPBOARD_WRITE_PREDICATES: _ClipboardWritePredicates = {
+CLIPBOARD_WRITE_PREDICATES: _ClipboardWritePredicates = {
     # Clipboard write uses a byte payload.
     "p_01": lambda _: isinstance(cast(object, _["data"]), bytes),
     # Clipboard payload can be decoded without loss.
     "p_02": lambda _: utf8(_["data"]),
 }
-
-
-clipboard_write = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_clipboard,
-    # Clipboard write uses a byte payload.
-    deal.pre(
-        _CLIPBOARD_WRITE_PREDICATES["p_01"],
-        message="clipboard write uses a byte payload",
-    ),
-    # Clipboard payload can be decoded without loss.
-    deal.pre(
-        _CLIPBOARD_WRITE_PREDICATES["p_02"],
-        message="clipboard payload can be decoded without loss",
-    ),
-    # Explicit Boolean command outcome.
-    deal.ensure(
-        OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-    ),
-)
 
 
 class _EditorInitArgs(TypedDict):
@@ -397,7 +272,7 @@ class _EditorInitPredicates(TypedDict):
     p_06: Callable[[_EditorInitArgs], bool]
 
 
-_EDITOR_INIT_PREDICATES: _EditorInitPredicates = {
+EDITOR_INIT_PREDICATES: _EditorInitPredicates = {
     # Command dispatcher is callable.
     "p_01": lambda _: callable(_["dispatch"]),
     # Active-page predicate is callable or absent.
@@ -415,41 +290,6 @@ _EDITOR_INIT_PREDICATES: _EditorInitPredicates = {
 }
 
 
-editor_init = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    applying_on_gui_thread,
-    # Command dispatcher is callable.
-    deal.pre(
-        _EDITOR_INIT_PREDICATES["p_01"],
-        message="command dispatcher is callable",
-    ),
-    # Active-page predicate is callable or absent.
-    deal.pre(
-        _EDITOR_INIT_PREDICATES["p_02"],
-        message="active-page predicate is callable or absent",
-    ),
-    # Native document uses UTF-8 code page.
-    deal.ensure(
-        _EDITOR_INIT_PREDICATES["p_03"],
-        message="native document uses UTF-8 code page",
-    ),
-    # Native undo collection is disabled.
-    deal.ensure(
-        _EDITOR_INIT_PREDICATES["p_04"],
-        message="native undo collection is disabled",
-    ),
-    # Editor starts with no document text.
-    deal.ensure(
-        _EDITOR_INIT_PREDICATES["p_05"],
-        message="editor starts with no document text",
-    ),
-    # Editor refuses native drops.
-    deal.ensure(
-        _EDITOR_INIT_PREDICATES["p_06"], message="editor refuses native drops"
-    ),
-)
-
-
 class _EditorPaletteArgs(TypedDict):
     """Arguments used by editor palette validators."""
 
@@ -464,7 +304,7 @@ class _EditorPalettePredicates(TypedDict):
     p_03: Callable[[_EditorPaletteArgs], bool]
 
 
-_EDITOR_PALETTE_PREDICATES: _EditorPalettePredicates = {
+EDITOR_PALETTE_PREDICATES: _EditorPalettePredicates = {
     # Default style has a usable positive font size.
     "p_01": lambda _: (
         _["self"].SendScintilla(S.SCI_STYLEGETSIZE, S.STYLE_DEFAULT) > 0
@@ -482,27 +322,6 @@ _EDITOR_PALETTE_PREDICATES: _EditorPalettePredicates = {
         <= 0xFFFFFF
     ),
 }
-
-
-editor_palette = deal.chain(
-    # Attach fresh documented lifecycle preconditions.
-    live_widget,
-    # Default style has a usable positive font size.
-    deal.ensure(
-        _EDITOR_PALETTE_PREDICATES["p_01"],
-        message="default style has a usable positive font size",
-    ),
-    # Default foreground uses a valid RGB COLORREF.
-    deal.ensure(
-        _EDITOR_PALETTE_PREDICATES["p_02"],
-        message="default foreground uses a valid RGB COLORREF",
-    ),
-    # Default background uses a valid RGB COLORREF.
-    deal.ensure(
-        _EDITOR_PALETTE_PREDICATES["p_03"],
-        message="default background uses a valid RGB COLORREF",
-    ),
-)
 
 
 class _PaletteColorArgs(TypedDict):
@@ -524,7 +343,7 @@ class _PaletteColorPredicates(TypedDict):
     p_06: Callable[[_PaletteColorArgs], bool]
 
 
-_PALETTE_COLOR_PREDICATES: _PaletteColorPredicates = {
+PALETTE_COLOR_PREDICATES: _PaletteColorPredicates = {
     # Palette conversion requires a Qt palette.
     "p_01": lambda _: isinstance(cast(object, _["palette"]), QtGui.QPalette),
     # Color lookup requires a Qt palette role.
@@ -553,40 +372,6 @@ _PALETTE_COLOR_PREDICATES: _PaletteColorPredicates = {
 }
 
 
-palette_color = deal.chain(
-    # Palette conversion requires a Qt palette.
-    deal.pre(
-        _PALETTE_COLOR_PREDICATES["p_01"],
-        message="palette conversion requires a Qt palette",
-    ),
-    # Color lookup requires a Qt palette role.
-    deal.pre(
-        _PALETTE_COLOR_PREDICATES["p_02"],
-        message="color lookup requires a Qt palette role",
-    ),
-    # COLORREF fits its unsigned 24-bit representation.
-    deal.ensure(
-        _PALETTE_COLOR_PREDICATES["p_03"],
-        message="COLORREF fits its unsigned 24-bit representation",
-    ),
-    # Low COLORREF byte is the red channel.
-    deal.ensure(
-        _PALETTE_COLOR_PREDICATES["p_04"],
-        message="low COLORREF byte is the red channel",
-    ),
-    # Middle COLORREF byte is the green channel.
-    deal.ensure(
-        _PALETTE_COLOR_PREDICATES["p_05"],
-        message="middle COLORREF byte is the green channel",
-    ),
-    # High COLORREF byte is the blue channel.
-    deal.ensure(
-        _PALETTE_COLOR_PREDICATES["p_06"],
-        message="high COLORREF byte is the blue channel",
-    ),
-)
-
-
 class _MainArgs(TypedDict):
     """Arguments used by main validators."""
 
@@ -602,7 +387,7 @@ class _MainPredicates(TypedDict):
     p_04: Callable[[_MainArgs], bool]
 
 
-_MAIN_PREDICATES: _MainPredicates = {
+MAIN_PREDICATES: _MainPredicates = {
     # Entry point starts without an existing Qt application.
     "p_01": lambda _: QtCore.QCoreApplication.instance() is None,
     # Process has an executable argument.
@@ -612,26 +397,3 @@ _MAIN_PREDICATES: _MainPredicates = {
     # Qt exit status is an integer.
     "p_04": lambda _: is_(type(_["result"]), int),
 }
-
-
-main = deal.chain(
-    # Entry point starts without an existing Qt application.
-    deal.pre(
-        _MAIN_PREDICATES["p_01"],
-        message="entry point starts without an existing Qt application",
-    ),
-    # Process has an executable argument.
-    deal.pre(
-        _MAIN_PREDICATES["p_02"], message="process has an executable argument"
-    ),
-    # Executable argument is a string.
-    deal.pre(
-        _MAIN_PREDICATES["p_03"], message="executable argument is a string"
-    ),
-    # Qt exit status is an integer.
-    deal.ensure(
-        _MAIN_PREDICATES["p_04"], message="Qt exit status is an integer"
-    ),
-    # Native GUI event loop mutates external application state.
-    deal.has("io", "global"),
-)

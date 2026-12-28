@@ -307,3 +307,27 @@ offscreen on Linux, then verified on Windows Server 2025 in
 104 offscreen tests, 15 native clipboard tests, portable EXE build and
 native startup smoke test passed. A physical Windows 11 desktop still
 needs manual keyboard, input-method, clipboard and high-DPI checks.
+
+## Explicit Deal decorator visibility (2026-12-28)
+
+Cycle 11 implements the owner's request to make the five-contract minimum
+inspectable at each concrete function. Cycle 10's named Deal chains
+already attached real validators, but the protected methods displayed
+only one group decorator. Every applicable callable now shows each
+actual Deal declaration, including its purpose comment. Shared typed
+predicate tables remain reusable. Each decorator creates a fresh
+validator and the previous order is preserved (Deal's chain applies
+left-to-right; Python applies decorators bottom-up). Four unnecessary
+lifecycle forwarding factories and the unused chain alias were removed.
+
+The native clipboard adapter, palette conversion and Scintilla editor
+now live in `scratchpad_editor.py`; the tabbed window and toolbar
+remain in `scratchpad.py`. Existing editor/clipboard import paths are
+re-exported by the entry point. The stable logging namespace remains
+`scratchpad`. The developer gate relocates only the exact already-approved
+Qt callback name exception; no new exception is allowed. The AST gate
+counts direct annotations and compares them against Deal introspection,
+including the captured page callback on real tabs. Counts: 98 named
+production functions, 54 covered, 44 explicitly exempt special
+functions, and 414 direct contracts. No contracts were added solely to
+inflate counts.

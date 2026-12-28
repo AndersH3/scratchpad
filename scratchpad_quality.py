@@ -104,7 +104,7 @@ def approved_pylint(item: dict[str, object], line: int | None) -> bool:
     """Accept the exact required naming diagnostic, not other methods."""
     return (
         line is not None
-        and item.get("path") == "scratchpad.py"
+        and item.get("path") == "scratchpad_editor.py"
         and item.get("obj") == "Editor.eventFilter"
         and item.get("messageId") == "C0103"
         and item.get("symbol") == "invalid-name"
@@ -123,7 +123,7 @@ def approved_flake8(item: str, line: int | None) -> bool:
     return (
         line is not None
         and len(parts) == 4
-        and parts[0] == "scratchpad.py"
+        and parts[0] == "scratchpad_editor.py"
         and parts[1] == str(line)
         and parts[3].strip()
         == "N802 function name 'eventFilter' should be lowercase"
@@ -277,7 +277,9 @@ def run_analyzer(
 def main() -> int:
     """Run all tools; fail closed for unexpected diagnostics or tool errors."""
     files = analysis_files()
-    line = callback_line((ROOT / "scratchpad.py").read_text(encoding="utf-8"))
+    line = callback_line(
+        (ROOT / "scratchpad_editor.py").read_text(encoding="utf-8")
+    )
     # Materialize every outcome before using all(); a generator would
     # short-circuit and silently skip tools after the first failure.
     outcomes = [run_analyzer(analyzer, files, line) for analyzer in ANALYZERS]
