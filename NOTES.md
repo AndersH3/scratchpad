@@ -331,3 +331,25 @@ including the captured page callback on real tabs. Counts: 98 named
 production functions, 54 covered, 44 explicitly exempt special
 functions, and 414 direct contracts. No contracts were added solely to
 inflate counts.
+
+## Cycle 12: zero executable exemptions (2026-12-28)
+
+The owner revoked the earlier exemption categories. There are now 84
+executable named functions: 14 in the 15+ tier and 70 in the 5+ tier.
+All 685 Deal attachments are individual commented declarations, verified
+at runtime. The 44 former exemptions resolve to 30 newly contracted
+functions, five eliminated executable helpers, and nine actual type-only
+declarations. Test functions and anonymous predicate expressions are
+outside the owner-defined executable scope, not exemptions for
+application/development functions.
+
+The original eight policies and their 118 negative controls are
+retained. Type-only interface stubs and direct aliases replace runtime
+protocol methods and Deal forwarding. Shared range/plan types and the
+byte/geometry specifications now sit in independent modules to avoid
+imports cycling through the core. Analyzer schema parsing is separated
+from subprocess orchestration without changing the gate's public
+entry points. No file or keyboard command, tab behavior or clipboard
+protocol is introduced. The owner should note that direct invalid calls
+can now fail at a contract; validation is not a proof, and nested
+Deal checks are suspended as documented in CONTRACTS.md.

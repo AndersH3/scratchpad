@@ -3,8 +3,8 @@
 """Source coverage and contract-scope regression tests.
 
 The runtime predicate audit tests the actual contracts. This companion
-checks that every named production function is explicitly classified:
-a new helper cannot silently fall outside the contract policy.
+checks every executable named production and development function:
+only the explicit five- and fifteen-contract tiers exist.
 """
 
 import ast
@@ -28,79 +28,15 @@ from tests.widget_fixture import WidgetTestCase
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Exemptions must be named, not inferred from an underscore or a module
-# wildcard. Each group states why its functions are not independently
-# contracted application policies. Tests and anonymous predicate lambdas
-# are covered by the separate verification/specification exception.
-EXEMPTIONS = {
-    "scratchpad": {
-        "page callback result validators": (
-            "Scratchpad._create_tab.active_result",
-            "Scratchpad._create_tab.active_boolean",
-        ),
-    },
-    "scratchpad_contracts": {
-        "Deal protocol and forwarding machinery": (
-            "_PredicateAPI.pre",
-            "_PredicateAPI.ensure",
-            "_require_predicate_api",
-            "pre",
-            "ensure",
-        ),
-    },
-    "scratchpad_core": {
-        "contract specification predicates only": (
-            "_content_lines",
-            "_first_body",
-            "_last_body",
-            "_middle_bodies",
-            "_pairs",
-            "_exact_int",
-            "_integers",
-            "_separate",
-            "_contains_inputs",
-            "_no_fabricated_coverage",
-            "_disjoint",
-            "_carets_in_document",
-            "_middle_segments",
-        ),
-    },
-    "scratchpad_keys": {
-        "contract-only route shape validator": ("_valid_route",),
-    },
-    "scratchpad_native_contracts": {
-        "reusable native predicate implementations and typed interface": (
-            "application_exists",
-            "application_thread",
-            "utf8",
-            "within",
-            "ClipboardState.qt",
-            "ClipboardAccess.read", "ClipboardAccess.write",
-        ),
-    },
-    "scratchpad_window_contracts": {
-        "read-only window validators and protocol declarations": (
-            "_tab_modes",
-            "_selection_buttons_match",
-            "_WindowState.tabs",
-            "_WindowState.shortcut_toggle",
-            "_EditorState.length", "_EditorState.raw_ranges",
-        ),
-    },
-    "scratchpad_quality": {
-        "development-only verification and subprocess orchestration": (
-            "callback_line",
-            "approved_pylint",
-            "approved_flake8",
-            "report_object",
-            "report_count",
-            "validate_summary",
-            "report_counts",
-            "analysis_files",
-            "run_analyzer",
-            "main",
-        ),
-    },
+# The original eight domain policies remain in PRE/POST. These additional
+# nontrivial geometry, endpoint and report-parsing algorithms also require
+# fifteen independent contracts. All other executable functions need five.
+FIFTEEN = {
+    "scratchpad_geometry_contracts": (
+        "contains_inputs", "no_fabricated_coverage", "disjoint",
+    ),
+    "scratchpad_native_contracts": ("within",),
+    "scratchpad_reports": ("validate_summary", "report_counts"),
 }
 
 # Every applicable smaller function is named explicitly. Its minimum must
@@ -146,8 +82,22 @@ FIVE = {
         "Scratchpad._swap",
         "main",
     ),
-    "scratchpad_core": ("_active", "merge_ranges"),
-    "scratchpad_keys": ("KeyEvent.modifier_flags",),
+    "scratchpad_core": ("merge_ranges",),
+    "scratchpad_specifications": (
+        "active", "content_lines", "first_body", "last_body", "middle_bodies",
+        "pairs", "exact_int", "integers", "separate",
+    ),
+    "scratchpad_geometry_contracts": ("carets_in_document", "middle_segments"),
+    "scratchpad_native_contracts": (
+        "application_exists", "application_thread", "utf8",
+    ),
+    "scratchpad_window_contracts": ("_tab_modes", "_selection_buttons_match"),
+    "scratchpad_reports": (
+        "callback_line", "approved_pylint", "approved_flake8",
+        "report_object", "report_count",
+    ),
+    "scratchpad_quality": ("analysis_files", "run_analyzer", "main"),
+    "scratchpad_keys": ("KeyEvent.modifier_flags", "_valid_route"),
     "scratchpad_key_helpers": (
         "enum_value", "_ordinary_text", "_same_ascii_letter",
         "_shortcut", "_native_navigation", "_native_edit",
@@ -159,7 +109,7 @@ CLOSURE = "scratchpad.Scratchpad._create_tab.is_active"
 
 # Only these individual Deal decorators qualify for either minimum.
 DEAL_DECORATORS = frozenset({
-    "deal.pre", "deal.ensure", "deal.has", "deal.raises",
+    "deal.pre", "deal.ensure", "deal.has", "deal.raises", "deal.reason",
 })
 
 
@@ -201,8 +151,8 @@ def declarations(
 class ContractScopeTests(unittest.TestCase):
     """Guard both the five- and fifteen-contract production tiers."""
 
-    # Reject additions that are not in the runtime inventory or a named
-    # exception. This checks production code even when no wrapper exists.
+    # Reject every addition not classified in the five or fifteen tier.
+    # Neither internal validators nor development helpers may be exempt.
     def test_every_production_function_has_an_explicit_scope(self) -> None:
         """Require 15+ or 5+ as classified; reject unclassified helpers."""
         entries = [
@@ -218,14 +168,13 @@ class ContractScopeTests(unittest.TestCase):
         self.assertEqual(len(entries), len(declared))
         required = {f"{func.__module__}.{func.__qualname__}" for func in PRE}
         self.assertEqual(set(PRE), set(POST))
-        exempt_names = [
+        extra = {
             f"{module}.{name}"
-            for module, groups in EXEMPTIONS.items()
-            for names in groups.values()
+            for module, names in FIFTEEN.items()
             for name in names
-        ]
-        exempt = set(exempt_names)
-        self.assertEqual(len(exempt), len(exempt_names))
+        }
+        self.assertTrue(required.isdisjoint(extra))
+        required |= extra
         five_entries = [
             f"{module}.{name}"
             for module, names in FIVE.items()
@@ -233,9 +182,8 @@ class ContractScopeTests(unittest.TestCase):
         ]
         five = set(five_entries)
         self.assertEqual(len(five), len(five_entries))
-        self.assertTrue(required.isdisjoint(exempt | five))
-        self.assertTrue(five.isdisjoint(exempt))
-        self.assertEqual(set(declared), required | five | exempt)
+        self.assertTrue(required.isdisjoint(five))
+        self.assertEqual(set(declared), required | five)
         for name in sorted(required | five):
             with self.subTest(function=name):
                 self.assertGreaterEqual(
@@ -246,9 +194,6 @@ class ContractScopeTests(unittest.TestCase):
                         introspection_api.get_contracts(runtime_callable(name))
                     )
                     self.assertEqual(len(contracts), declared[name])
-        for name in sorted(exempt):
-            with self.subTest(exemption=name):
-                self.assertEqual(declared[name], 0)
 
     # Prevent future grouped or unrelated aliases from satisfying the count.
     def test_only_individual_deal_decorators_count(self) -> None:
@@ -271,7 +216,7 @@ class ContractScopeTests(unittest.TestCase):
         self.assertEqual(
             analysis_files(), [str(path.relative_to(ROOT)) for path in paths]
         )
-        for path in paths:
+        for path in (*paths, *sorted(ROOT.glob("*.pyi"))):
             source = path.read_text(encoding="utf-8")
             lines = source.splitlines()
             with self.subTest(file=path.name):
@@ -292,6 +237,20 @@ class ContractScopeTests(unittest.TestCase):
                             lines[node.lineno - 2].lstrip().startswith("#"),
                             f"{path.name}:{node.lineno}",
                         )
+
+    # A type-only declaration cannot conceal executable implementation code.
+    def test_stubs_contain_declarations_not_exempt_functions(self) -> None:
+        """Every stub signature has an ellipsis rather than a function body."""
+        for path in ROOT.glob("*.pyi"):
+            for node in ast.walk(
+                ast.parse(path.read_text(encoding="utf-8"))
+            ):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    self.assertEqual(
+                        ast.dump(ast.Module(body=node.body, type_ignores=[])),
+                        ast.dump(ast.parse("...")),
+                        f"{path.name}:{node.lineno}",
+                    )
 
     # Include the authored non-Python project files without treating the
     # standardized legal text as a file that may be annotated.

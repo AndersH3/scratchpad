@@ -287,13 +287,11 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 107 test methods: 67 existing GUI integration tests, two new
-Windows clipboard/keypad regressions, 13 contract/property tests,
-ten contract-scope/native-boundary tests, three Qt compatibility tests
-and 12 quality-gate tests. The Deal audit exercises all 118 precondition/postcondition predicates with
-deliberately invalid inputs or hypothetical incorrect outputs. The full
-contract inventory is in [CONTRACTS.md](CONTRACTS.md); runtime checks are
-not formal proofs.
+There are 114 test methods, including real Qt/Scintilla integration,
+the original 118 negative predicate controls, the zero-exemption
+runtime/source inventory, direct validator and development-report checks,
+and a stub declaration audit. The complete contract inventory is in
+[CONTRACTS.md](CONTRACTS.md); runtime checks are not formal proofs.
 
 The tests load QtTest from the exact PyQt binding used by the application,
 including systems with only the Qt5 QScintilla binding and an installed Qt6
@@ -322,7 +320,7 @@ native tab shortcuts.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 107 tests also passed under the pinned Qt 6 wheel stack
+platform. All 114 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -343,7 +341,14 @@ behavior.
   `scratchpad_window_contracts.py`: typed native Deal lifecycle, editor
   and window/clipboard command predicates. Individual decorators are
   written directly on each applicable function.
-- `scratchpad_contracts.py`: typed facade for the installed Deal decorators.
+- `scratchpad_contracts.py` and `scratchpad_contracts.pyi`: direct Deal
+  aliases and typed declarations; no executable forwarding functions.
+- `scratchpad_geometry.py`, `scratchpad_specifications.py` and
+  `scratchpad_geometry_contracts.py`: shared value types and contracted
+  independent byte/geometry specifications.
+- `scratchpad_types.pyi`: type-only structural Qt interfaces.
+- `scratchpad_reports.py`: contracted analyzer-report parsing and validation.
+- `tests/test_new_contracts.py`: direct tests of newly covered validators.
 - `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
 - `tests/test_tabs.py`: native tab lifecycle, focus, policy and isolation tests.
 - `tests/test_clipboard.py`, `test_deletion.py`, `test_editor_input.py`:
@@ -353,7 +358,7 @@ behavior.
 - `tests/test_contract_scope.py`: explicit function classification, minimum
   contract counts and source-comment coverage.
 - `requirements.txt`: pinned Deal and conditional typing-extensions backport.
-- [CONTRACTS.md](CONTRACTS.md): contract counts, scope and exclusions.
+- [CONTRACTS.md](CONTRACTS.md): contract counts, zero-exemption scope and limits.
 - [CREDITS.md](CREDITS.md): upstream software credits and license references.
 - [AI_DISCLOSURE.md](AI_DISCLOSURE.md): AI contribution, validation and file hashes.
 - `NOTES.md`: design rationale and limitations.
@@ -397,18 +402,17 @@ licenses. The program does not fork or redistribute their library sources.
 ## Source comments
 
 Every named Python function, predicate lambda and individual Deal
-declaration includes an explanatory source comment. Each project-authored
-source, test, configuration and documentation file starts with a purpose
-comment. The standard AGPL-3.0 LICENSE text is preserved unchanged; the
-user-provided PNG screenshot is a binary asset, not a source file. See [CONTRACTS.md](CONTRACTS.md) for the per-file
-comment audit (236 named functions, 272 predicate lambdas and 414 direct
-individual Deal declarations). The scope regression audits all 98 named
-production functions: eight policy functions have 15–20 contracts each,
-46 concrete adapters and smaller helpers have 5–9 each, and 44 special
-exemptions are individually justified. There are 414 actual attached Deal
-contracts, each visible as an individual commented decorator at the
-protected function. The source-scope checks are in addition to the runtime Deal introspection audit, the
-original 118 negative controls and representative new boundary tests.
+declaration has an explanatory source comment. Project-authored
+source, stubs, tests, configuration and documentation begin with a
+purpose comment. The standard AGPL-3.0 license and binary PNG are
+preserved. The scope regression audits **all 84 executable named
+production and development functions**: 14 with 15 or more contracts
+and 70 with at least five. There are **685 attached, individually
+commented Deal contracts**, with **zero named executable exemptions**.
+Type-only interface signatures live in stubs; tests and anonymous
+predicate specifications remain outside the executable audit under the
+owner's clarified policy. See [CONTRACTS.md](CONTRACTS.md) for the
+complete inventory and the limits of runtime checking.
 
 ## Static analysis
 
@@ -418,10 +422,10 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 11 (local Linux verification): Pylint 1, Prospector 0,
+Cycle 12 (local Linux verification): Pylint 1, Prospector 0,
 BasedPyright 0, Ruff 0 and Flake8 1 (raw counts). Both remaining findings
 are the repository-owner-approved Qt eventFilter naming exceptions.
-All 107 tests pass on both Qt5 and Qt6, including the audit of 414 Deal
+All 114 tests pass on both Qt5 and Qt6, including the audit of 685 Deal
 contracts and explicit scope checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in

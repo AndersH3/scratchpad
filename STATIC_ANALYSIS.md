@@ -1062,3 +1062,39 @@ Every precondition/postcondition message pair is unique within its
 non-closure callable. This is not a formal proof of semantic independence.
 The native Windows workflow and actual Windows/Wayland desktop
 interaction were not rerun during local verification of this revision.
+
+## Cycle 12: zero executable exemptions (2026-12-28)
+
+Starting revision: `b7b81395efc05ac78168b2befe13bcafb10c5e9e9fe4e105897b04211ea3f2b8`.
+
+The owner revoked the 44 named exemptions under the previous policy,
+clarifying that test code and anonymous specification predicates are
+outside the executable production/development audit. Protocol signatures
+are actual type-only declarations. All 84 executable functions now
+carry meaningful directly attached contracts: 14 at 15+, 70 at 5+,
+685 total (271 added; 414 previous attachments retained). No lint rules
+were disabled or new analyzer exceptions introduced.
+
+The initial refactoring introduced naming, line-length and duplicate-code
+diagnostics. These were corrected by using direct aliases, extracting
+the shared value types and report parser, formatting the declarations
+and retaining existing export layout. The final gate checks all root
+and tests Python files, with stubs separately checked by Ruff and
+Flake8 and consumed by BasedPyright.
+
+| Analyzer | Cycle 11 raw | Cycle 12 raw | Actionable |
+|---|---:|---:|---:|
+| Pylint | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 0 |
+
+The remaining raw diagnostics are the same approved required Qt
+`Editor.eventFilter` naming findings. No reduction from zero actionable
+findings is mathematically possible. The full gate exits 0. The 114
+tests passed with Qt5/PyQt5 (4.493 s) and Qt6/PyQt6 (3.899 s) on Linux
+offscreen using the installed real QScintilla and Deal. Source compilation
+and stub-specific Ruff/Flake8 checks also passed (with the same Qt naming
+diagnostic when the executable files are included). Native Windows
+was not rerun in this environment for cycle 12.

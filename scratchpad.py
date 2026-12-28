@@ -2,9 +2,12 @@
 
 """Memory-only tabbed scratchpad using native Scintilla."""
 
+from __future__ import annotations
+
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
+from typing import TYPE_CHECKING
 
 # Keep public Qt aliases for scripts/tests using the historical entry point.
 import scratchpad_contracts as deal
@@ -34,7 +37,6 @@ from scratchpad_keys import (
     is_keypad_navigation,
     route_key,
 )
-from scratchpad_native_contracts import ClipboardAccess
 from scratchpad_qt import (
     NO_FOCUS,
     Event,
@@ -48,6 +50,9 @@ from scratchpad_qt import (
     S,
     sip,
 )
+
+if TYPE_CHECKING:
+    from scratchpad_types import ClipboardAccess
 
 __all__ = [
     "ACTIONS",
@@ -343,15 +348,10 @@ class Scratchpad(QtWidgets.QWidget):
     def _create_tab(self) -> bool:
         """Append an empty native editor and immediately activate it."""
 
-        # Verify the callback result without querying a different document.
-        def active_result(result: object) -> bool:
-            """Require the Boolean to describe the captured native page."""
-            return result == (self.tabs.currentWidget() is editor)
-
-        # Validate result type separately from its truth value.
-        def active_boolean(result: object) -> bool:
-            """Require a Boolean, not an integer or other truthy value."""
-            return isinstance(result, bool)
+        active_result: Callable[[object], bool] = (
+            # Compare the callback outcome to the captured native page.
+            lambda result: result == (self.tabs.currentWidget() is editor)
+        )
 
         # Query only the Qt thread that owns the originating scratchpad.
         @deal.pre(
@@ -370,7 +370,9 @@ class Scratchpad(QtWidgets.QWidget):
         # Require the result to describe the captured native page exactly.
         @deal.ensure(active_result, message="captured page identity")
         # Do not substitute a truthy non-Boolean status for page identity.
-        @deal.ensure(active_boolean, message="Boolean page identity")
+        @deal.ensure(
+            native.OUTCOME_POST["p_01"], message="Boolean page identity"
+        )
         # Bind the callback to this page so queued keys cannot target another
         # tab.
         def is_active() -> bool:

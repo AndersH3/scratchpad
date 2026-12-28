@@ -5,72 +5,159 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from operator import is_
-from typing import Protocol, TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
+import scratchpad_contracts as deal
 from scratchpad_core import Range
 from scratchpad_keys import ACTIONS, ARROWS
-from scratchpad_native_contracts import (
-    ClipboardAccess,
-    within,
-)
-from scratchpad_qt import NO_FOCUS, QtWidgets, S, sip
+from scratchpad_native_contracts import within
+from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
+
+if TYPE_CHECKING:
+    from scratchpad_types import ClipboardAccess, EditorState, WindowState
 
 _COMMANDS = {name for name, *_ in ACTIONS} | {"create_tab", "delete_tab"}
 _SELECTION = {"cut", "copy", "delete_selected", "swap_selected"}
 
 
-class _EditorState(Protocol):
-    """Read the editor-specific properties needed by window validators."""
+class _TabModesSpec(TypedDict):
+    """Deal argument namespace for _tab_modes."""
 
-    shortcuts_enabled: bool
-
-    # Access the native byte length rather than counting Unicode characters.
-    def length(self) -> int:
-        """Native byte length."""
-        raise NotImplementedError
-
-    # Read native selection pairs independently of the empty-selection flag.
-    def raw_ranges(self) -> list[Range]:
-        """Byte ranges and empty carets from the native editor."""
-        raise NotImplementedError
+    window: WindowState
+    enabled: bool
+    result: bool
 
 
-class _WindowState(Protocol):
-    """Public Qt and scratchpad state consumed by window predicates."""
+_TAB_MODES_CHECKS: tuple[Callable[[_TabModesSpec], bool], ...] = (
+    # Read native state only on the owning thread.
+    lambda _: _["window"].tabs.thread() == QtCore.QThread.currentThread(),
+    # The tab container must still be alive.
+    lambda _: not sip.isdeleted(_["window"].tabs),
+    # Require enabled to be bool.
+    lambda _: isinstance(cast(object, _["enabled"]), bool),
+    # Return an actual Boolean.
+    lambda _: isinstance(cast(object, _["result"]), bool),
+    # A container with no pages cannot disagree with the mode.
+    lambda _: _["window"].tabs.count() > 0 or _["result"],
+    # The returned mode agreement includes each Scintilla page.
+    lambda _: (
+        not _["result"]
+        or all(
+            not isinstance(page, S)
+            or cast("EditorState", page).shortcuts_enabled == _["enabled"]
+            for i in range(_["window"].tabs.count())
+            if (page := _["window"].tabs.widget(i)) is not None
+        )
+    ),
+)
 
-    @property
-    # Expose Qt tabs for read-only state validation.
-    def tabs(self) -> QtWidgets.QTabWidget:
-        """Native tabs."""
-        raise NotImplementedError
 
-    buttons: dict[str, QtWidgets.QPushButton]
-    arrow_buttons: dict[str, QtWidgets.QPushButton]
-
-    @property
-    # Expose Qt shortcut toggle for read-only state validation.
-    def shortcut_toggle(self) -> QtWidgets.QPushButton:
-        """Native shortcut toggle."""
-        raise NotImplementedError
-
-    editor: _EditorState
-
-
+# Read native Qt state without changing clipboard or document contents.
+@deal.has("global")
+# The returned mode agreement includes each Scintilla page.
+@deal.ensure(
+    _TAB_MODES_CHECKS[5],
+    message="the returned mode agreement includes each scintilla page",
+)
+# A container with no pages cannot disagree with the mode.
+@deal.ensure(
+    _TAB_MODES_CHECKS[4],
+    message="a container with no pages cannot disagree with the mode",
+)
+# Return an actual Boolean.
+@deal.ensure(
+    _TAB_MODES_CHECKS[3],
+    message="return an actual boolean",
+)
+# Require enabled to be bool.
+@deal.pre(
+    _TAB_MODES_CHECKS[2],
+    message="require enabled to be bool",
+)
+# Read native state only on the owning thread.
+@deal.pre(
+    _TAB_MODES_CHECKS[0],
+    message="read native state only on the owning thread",
+)
+# The tab container must still be alive.
+@deal.pre(
+    _TAB_MODES_CHECKS[1],
+    message="the tab container must still be alive",
+)
 # Check window-wide mode without accessing a deleted or hidden active page.
-def _tab_modes(window: _WindowState, enabled: bool) -> bool:
+def _tab_modes(window: WindowState, enabled: bool) -> bool:
     """Verify each native tab carries the requested mode."""
     for index in range(window.tabs.count()):
         page = window.tabs.widget(index)
         if (
             isinstance(page, S)
-            and cast(_EditorState, page).shortcuts_enabled != enabled
+            and cast("EditorState", page).shortcuts_enabled != enabled
         ):
             return False
     return True
 
 
+class _SelectionButtonsMatchSpec(TypedDict):
+    """Deal argument namespace for _selection_buttons_match."""
+
+    window: WindowState
+    result: bool
+
+
+_SELECTION_BUTTONS_MATCH_CHECKS: tuple[
+    Callable[[_SelectionButtonsMatchSpec], bool], ...
+] = (
+    # Read native state only on the owning thread.
+    lambda _: _["window"].tabs.thread() == QtCore.QThread.currentThread(),
+    # The tab container must still be alive.
+    lambda _: not sip.isdeleted(_["window"].tabs),
+    # The expected selection controls exist.
+    lambda _: _SELECTION <= _["window"].buttons.keys(),
+    # Return an actual Boolean.
+    lambda _: isinstance(cast(object, _["result"]), bool),
+    # A matching empty tab state has disabled selection controls.
+    lambda _: (
+        not _["result"]
+        or _["window"].tabs.currentWidget() is not None
+        or all(
+            not _["window"]
+            .buttons[name]
+            .isEnabledTo(cast(QtWidgets.QWidget, _["window"]))
+            for name in _SELECTION
+        )
+    ),
+)
+
+
+# Read native Qt state without changing clipboard or document contents.
+@deal.has("global")
+# A matching empty tab state has disabled selection controls.
+@deal.ensure(
+    _SELECTION_BUTTONS_MATCH_CHECKS[4],
+    message="a matching empty tab state has disabled selection controls",
+)
+# Return an actual Boolean.
+@deal.ensure(
+    _SELECTION_BUTTONS_MATCH_CHECKS[3],
+    message="return an actual boolean",
+)
+# The expected selection controls exist.
+@deal.pre(
+    _SELECTION_BUTTONS_MATCH_CHECKS[2],
+    message="the expected selection controls exist",
+)
+# Read native state only on the owning thread.
+@deal.pre(
+    _SELECTION_BUTTONS_MATCH_CHECKS[0],
+    message="read native state only on the owning thread",
+)
+# The tab container must still be alive.
+@deal.pre(
+    _SELECTION_BUTTONS_MATCH_CHECKS[1],
+    message="the tab container must still be alive",
+)
 # Compare enabled controls to the actual page, never a cached selection.
-def _selection_buttons_match(window: _WindowState) -> bool:
+def _selection_buttons_match(window: WindowState) -> bool:
     """Verify the selection-dependent controls after refresh."""
     page = window.tabs.currentWidget()
     selected = page is not None and any(
@@ -86,7 +173,7 @@ def _selection_buttons_match(window: _WindowState) -> bool:
 class _WindowInitArgs(TypedDict):
     """Arguments used by window init validators."""
 
-    self: _WindowState
+    self: WindowState
     clipboard: ClipboardAccess | None
 
 
@@ -120,7 +207,7 @@ WINDOW_INIT_PREDICATES: _WindowInitPredicates = {
 class _WindowEditorArgs(TypedDict):
     """Arguments used by window editor validators."""
 
-    self: _WindowState
+    self: WindowState
     result: S
 
 
@@ -145,7 +232,7 @@ WINDOW_EDITOR_PREDICATES: _WindowEditorPredicates = {
 class _WindowConfigureArgs(TypedDict):
     """Arguments used by window configure validators."""
 
-    self: _WindowState
+    self: WindowState
 
 
 class _WindowConfigurePredicates(TypedDict):
@@ -172,7 +259,7 @@ WINDOW_CONFIGURE_PREDICATES: _WindowConfigurePredicates = {
 class _WindowToolbarArgs(TypedDict):
     """Arguments used by window toolbar validators."""
 
-    self: _WindowState
+    self: WindowState
     layout: QtWidgets.QVBoxLayout
 
 
@@ -205,7 +292,7 @@ WINDOW_TOOLBAR_PREDICATES: _WindowToolbarPredicates = {
 class _WindowCreateArgs(TypedDict):
     """Arguments used by window create validators."""
 
-    self: _WindowState
+    self: WindowState
     result: object
 
 
@@ -233,7 +320,7 @@ WINDOW_CREATE_PREDICATES: _WindowCreatePredicates = {
 class _WindowDeleteArgs(TypedDict):
     """Arguments used by window delete validators."""
 
-    self: _WindowState
+    self: WindowState
     result: object
 
 
@@ -255,7 +342,7 @@ WINDOW_DELETE_PREDICATES: _WindowDeletePredicates = {
 class _WindowActivateArgs(TypedDict):
     """Arguments used by window activate validators."""
 
-    self: _WindowState
+    self: WindowState
     index: int
 
 
@@ -321,7 +408,7 @@ WINDOW_ARROW_BUTTON_PREDICATES: _WindowArrowButtonPredicates = {
 class _WindowShortcutsArgs(TypedDict):
     """Arguments used by window shortcuts validators."""
 
-    self: _WindowState
+    self: WindowState
     enabled: bool
 
 
@@ -352,7 +439,7 @@ WINDOW_SHORTCUTS_PREDICATES: _WindowShortcutsPredicates = {
 class _WindowRefreshArgs(TypedDict):
     """Arguments used by window refresh validators."""
 
-    self: _WindowState
+    self: WindowState
 
 
 class _WindowRefreshPredicates(TypedDict):

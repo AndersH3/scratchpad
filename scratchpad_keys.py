@@ -488,13 +488,70 @@ def is_keypad_navigation(
     )
 
 
+class _ValidRouteSpec(TypedDict):
+    """Deal argument namespace for _valid_route."""
+
+    candidate: object
+    result: bool
+
+
+_VALID_ROUTE_CHECKS: tuple[Callable[[_ValidRouteSpec], bool], ...] = (
+    # Return an actual Boolean.
+    lambda _: isinstance(cast(object, _["result"]), bool),
+    # Non-tuples are never valid routes.
+    lambda _: isinstance(_["candidate"], tuple) or not _["result"],
+    # Routes require exactly two fields.
+    lambda _: (
+        not isinstance(_["candidate"], tuple)
+        or len(cast(tuple[object, ...], _["candidate"])) == 2
+        or not _["result"]
+    ),
+    # A supported tag and arity constitute a valid route.
+    lambda _: (
+        not isinstance(_["candidate"], tuple)
+        or len(cast(tuple[object, ...], _["candidate"])) != 2
+        or _["result"]
+        == (
+            cast(tuple[object, ...], _["candidate"])[0]
+            in ("action", "native", "text", "ignore")
+            if isinstance(cast(tuple[object, ...], _["candidate"])[0], str)
+            else False
+        )
+    ),
+)
+
+
+# Perform computation only; do not access clipboard, files or network.
+@deal.has()
+# Valid inputs must complete without raising an application exception.
+@deal.raises()
+# A supported tag and arity constitute a valid route.
+@deal.ensure(
+    _VALID_ROUTE_CHECKS[3],
+    message="a supported tag and arity constitute a valid route",
+)
+# Routes require exactly two fields.
+@deal.ensure(
+    _VALID_ROUTE_CHECKS[2],
+    message="routes require exactly two fields",
+)
+# Non-tuples are never valid routes.
+@deal.ensure(
+    _VALID_ROUTE_CHECKS[1],
+    message="non-tuples are never valid routes",
+)
+# Return an actual Boolean.
+@deal.ensure(
+    _VALID_ROUTE_CHECKS[0],
+    message="return an actual boolean",
+)
 # Check tagged route shape before the native event handler consumes its
 # payload.
-def _valid_route(result: object) -> bool:
+def _valid_route(candidate: object) -> bool:
     """Check the tag and shape before checking route-specific payloads."""
-    if not isinstance(result, tuple):
+    if not isinstance(candidate, tuple):
         return False
-    items = cast(tuple[object, ...], result)
+    items = cast(tuple[object, ...], candidate)
     if len(items) != 2:
         return False
     tag = items[0]

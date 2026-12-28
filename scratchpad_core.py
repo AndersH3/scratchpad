@@ -8,69 +8,45 @@ the public policy boundaries; the private predicates below are specification
 helpers, not a second implementation of the editor.
 """
 
-import re
-from bisect import bisect_right
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
-from itertools import accumulate, chain, islice, pairwise
-from operator import is_
+from itertools import chain, islice, pairwise
 from typing import TypedDict, cast
 
 # Retain the conventional deal.* decorator spelling for Deal's own
 # static checker. The facade delegates directly to the installed library.
 import scratchpad_contracts as deal
+from scratchpad_geometry import Range, Ranges, TypingPlan
+from scratchpad_geometry_contracts import (
+    carets_in_document as _carets_in_document,
+)
+from scratchpad_geometry_contracts import contains_inputs as _contains_inputs
+from scratchpad_geometry_contracts import disjoint as _disjoint
+from scratchpad_geometry_contracts import middle_segments as _middle_segments
+from scratchpad_geometry_contracts import (
+    no_fabricated_coverage as _no_fabricated_coverage,
+)
+from scratchpad_specifications import HORIZONTAL as _HORIZONTAL
+from scratchpad_specifications import active as _active
+from scratchpad_specifications import content_lines as _content_lines
+from scratchpad_specifications import exact_int as _exact_int
+from scratchpad_specifications import first_body as _first_body
+from scratchpad_specifications import integers as _integers
+from scratchpad_specifications import last_body as _last_body
+from scratchpad_specifications import middle_bodies as _middle_bodies
+from scratchpad_specifications import pairs as _pairs
+from scratchpad_specifications import separate as _separate
 
-Range = tuple[int, int]
-Ranges = list[Range] | tuple[Range, ...]
-_HORIZONTAL = b" \t"
-_LINE_BREAK = re.compile(rb"\r\n|\r|\n")
-
-
-# Identify the retained content envelope independently of the normalizer.
-def _content_lines(data: bytes) -> list[bytes]:
-    """Specification helper: locate the first and last nonblank input lines."""
-    lines = _LINE_BREAK.split(data)
-    # Find only the two ends of the content envelope, not every nonblank
-    # index. Keep the regex-based specification independent of normalize.
-    first = next(
-        (i for i, line in enumerate(lines) if line.strip(_HORIZONTAL)),
-        len(lines),
-    )
-    if first == len(lines):
-        return []
-    trailing = next(
-        i for i, line in enumerate(reversed(lines)) if line.strip(_HORIZONTAL)
-    )
-    return lines[first:len(lines) - trailing]
-
-
-# Check that trimming the first line leaves its meaningful byte content intact.
-def _first_body(data: bytes, result: bytes) -> bool:
-    """Check first content line, allowing initial indentation removal."""
-    lines = _content_lines(data)
-    return not lines or result.split(b"\n")[0].strip(_HORIZONTAL) == lines[
-        0
-    ].strip(_HORIZONTAL)
-
-
-# Compare the trailing content line without accepting lost leading indentation.
-def _last_body(data: bytes, result: bytes) -> bool:
-    """Check the final content line without altering its indentation."""
-    lines = _content_lines(data)
-    return len(lines) < 2 or result.split(b"\n")[-1].rstrip(
-        _HORIZONTAL
-    ) == lines[-1].rstrip(_HORIZONTAL)
-
-
-# Check preservation of intermediate lines while allowing horizontal edge
-# trims.
-def _middle_bodies(data: bytes, result: bytes) -> bool:
-    """Preserve intermediate content after horizontal trimming."""
-    # Only horizontal trimming is allowed here, not indentation or blank
-    # removal.
-    return [
-        line.rstrip(_HORIZONTAL) for line in result.split(b"\n")[1:-1]
-    ] == [line.rstrip(_HORIZONTAL) for line in _content_lines(data)[1:-1]]
+__all__ = [
+    "Range",
+    "Ranges",
+    "TypingPlan",
+    "complement",
+    "merge_ranges",
+    "normalize",
+    "selection_bytes",
+    "typing_carets",
+    "union_ranges",
+]
 
 
 # Deal attaches stacked decorators bottom-up. Keep shape/type checks closest
@@ -121,6 +97,24 @@ _NORMALIZE_PREDICATES: _NormalizePredicates = {
 }
 
 
+_first_body_check: Callable[[bytes, bytes], bool] = (
+    # Keep Deal’s result keyword separate from the candidate input.
+    lambda data, result: _first_body(data, candidate=result)
+)
+
+
+_last_body_check: Callable[[bytes, bytes], bool] = (
+    # Keep Deal’s result keyword separate from the candidate input.
+    lambda data, result: _last_body(data, candidate=result)
+)
+
+
+_middle_bodies_check: Callable[[bytes, bytes], bool] = (
+    # Keep Deal’s result keyword separate from the candidate input.
+    lambda data, result: _middle_bodies(data, candidate=result)
+)
+
+
 # Accept byte payloads only: offsets and ASCII trimming must match Scintilla.
 @deal.pre(
     _NORMALIZE_PREDICATES["pre_01"], message="clipboard payload is bytes"
@@ -132,13 +126,15 @@ _NORMALIZE_PREDICATES: _NormalizePredicates = {
 # Keep interior indentation and blank lines so normalization cannot reflow
 # text.
 @deal.ensure(
-    _middle_bodies,
+    _middle_bodies_check,
     message="interior bodies, indentation and blank lines preserved",
 )
 # Preserve the last content line's body and leading spaces after edge trimming.
-@deal.ensure(_last_body, message="last line body and indentation preserved")
+@deal.ensure(
+    _last_body_check, message="last line body and indentation preserved"
+)
 # Allow first-line indentation removal without losing meaningful characters.
-@deal.ensure(_first_body, message="first line body preserved")
+@deal.ensure(_first_body_check, message="first line body preserved")
 # Keep the number of lines between the first and last content lines.
 @deal.ensure(_NORMALIZE_PREDICATES["ensure_02"], message="interior line count")
 # Prevent nonblank clipboard data from silently becoming an empty paste.
@@ -180,135 +176,6 @@ def normalize(data: bytes) -> bytes:
     return b"\n".join(
         line.rstrip(_HORIZONTAL) for line in data.splitlines()
     ).strip(b" \t\n")
-
-
-# Check interval shape before dependent validators unpack coordinates.
-def _pairs(ranges: Iterable[object]) -> bool:
-    """Check pair shape before coordinate arithmetic."""
-    # A native tuple can contain any object until the coordinate checks
-    # run; only its arity is tested here.
-    return all(
-        isinstance(pair, tuple) and len(cast(tuple[object, ...], pair)) == 2
-        for pair in ranges
-    )
-
-
-# Require genuine built-in integers at native geometry boundaries.
-def _exact_int(value: object) -> bool:
-    """Reject bool and integer subclasses at byte-coordinate boundaries."""
-    # Exact type *identity*, not isinstance() or type equality: a subclass
-    # may override arithmetic, and a metaclass may overload equality.
-    return is_(type(value), int)
-
-
-# Check all endpoints without coercing malformed coordinates to integers.
-def _integers(ranges: Ranges) -> bool:
-    """Require exact integer offsets, excluding booleans and subclasses."""
-    # bool is a subclass of int, but it is not a valid byte coordinate.
-    return all(map(_exact_int, chain.from_iterable(ranges)))
-
-
-# Require strictly positive gaps for canonical sorted interval components.
-def _separate(ranges: Ranges) -> bool:
-    """Canonical intervals have a positive gap; touching ranges must merge."""
-    return all(left[1] < right[0] for left, right in pairwise(ranges))
-
-
-class _ActiveChecks(TypedDict):
-    """Typed checks for _active."""
-
-    p_01: Callable[[object, object], bool]
-    p_02: Callable[[object, object], bool]
-    p_03: Callable[[Ranges, bool], bool]
-    p_04: Callable[[Ranges, bool, list[Range]], bool]
-    p_05: Callable[[Ranges, bool, list[Range]], bool]
-    p_06: Callable[[Ranges, bool, list[Range]], bool]
-
-
-_ACTIVE_CHECKS: _ActiveChecks = {
-    # Range snapshot is reusable.
-    "p_01": lambda ranges, keep_empty: isinstance(ranges, (list, tuple)),
-    # Caret retention is Boolean.
-    "p_02": lambda ranges, keep_empty: isinstance(keep_empty, bool),
-    # Input consists of integer endpoint pairs.
-    "p_03": lambda ranges, keep_empty: _pairs(ranges) and _integers(ranges),
-    # One output for each retained input range.
-    "p_04": lambda ranges, keep_empty, result: (
-        len(result) == sum(keep_empty or a != b for a, b in ranges)
-    ),
-    # Retained pairs are oriented forward.
-    "p_05": lambda ranges, keep_empty, result: all(a <= b for a, b in result),
-    # Discarded carets cannot remain in output.
-    "p_06": lambda ranges, keep_empty, result: (
-        keep_empty or all(a != b for a, b in result)
-    ),
-}
-
-
-# Declare the expected exception types for this input domain.
-@deal.raises()
-# Declare the allowed effects of this adapter.
-@deal.has()
-# Input consists of integer endpoint pairs.
-@deal.pre(
-    _ACTIVE_CHECKS["p_03"], message="input consists of integer endpoint pairs"
-)
-# Caret retention is Boolean.
-@deal.pre(_ACTIVE_CHECKS["p_02"], message="caret retention is Boolean")
-# Range snapshot is reusable.
-@deal.pre(_ACTIVE_CHECKS["p_01"], message="range snapshot is reusable")
-# Discarded carets cannot remain in output.
-@deal.ensure(
-    _ACTIVE_CHECKS["p_06"], message="discarded carets cannot remain in output"
-)
-# Retained pairs are oriented forward.
-@deal.ensure(
-    _ACTIVE_CHECKS["p_05"], message="retained pairs are oriented forward"
-)
-# One output for each retained input range.
-@deal.ensure(
-    _ACTIVE_CHECKS["p_04"], message="one output for each retained input range"
-)
-# Compose an oriented input list using the explicit empty-caret policy.
-def _active(ranges: Ranges, keep_empty: bool) -> list[Range]:
-    """Orient retained intervals without changing endpoints."""
-    return [(min(a, b), max(a, b)) for a, b in ranges if keep_empty or a != b]
-
-
-# Search sorted output starts to verify that no retained source bytes are lost.
-def _contains_inputs(ranges: Ranges, keep_empty: bool, result: Ranges) -> bool:
-    """Binary search avoids checking every output interval for each source."""
-    starts = [start for start, _ in result]
-    for start, end in _active(ranges, keep_empty):
-        index = bisect_right(starts, start) - 1
-        if index < 0 or result[index][1] < end:
-            return False
-    return True
-
-
-# Measure the union by an independent event sweep to detect extra coverage.
-def _no_fabricated_coverage(
-    ranges: Ranges, keep_empty: bool, result: Ranges
-) -> bool:
-    """An event sweep measures true union length independently of the merger.
-
-    With containment and strict separation already required, equal measure
-    forbids filling an unselected gap. Empty intervals have zero measure and
-    are handled by separate endpoint/evidence checks.
-    """
-    events = sorted(
-        (pos, delta)
-        for start, end in _active(ranges, keep_empty)
-        if start != end
-        for pos, delta in ((start, 1), (end, -1))
-    )
-    depth = total = previous = 0
-    for pos, delta in events:
-        if depth > 0:
-            total += pos - previous
-        depth += delta
-        previous = pos
-    return total == sum(end - start for start, end in result)
 
 
 class _UnionRangesPredicates(TypedDict):
@@ -373,6 +240,22 @@ _UNION_RANGES_PREDICATES: _UnionRangesPredicates = {
 }
 
 
+_contains_inputs_check: Callable[[Ranges, bool, Ranges], bool] = (
+    # Keep Deal’s result keyword separate from the candidate input.
+    lambda ranges, keep_empty, result: _contains_inputs(
+        ranges, keep_empty, candidate=result
+    )
+)
+
+
+_no_fabricated_coverage_check: Callable[[Ranges, bool, Ranges], bool] = (
+    # Keep Deal’s result keyword separate from the candidate input.
+    lambda ranges, keep_empty, result: _no_fabricated_coverage(
+        ranges, keep_empty, candidate=result
+    )
+)
+
+
 # Make caret retention a real Boolean choice, not an accidental truthy value.
 @deal.pre(
     _UNION_RANGES_PREDICATES["pre_01"], message="explicit empty-caret policy"
@@ -404,9 +287,13 @@ _UNION_RANGES_PREDICATES: _UnionRangesPredicates = {
     message="every component starts at a source start",
 )
 # Independently reject invented coverage in gaps between selected intervals.
-@deal.ensure(_no_fabricated_coverage, message="no unselected gap introduced")
+@deal.ensure(
+    _no_fabricated_coverage_check, message="no unselected gap introduced"
+)
 # Require every retained input interval to be covered by an output component.
-@deal.ensure(_contains_inputs, message="every retained input interval covered")
+@deal.ensure(
+    _contains_inputs_check, message="every retained input interval covered"
+)
 # Keep components ordered with positive gaps for unambiguous native editing.
 @deal.ensure(
     _UNION_RANGES_PREDICATES["ensure_08"],
@@ -506,23 +393,6 @@ _MERGE_RANGES_CHECKS: _MergeRangesChecks = {
 def merge_ranges(ranges: Iterable[Range]) -> list[Range]:
     """Compatibility adapter: snapshot a possibly one-shot range iterable."""
     return union_ranges(tuple(ranges), False)
-
-
-# Walk canonical streams together to detect overlaps without a Cartesian
-# comparison.
-def _disjoint(left: Ranges, right: Ranges) -> bool:
-    """Check overlaps in linear time by walking two sorted interval streams."""
-    i = j = 0
-    while i < len(left) and j < len(right):
-        a, b = left[i]
-        c, d = right[j]
-        if a < d and c < b:
-            return False
-        if b <= d:
-            i += 1
-        else:
-            j += 1
-    return True
 
 
 class _ComplementPredicates(TypedDict):
@@ -653,32 +523,6 @@ def complement(ranges: Ranges, length: int) -> list[Range]:
     ]
 
 
-# Check every planned caret against the document extent after replacement.
-def _carets_in_document(
-    ranges: Ranges, size: int, length: int, result: "TypingPlan"
-) -> bool:
-    """Check final caret coordinates against the new document size."""
-    new_length = length + sum(size - (end - start) for start, end in ranges)
-    return all(0 <= a <= new_length for a, _ in result.carets)
-
-
-# Compare interior output segments with their source slices independently.
-def _middle_segments(data: bytes, ranges: Ranges, result: bytes) -> bool:
-    """Check intermediate selected segments against the source bytes."""
-    # First and last segments are checked by separate contracts. Use
-    # iterator slicing to avoid materializing intermediate range lists.
-    stop = max(1, len(ranges) - 1)
-    offsets = accumulate((b - a for a, b in ranges), initial=0)
-    return all(
-        result[i:j] == data[a:b]
-        for (a, b), (i, j) in zip(
-            islice(ranges, 1, stop),
-            islice(pairwise(offsets), 1, stop),
-            strict=True,
-        )
-    )
-
-
 class _SelectionBytesPredicates(TypedDict):
     """Typed validators for selection_bytes; each field has its own witness."""
 
@@ -735,6 +579,14 @@ _SELECTION_BYTES_PREDICATES: _SelectionBytesPredicates = {
 }
 
 
+_middle_segments_check: Callable[[bytes, Ranges, bytes], bool] = (
+    # Keep Deal’s result keyword separate from the candidate input.
+    lambda data, ranges, result: _middle_segments(
+        data, ranges, candidate=result
+    )
+)
+
+
 # Require canonical order so disconnected selections concatenate predictably.
 @deal.pre(
     _SELECTION_BYTES_PREDICATES["pre_01"], message="sorted and separated union"
@@ -761,7 +613,8 @@ _SELECTION_BYTES_PREDICATES: _SelectionBytesPredicates = {
 @deal.raises()
 # Check intervening segment contents and order, not just the total size.
 @deal.ensure(
-    _middle_segments, message="every intermediate selected segment in order"
+    _middle_segments_check,
+    message="every intermediate selected segment in order",
 )
 # Independently compare the final segment when more than one was selected.
 @deal.ensure(
@@ -783,19 +636,6 @@ _SELECTION_BYTES_PREDICATES: _SelectionBytesPredicates = {
 def selection_bytes(data: bytes, ranges: Ranges) -> bytes:
     """Concatenate selected ranges in document order without a separator."""
     return b"".join(data[start:end] for start, end in ranges)
-
-
-@dataclass(frozen=True, slots=True)
-class TypingPlan:
-    """Planned caret positions and expected byte length after all edits.
-
-    The caret list retains the Scintilla adapter's document-order format.
-    The independent length prediction is verified against the actual
-    document before the editor restores the planned positions.
-    """
-
-    carets: list[Range]
-    final_length: int
 
 
 class _TypingCaretsPredicates(TypedDict):
@@ -886,6 +726,14 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
 }
 
 
+_carets_in_document_check: Callable[[Ranges, int, int, "TypingPlan"], bool] = (
+    # Keep Deal’s result keyword separate from the candidate input.
+    lambda ranges, size, length, result: _carets_in_document(
+        ranges, size, length, candidate=result
+    )
+)
+
+
 # Require coalesced edits so overlapping replacements cannot count twice.
 @deal.pre(
     _TYPING_CARETS_PREDICATES["pre_01"],
@@ -926,7 +774,9 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
     message="first caret follows inserted text",
 )
 # Reject carets outside the predicted post-edit document bounds.
-@deal.ensure(_carets_in_document, message="carets inside resulting document")
+@deal.ensure(
+    _carets_in_document_check, message="carets inside resulting document"
+)
 # Collapse every edited selection to a caret after its replacement.
 @deal.ensure(
     _TYPING_CARETS_PREDICATES["ensure_10"],
