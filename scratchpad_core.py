@@ -10,6 +10,7 @@ helpers, not a second implementation of the editor.
 
 from collections.abc import Callable, Iterable
 from itertools import chain, islice, pairwise
+from operator import is_
 from typing import TypedDict, cast
 
 # Retain the conventional deal.* decorator spelling for Deal's own
@@ -28,7 +29,6 @@ from scratchpad_geometry_contracts import (
 from scratchpad_specifications import HORIZONTAL as _HORIZONTAL
 from scratchpad_specifications import active as _active
 from scratchpad_specifications import content_lines as _content_lines
-from scratchpad_specifications import exact_int as _exact_int
 from scratchpad_specifications import first_body as _first_body
 from scratchpad_specifications import integers as _integers
 from scratchpad_specifications import last_body as _last_body
@@ -358,6 +358,85 @@ _MERGE_RANGES_CHECKS: _MergeRangesChecks = {
 }
 
 
+class _MergeSourceArgs(TypedDict):
+    """The optional reusable source and merged range result."""
+
+    ranges: Iterable[Range]
+    result: Ranges
+
+
+_MERGE_SOURCE: tuple[Callable[[_MergeSourceArgs], bool], ...] = (
+    # Reusable source has pair-shaped intervals.
+    lambda _: (
+        not isinstance(_["ranges"], (list, tuple)) or _pairs(_["ranges"])
+    ),
+    # Reusable source uses exact integer offsets.
+    lambda _: (
+        not isinstance(_["ranges"], (list, tuple)) or _integers(_["ranges"])
+    ),
+    # Reusable source offsets are nonnegative.
+    lambda _: (
+        not isinstance(_["ranges"], (list, tuple))
+        or all(a >= 0 and b >= 0 for a, b in _["ranges"])
+    ),
+    # Reusable source selections remain covered.
+    lambda _: (
+        not isinstance(_["ranges"], (list, tuple))
+        or _contains_inputs(_["ranges"], False, _["result"])
+    ),
+    # Reusable source has no fabricated coverage.
+    lambda _: (
+        not isinstance(_["ranges"], (list, tuple))
+        or _no_fabricated_coverage(_["ranges"], False, _["result"])
+    ),
+    # Merged start endpoints preserve source evidence.
+    lambda _: (
+        not isinstance(_["ranges"], (list, tuple))
+        or {a for a, _end in _["result"]}
+        <= {min(a, b) for a, b in _["ranges"] if a != b}
+    ),
+    # Merged end endpoints preserve source evidence.
+    lambda _: (
+        not isinstance(_["ranges"], (list, tuple))
+        or {b for _start, b in _["result"]}
+        <= {max(a, b) for a, b in _["ranges"] if a != b}
+    ),
+    # Reusable source is never returned as mutable alias.
+    lambda _: _["result"] is not _["ranges"],
+)
+
+
+# Reusable source has pair-shaped intervals.
+@deal.pre(
+    _MERGE_SOURCE[0], message="reusable source has pair-shaped intervals"
+)
+# Reusable source uses exact integer offsets.
+@deal.pre(
+    _MERGE_SOURCE[1], message="reusable source uses exact integer offsets"
+)
+# Reusable source offsets are nonnegative.
+@deal.pre(_MERGE_SOURCE[2], message="reusable source offsets are nonnegative")
+# Reusable source selections remain covered.
+@deal.ensure(
+    _MERGE_SOURCE[3], message="reusable source selections remain covered"
+)
+# Reusable source has no fabricated coverage.
+@deal.ensure(
+    _MERGE_SOURCE[4], message="reusable source has no fabricated coverage"
+)
+# Merged start endpoints preserve source evidence.
+@deal.ensure(
+    _MERGE_SOURCE[5], message="merged start endpoints preserve source evidence"
+)
+# Merged end endpoints preserve source evidence.
+@deal.ensure(
+    _MERGE_SOURCE[6], message="merged end endpoints preserve source evidence"
+)
+# Reusable source is never returned as mutable alias.
+@deal.ensure(
+    _MERGE_SOURCE[7],
+    message="reusable source is never returned as mutable alias",
+)
 # Range source is iterable.
 @deal.pre(_MERGE_RANGES_CHECKS["p_01"], message="range source is iterable")
 # Output intervals have positive gaps.
@@ -425,7 +504,7 @@ _COMPLEMENT_PREDICATES: _ComplementPredicates = {
     # Require the document length to be at least zero.
     "pre_03": lambda ranges, length: length >= 0,
     # Delegate the exact built-in integer check for the document extent.
-    "pre_04": lambda ranges, length: _exact_int(length),
+    "pre_04": lambda ranges, length: is_(type(length), int),
     # Delegate the exact integer check over all selected byte endpoints.
     "pre_05": lambda ranges, length: _integers(ranges),
     # Require two coordinates per selected interval before unpacking.
@@ -667,9 +746,11 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
         (0 <= a <= b <= length for a, b in ranges)
     ),
     # Require the original length to be an exact integer at least zero.
-    "pre_03": lambda ranges, size, length: _exact_int(length) and length >= 0,
+    "pre_03": lambda ranges, size, length: (
+        is_(type(length), int) and length >= 0
+    ),
     # Require the insertion size to be an exact integer at least zero.
-    "pre_04": lambda ranges, size, length: _exact_int(size) and size >= 0,
+    "pre_04": lambda ranges, size, length: is_(type(size), int) and size >= 0,
     # Require exact integer input coordinate types.
     "pre_05": lambda ranges, size, length: _integers(ranges),
     # Require every input edit to contain two positions.
@@ -713,8 +794,8 @@ _TYPING_CARETS_PREDICATES: _TypingCaretsPredicates = {
     ),
     # Require the final length to be a built-in int, not an equal float or
     # bool.
-    "ensure_15": lambda ranges, size, length, result: _exact_int(
-        result.final_length
+    "ensure_15": lambda ranges, size, length, result: is_(
+        type(result.final_length), int
     ),
     # Subtract source widths removed and add the insertion size once per edit.
     "ensure_16": lambda ranges, size, length, result: (

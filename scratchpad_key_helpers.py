@@ -12,18 +12,13 @@ import scratchpad_contracts as deal
 from scratchpad_qt import NO_MODIFIER, Key, Mod, ModifierFlags, S
 
 __all__ = [
-    "ACTIONS",
-    "ARROWS",
-    "ARROW_KEYS",
-    "EDIT_KEYS",
-    "KEYPAD_ARROW_DIGITS",
+    "ACTIONS", "ARROWS", "ARROW_KEYS", "EDIT_KEYS", "KEYPAD_ARROW_DIGITS",
+    "NATIVE_COMMANDS",
     "NAVIGATION",
     "SHORTCUTS",
     "_ALTGR",
     "_EMULATED_ALTGR",
     "_PLAIN",
-    "_native_edit",
-    "_native_navigation",
     "_ordinary_text",
     "_same_ascii_letter",
     "_shortcut",
@@ -358,121 +353,13 @@ def _shortcut(key: int, modifiers: ModifierFlags) -> str | None:
     return SHORTCUTS.get((enum_value(key), enum_value(modifiers)))
 
 
-class _NativeNavigationChecks(TypedDict):
-    """Typed checks for _native_navigation."""
-
-    p_01: Callable[[object, object], bool]
-    p_02: Callable[[object, object], bool]
-    p_03: Callable[[int, ModifierFlags, object], bool]
-    p_04: Callable[[int, ModifierFlags, bool], bool]
-    p_05: Callable[[int, ModifierFlags, bool], bool]
-
-
-_NATIVE_NAVIGATION_CHECKS: _NativeNavigationChecks = {
-    # Logical key has integer representation.
-    "p_01": lambda key, modifiers: isinstance(key, int),
-    # Keyboard modifiers use the native flag type.
-    "p_02": lambda key, modifiers: isinstance(modifiers, ModifierFlags),
-    # Native command eligibility is Boolean.
-    "p_03": lambda key, modifiers, result: isinstance(result, bool),
-    # Unmapped key cannot be passed to Scintilla.
-    "p_04": lambda key, modifiers, result: key in NAVIGATION or not result,
-    # Unsupported modifier combinations cannot reach native editing.
-    "p_05": lambda key, modifiers, result: not result or (modifiers in _PLAIN),
+# Native movement and editing share one lookup keyed by the exact shift state.
+# Callers check the plain-modifier domain before indexing this table.
+NATIVE_COMMANDS: dict[tuple[int, bool], int] = {
+    (key, shifted): messages[shifted]
+    for key, messages in NAVIGATION.items()
+    for shifted in (False, True)
 }
-
-
-# Declare the expected exception types for this input domain.
-@deal.raises()
-# Declare the allowed effects of this adapter.
-@deal.has()
-# Keyboard modifiers use the native flag type.
-@deal.pre(
-    _NATIVE_NAVIGATION_CHECKS["p_02"],
-    message="keyboard modifiers use the native flag type",
+NATIVE_COMMANDS.update(
+    {(key, False): message for key, message in EDIT_KEYS.items()}
 )
-# Logical key has integer representation.
-@deal.pre(
-    _NATIVE_NAVIGATION_CHECKS["p_01"],
-    message="logical key has integer representation",
-)
-# Unsupported modifier combinations cannot reach native editing.
-@deal.ensure(
-    _NATIVE_NAVIGATION_CHECKS["p_05"],
-    message="unsupported modifier combinations cannot reach native editing",
-)
-# Unmapped key cannot be passed to Scintilla.
-@deal.ensure(
-    _NATIVE_NAVIGATION_CHECKS["p_04"],
-    message="unmapped key cannot be passed to Scintilla",
-)
-# Native command eligibility is Boolean.
-@deal.ensure(
-    _NATIVE_NAVIGATION_CHECKS["p_03"],
-    message="native command eligibility is Boolean",
-)
-# Keep unmodified or Shift navigation separate from unsupported shortcuts.
-def _native_navigation(key: int, modifiers: ModifierFlags) -> bool:
-    """Only plain or Shift-modified navigation is native movement."""
-    return modifiers in _PLAIN and key in NAVIGATION
-
-
-class _NativeEditChecks(TypedDict):
-    """Typed checks for _native_edit."""
-
-    p_01: Callable[[object, object], bool]
-    p_02: Callable[[object, object], bool]
-    p_03: Callable[[int, ModifierFlags, object], bool]
-    p_04: Callable[[int, ModifierFlags, bool], bool]
-    p_05: Callable[[int, ModifierFlags, bool], bool]
-
-
-_NATIVE_EDIT_CHECKS: _NativeEditChecks = {
-    # Logical key has integer representation.
-    "p_01": lambda key, modifiers: isinstance(key, int),
-    # Keyboard modifiers use the native flag type.
-    "p_02": lambda key, modifiers: isinstance(modifiers, ModifierFlags),
-    # Native command eligibility is Boolean.
-    "p_03": lambda key, modifiers, result: isinstance(result, bool),
-    # Unmapped key cannot be passed to Scintilla.
-    "p_04": lambda key, modifiers, result: key in EDIT_KEYS or not result,
-    # Unsupported modifier combinations cannot reach native editing.
-    "p_05": lambda key, modifiers, result: (
-        not result or (enum_value(modifiers) == enum_value(NO_MODIFIER))
-    ),
-}
-
-
-# Declare the allowed effects of this adapter.
-@deal.has()
-# Keyboard modifiers use the native flag type.
-@deal.pre(
-    _NATIVE_EDIT_CHECKS["p_02"],
-    message="keyboard modifiers use the native flag type",
-)
-# Logical key has integer representation.
-@deal.pre(
-    _NATIVE_EDIT_CHECKS["p_01"],
-    message="logical key has integer representation",
-)
-# Unsupported modifier combinations cannot reach native editing.
-@deal.ensure(
-    _NATIVE_EDIT_CHECKS["p_05"],
-    message="unsupported modifier combinations cannot reach native editing",
-)
-# Unmapped key cannot be passed to Scintilla.
-@deal.ensure(
-    _NATIVE_EDIT_CHECKS["p_04"],
-    message="unmapped key cannot be passed to Scintilla",
-)
-# Native command eligibility is Boolean.
-@deal.ensure(
-    _NATIVE_EDIT_CHECKS["p_03"],
-    message="native command eligibility is Boolean",
-)
-# Permit Return and Tab through their known native Scintilla commands only.
-def _native_edit(key: int, modifiers: ModifierFlags) -> bool:
-    """Return and Tab are the only unmodified native editing keys."""
-    return (
-        enum_value(modifiers) == enum_value(NO_MODIFIER) and key in EDIT_KEYS
-    )

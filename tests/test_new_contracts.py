@@ -17,8 +17,6 @@ from scratchpad_geometry_contracts import (
     no_fabricated_coverage,
 )
 from scratchpad_native_contracts import (
-    application_exists,
-    application_thread,
     utf8,
     within,
 )
@@ -26,7 +24,6 @@ from scratchpad_reports import report_count, report_object
 from scratchpad_specifications import (
     active,
     content_lines,
-    exact_int,
     first_body,
     integers,
     last_body,
@@ -62,8 +59,6 @@ class SpecificationTests(unittest.TestCase):
         """Challenge pair shape, integer type and candidate geometry."""
         self.assertTrue(pairs(iter([(0, 1), (2, 3)])))
         self.assertFalse(pairs([(1, 2, 3)]))
-        self.assertTrue(exact_int(1))
-        self.assertFalse(exact_int(True))
         self.assertTrue(integers([(1, 2)]))
         self.assertFalse(integers([(True, 2)]))
         self.assertTrue(separate([(0, 1), (2, 3)]))
@@ -116,8 +111,8 @@ class SpecificationTests(unittest.TestCase):
         """Demonstrate that the new geometry and decoder checks can fail."""
         cases = (
             (utf8, (b"ABC",), False, "ascii is always decodable utf-8"),
-            (exact_int, (True,), True,
-             "reject every noninteger type including bool"),
+            (integers, ([(True, 2)],), True,
+             "a malformed numeric coordinate must fail"),
             (contains_inputs, ([(0, 3)], False, [(0, 1)]), True,
              "a positive answer covers each retained source"),
             (disjoint, ([(0, 2)], [(1, 3)]), True,
@@ -159,8 +154,7 @@ class NativeSpecificationTests(WidgetTestCase):
     # Directly exercise the window validators on both tab modes.
     def test_native_specifications(self) -> None:
         """Validate native thread, controls and independently selected tabs."""
-        self.assertTrue(application_exists())
-        self.assertTrue(application_thread())
+        self.assertIs(self.window.editor, self.editor)
         modes = runtime_callable("scratchpad_window_contracts._tab_modes")
         selected = runtime_callable(
             "scratchpad_window_contracts._selection_buttons_match"

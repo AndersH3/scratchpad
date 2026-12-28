@@ -353,3 +353,46 @@ entry points. No file or keyboard command, tab behavior or clipboard
 protocol is introduced. The owner should note that direct invalid calls
 can now fail at a contract; validation is not a proof, and nested
 Deal checks are suspended as documented in CONTRACTS.md.
+
+## Cycle 13: fifteen-contract migration (2026-12-28)
+
+The owner requested a minimum of fifteen meaningful, non-tautological,
+non-duplicate contracts on every executable named function. On being
+asked about very small helpers, the owner specifically approved replacing
+redundant helpers with library operations, applying 15+ wherever
+meaningful, and recording the remaining blockers without artificial
+contracts. The target is not universally attained.
+
+There are 79 executable named functions (previously 84); 42 meet 15+
+(previously 14), 37 fall short, and 945 individually commented direct
+Deal attachments (previously 685). The audit now rejects unclassified
+functions, losses below recorded floors, exact duplicate decorator
+expressions and duplicate messages. It checks runtime attachment counts
+and the separately instantiated native closure. The full shortfall
+inventory and per-function rationales are in CONTRACTS.md.
+
+Changes include independently checked editor UTF-8 byte and selection
+geometry, native configuration, tabs and toolbar state, tab-local
+clipboard transaction postconditions, reusable range-source coverage,
+line-envelope and report verification. Clipboard transactions are moved
+to scratchpad_transactions.py without wrappers; checks read no extra
+clipboard payload. Standard-library identity comparison and Qt's
+application/thread queries replace three tiny helpers. One native
+navigation/edit lookup table replaces two keyboard helpers while the
+original independent policy checks remain. The quality file inventory
+ignores non-file .py paths; the narrowly approved Pylint diagnostic
+requires an exact integer line, not a JSON Boolean. Type-only
+TransactionWindow describes the two native window capabilities without
+an executable protocol body. Qt clicked(bool) requires the retained
+signal adapter; replacing it with an unadapted partial was tested and
+failed because of Qt's extra clicked argument.
+
+117 unittest methods pass with real native QScintilla under Qt5 and
+Qt6 on Linux offscreen. Compilation passes. The original 118 predicate
+witnesses remain, and new regressions check actual Deal union coverage,
+duplicate declarations and a Boolean diagnostic line. Native Windows,
+physical desktop clipboard/IME behavior and large-document performance
+were not independently retested. Extra checks can increase runtime cost.
+The numerical inventory and exact-duplicate check do not establish
+mathematical independence of all predicates or formal correctness;
+not every new predicate has its own negative witness.

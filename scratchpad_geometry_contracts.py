@@ -499,9 +499,45 @@ _CARETS_IN_DOCUMENT_CHECKS: tuple[
     lambda _: (
         all(a >= 0 for a, _b in _["candidate"].carets) or not _["result"]
     ),
+    # Candidate supplies a typed edit plan.
+    lambda _: isinstance(cast(object, _["candidate"]), TypingPlan),
+    # Candidate positions are endpoint pairs.
+    lambda _: pairs(_["candidate"].carets),
+    # Candidate endpoints are exact integers.
+    lambda _: integers(_["candidate"].carets),
+    # Positions beyond predicted extent must fail.
+    lambda _: (
+        not _["result"]
+        or all(
+            a
+            <= _["length"]
+            + sum(_["size"] - (end - start) for start, end in _["ranges"])
+            for a, _b in _["candidate"].carets
+        )
+    ),
 )
 
 
+# Candidate supplies a typed edit plan.
+@deal.pre(
+    _CARETS_IN_DOCUMENT_CHECKS[11],
+    message="candidate supplies a typed edit plan",
+)
+# Candidate positions are endpoint pairs.
+@deal.pre(
+    _CARETS_IN_DOCUMENT_CHECKS[12],
+    message="candidate positions are endpoint pairs",
+)
+# Candidate endpoints are exact integers.
+@deal.pre(
+    _CARETS_IN_DOCUMENT_CHECKS[13],
+    message="candidate endpoints are exact integers",
+)
+# Positions beyond predicted extent must fail.
+@deal.ensure(
+    _CARETS_IN_DOCUMENT_CHECKS[14],
+    message="positions beyond predicted extent must fail",
+)
 # Perform computation only; do not access clipboard, files or network.
 @deal.has()
 # Valid inputs must complete without raising an application exception.
@@ -602,9 +638,56 @@ _MIDDLE_SEGMENTS_CHECKS: tuple[Callable[[_MiddleSegmentsSpec], bool], ...] = (
         or _["ranges"][1][0] != _["ranges"][1][1]
         or _["result"]
     ),
+    # Source slice starts cannot precede document.
+    lambda _: all(a >= 0 for a, _b in _["ranges"]),
+    # Source slice ends cannot exceed document.
+    lambda _: all(b <= len(_["data"]) for _a, b in _["ranges"]),
+    # Accepted middle bytes preserve concatenated slice.
+    lambda _: (
+        not _["result"]
+        or _["candidate"][
+            _["ranges"][0][1] - _["ranges"][0][0]: sum(
+                b - a for a, b in _["ranges"][:-1]
+            )
+        ]
+        == b"".join(_["data"][a:b] for a, b in _["ranges"][1:-1])
+        if len(_["ranges"]) > 2
+        else True
+    ),
+    # Matching concatenated middle bytes are accepted.
+    lambda _: (
+        len(_["ranges"]) <= 2
+        or _["result"]
+        or _["candidate"][
+            _["ranges"][0][1] - _["ranges"][0][0]: sum(
+                b - a for a, b in _["ranges"][:-1]
+            )
+        ]
+        != b"".join(_["data"][a:b] for a, b in _["ranges"][1:-1])
+    ),
 )
 
 
+# Source slice starts cannot precede document.
+@deal.pre(
+    _MIDDLE_SEGMENTS_CHECKS[9],
+    message="source slice starts cannot precede document",
+)
+# Source slice ends cannot exceed document.
+@deal.pre(
+    _MIDDLE_SEGMENTS_CHECKS[10],
+    message="source slice ends cannot exceed document",
+)
+# Accepted middle bytes preserve concatenated slice.
+@deal.ensure(
+    _MIDDLE_SEGMENTS_CHECKS[11],
+    message="accepted middle bytes preserve concatenated slice",
+)
+# Matching concatenated middle bytes are accepted.
+@deal.ensure(
+    _MIDDLE_SEGMENTS_CHECKS[12],
+    message="matching concatenated middle bytes are accepted",
+)
 # Perform computation only; do not access clipboard, files or network.
 @deal.has()
 # Valid inputs must complete without raising an application exception.

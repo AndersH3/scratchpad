@@ -4,7 +4,10 @@ from typing import Protocol
 from scratchpad_core import Range
 from scratchpad_qt import QtGui, QtWidgets
 
-__all__ = ["ClipboardAccess", "ClipboardState", "EditorState", "WindowState"]
+__all__ = [
+    "ClipboardAccess", "ClipboardState", "EditorState",
+    "TransactionWindow", "WindowState",
+]
 
 
 # Describe the clipboard boundary without a runtime implementation.
@@ -38,12 +41,20 @@ class EditorState(Protocol):
     def raw_ranges(self) -> list[Range]: ...
 
 
-class WindowState(Protocol):
-    """Public Qt and scratchpad state consumed by window predicates."""
+class TransactionWindow(Protocol):
+    """Read-only tab and clipboard capabilities needed by transactions."""
 
     @property
-    # Expose Qt tabs for read-only state validation.
+    # Expose the native tab container for transaction origin checks.
     def tabs(self) -> QtWidgets.QTabWidget: ...
+
+    @property
+    # Expose the clipboard backend without requiring other window controls.
+    def clipboard(self) -> ClipboardAccess: ...
+
+
+class WindowState(TransactionWindow, Protocol):
+    """Public Qt and scratchpad state consumed by window predicates."""
 
     buttons: dict[str, QtWidgets.QPushButton]
     arrow_buttons: dict[str, QtWidgets.QPushButton]

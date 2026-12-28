@@ -22,126 +22,6 @@ if TYPE_CHECKING:
     from scratchpad_types import ClipboardState
 
 
-class _ApplicationExistsSpec(TypedDict):
-    """Deal argument namespace for application_exists."""
-
-    result: bool
-
-
-_APPLICATION_EXISTS_CHECKS: tuple[
-    Callable[[_ApplicationExistsSpec], bool], ...
-] = (
-    # Return an actual Boolean.
-    lambda _: isinstance(cast(object, _["result"]), bool),
-    # No Qt application means no GUI application.
-    lambda _: QtWidgets.QApplication.instance() is not None or not _["result"],
-    # A GUI application instance must be recognized.
-    lambda _: (
-        not isinstance(
-            QtWidgets.QApplication.instance(), QtWidgets.QApplication
-        )
-        or _["result"]
-    ),
-    # A non-GUI core application cannot authorize widget construction.
-    lambda _: (
-        QtWidgets.QApplication.instance() is None
-        or isinstance(
-            QtWidgets.QApplication.instance(), QtWidgets.QApplication
-        )
-        or not _["result"]
-    ),
-)
-
-
-# Read native Qt state without changing clipboard or document contents.
-@deal.has("global")
-# A non-GUI core application cannot authorize widget construction.
-@deal.ensure(
-    _APPLICATION_EXISTS_CHECKS[3],
-    message="a non-gui core application cannot authorize widget construction",
-)
-# A GUI application instance must be recognized.
-@deal.ensure(
-    _APPLICATION_EXISTS_CHECKS[2],
-    message="a gui application instance must be recognized",
-)
-# No Qt application means no GUI application.
-@deal.ensure(
-    _APPLICATION_EXISTS_CHECKS[1],
-    message="no qt application means no gui application",
-)
-# Return an actual Boolean.
-@deal.ensure(
-    _APPLICATION_EXISTS_CHECKS[0],
-    message="return an actual boolean",
-)
-# Check QApplication rather than permitting native operations before startup.
-def application_exists() -> bool:
-    """Return whether a GUI application exists."""
-    return isinstance(
-        QtWidgets.QApplication.instance(), QtWidgets.QApplication
-    )
-
-
-class _ApplicationThreadSpec(TypedDict):
-    """Deal argument namespace for application_thread."""
-
-    result: bool
-
-
-_APPLICATION_THREAD_CHECKS: tuple[
-    Callable[[_ApplicationThreadSpec], bool], ...
-] = (
-    # Return an actual Boolean.
-    lambda _: isinstance(cast(object, _["result"]), bool),
-    # A missing Qt application has no owner thread.
-    lambda _: QtWidgets.QApplication.instance() is not None or not _["result"],
-    # A successful check identifies the actual Qt owner.
-    lambda _: (
-        not _["result"]
-        or (
-            (app := QtWidgets.QApplication.instance()) is not None
-            and app.thread() == QtCore.QThread.currentThread()
-        )
-    ),
-    # The application owner must receive a positive answer.
-    lambda _: (
-        (app := QtWidgets.QApplication.instance()) is None
-        or app.thread() != QtCore.QThread.currentThread()
-        or _["result"]
-    ),
-)
-
-
-# Read native Qt state without changing clipboard or document contents.
-@deal.has("global")
-# The application owner must receive a positive answer.
-@deal.ensure(
-    _APPLICATION_THREAD_CHECKS[3],
-    message="the application owner must receive a positive answer",
-)
-# A successful check identifies the actual Qt owner.
-@deal.ensure(
-    _APPLICATION_THREAD_CHECKS[2],
-    message="a successful check identifies the actual qt owner",
-)
-# A missing Qt application has no owner thread.
-@deal.ensure(
-    _APPLICATION_THREAD_CHECKS[1],
-    message="a missing qt application has no owner thread",
-)
-# Return an actual Boolean.
-@deal.ensure(
-    _APPLICATION_THREAD_CHECKS[0],
-    message="return an actual boolean",
-)
-# Qt widget construction and clipboard operations must use the GUI thread.
-def application_thread() -> bool:
-    """Compare the current thread against the application's affinity."""
-    app = QtWidgets.QApplication.instance()
-    return app is not None and app.thread() == QtCore.QThread.currentThread()
-
-
 class _Utf8Spec(TypedDict):
     """Deal argument namespace for utf8."""
 
@@ -442,9 +322,14 @@ class _AppPrePredicates(TypedDict):
 
 APP_PRE: _AppPrePredicates = {
     # Qt application exists.
-    "p_01": lambda _: application_exists(),
+    "p_01": lambda _: isinstance(
+        QtWidgets.QApplication.instance(), QtWidgets.QApplication
+    ),
     # Construction runs on the Qt application thread.
-    "p_02": lambda _: application_thread(),
+    "p_02": lambda _: (
+        (app := QtWidgets.QApplication.instance()) is not None
+        and app.thread() == QtCore.QThread.currentThread()
+    ),
 }
 
 

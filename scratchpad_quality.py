@@ -30,9 +30,18 @@ from scratchpad_reports import (
 )
 
 __all__ = [
-    "ANALYZERS", "NATIVE_QT_MODULES", "Analyzer", "analysis_files",
-    "approved_flake8", "approved_pylint", "callback_line", "main",
-    "report_count", "report_counts", "report_object", "run_analyzer",
+    "ANALYZERS",
+    "NATIVE_QT_MODULES",
+    "Analyzer",
+    "analysis_files",
+    "approved_flake8",
+    "approved_pylint",
+    "callback_line",
+    "main",
+    "report_count",
+    "report_counts",
+    "report_object",
+    "run_analyzer",
     "validate_summary",
 ]
 
@@ -104,9 +113,45 @@ _ANALYSIS_FILES_CHECKS: tuple[Callable[[_AnalysisFilesSpec], bool], ...] = (
     lambda _: all(
         Path(p).parent in (Path("."), Path("tests")) for p in _["result"]
     ),
+    # Returned entries identify regular files.
+    lambda _: all((ROOT / path).is_file() for path in _["result"]),
+    # All root Python files are analyzed.
+    lambda _: (
+        {p.name for p in ROOT.iterdir() if p.is_file() and p.suffix == ".py"}
+        <= set(_["result"])
+    ),
+    # All direct test Python files are analyzed.
+    lambda _: (
+        {
+            str(p.relative_to(ROOT))
+            for p in (ROOT / "tests").iterdir()
+            if p.is_file() and p.suffix == ".py"
+        }
+        <= set(_["result"])
+    ),
+    # Source names are not command options.
+    lambda _: all(not name.startswith("-") for name in _["result"]),
 )
 
 
+# Returned entries identify regular files.
+@deal.ensure(
+    _ANALYSIS_FILES_CHECKS[6],
+    message="returned entries identify regular files",
+)
+# All root Python files are analyzed.
+@deal.ensure(
+    _ANALYSIS_FILES_CHECKS[7], message="all root Python files are analyzed"
+)
+# All direct test Python files are analyzed.
+@deal.ensure(
+    _ANALYSIS_FILES_CHECKS[8],
+    message="all direct test Python files are analyzed",
+)
+# Source names are not command options.
+@deal.ensure(
+    _ANALYSIS_FILES_CHECKS[9], message="source names are not command options"
+)
 # Read filesystem names only; do not write files or launch tools.
 @deal.has("read", "global")
 # All returned paths belong to the root or tests directory.
@@ -146,6 +191,7 @@ def analysis_files() -> list[str]:
         str(p.relative_to(ROOT))
         for pattern in ("*.py", "tests/*.py")
         for p in ROOT.glob(pattern)
+        if p.is_file()
     )
 
 
@@ -175,9 +221,67 @@ _RUN_ANALYZER_CHECKS: tuple[Callable[[_RunAnalyzerSpec], bool], ...] = (
     lambda _: _["analyzer"].name.isidentifier(),
     # Return an actual Boolean.
     lambda _: isinstance(cast(object, _["result"]), bool),
+    # Analyzer uses a pinned configured command.
+    lambda _: _["analyzer"] in ANALYZERS,
+    # Invocation has no empty command options.
+    lambda _: all(
+        isinstance(cast(object, arg), str) and arg
+        for arg in _["analyzer"].args
+    ),
+    # Invocation options have no NUL bytes.
+    lambda _: all("\x00" not in arg for arg in _["analyzer"].args),
+    # Source arguments cannot be command options.
+    lambda _: all(not path.startswith("-") for path in _["files"]),
+    # Source arguments contain no NUL byte.
+    lambda _: all("\x00" not in path for path in _["files"]),
+    # Source arguments are unique.
+    lambda _: len(set(_["files"])) == len(_["files"]),
+    # Source arguments remain project relative.
+    lambda _: all(
+        not Path(path).is_absolute() and ".." not in Path(path).parts
+        for path in _["files"]
+    ),
+    # Every requested source is a Python file.
+    lambda _: all(
+        Path(path).suffix == ".py" and (ROOT / path).is_file()
+        for path in _["files"]
+    ),
 )
 
 
+# Analyzer uses a pinned configured command.
+@deal.pre(
+    _RUN_ANALYZER_CHECKS[7],
+    message="analyzer uses a pinned configured command",
+)
+# Invocation has no empty command options.
+@deal.pre(
+    _RUN_ANALYZER_CHECKS[8], message="invocation has no empty command options"
+)
+# Invocation options have no NUL bytes.
+@deal.pre(
+    _RUN_ANALYZER_CHECKS[9], message="invocation options have no NUL bytes"
+)
+# Source arguments cannot be command options.
+@deal.pre(
+    _RUN_ANALYZER_CHECKS[10],
+    message="source arguments cannot be command options",
+)
+# Source arguments contain no NUL byte.
+@deal.pre(
+    _RUN_ANALYZER_CHECKS[11], message="source arguments contain no NUL byte"
+)
+# Source arguments are unique.
+@deal.pre(_RUN_ANALYZER_CHECKS[12], message="source arguments are unique")
+# Source arguments remain project relative.
+@deal.pre(
+    _RUN_ANALYZER_CHECKS[13],
+    message="source arguments remain project relative",
+)
+# Every requested source is a Python file.
+@deal.pre(
+    _RUN_ANALYZER_CHECKS[14], message="every requested source is a Python file"
+)
 # Permit subprocess execution, report output and interpreter state.
 @deal.has("io", "global", "syscall")
 # Return an actual Boolean.

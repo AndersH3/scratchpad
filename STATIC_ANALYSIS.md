@@ -1098,3 +1098,65 @@ offscreen using the installed real QScintilla and Deal. Source compilation
 and stub-specific Ruff/Flake8 checks also passed (with the same Qt naming
 diagnostic when the executable files are included). Native Windows
 was not rerun in this environment for cycle 12.
+
+## Cycle 13: fifteen-contract migration (2026-12-28)
+
+Parent: `dadbefdfeee25acdef2c9c70eee07761cffb731b93cb23ce5647d802faa9181b`.
+
+The owner requested a minimum of fifteen meaningful, non-tautological,
+non-duplicate contracts on every executable named function. On being
+asked about very small helpers, the owner specifically approved replacing
+redundant helpers with library operations, applying 15+ wherever
+meaningful, and recording the remaining blockers without artificial
+contracts. The target is not universally attained.
+
+There are 79 executable named functions (previously 84); 42 meet 15+
+(previously 14), 37 fall short, and 945 individually commented direct
+Deal attachments (previously 685). The audit now rejects unclassified
+functions, losses below recorded floors, exact duplicate decorator
+expressions and duplicate messages. It checks runtime attachment counts
+and the separately instantiated native closure. The full shortfall
+inventory and per-function rationales are in CONTRACTS.md.
+
+Changes include independently checked editor UTF-8 byte and selection
+geometry, native configuration, tabs and toolbar state, tab-local
+clipboard transaction postconditions, reusable range-source coverage,
+line-envelope and report verification. Clipboard transactions are moved
+to scratchpad_transactions.py without wrappers; checks read no extra
+clipboard payload. Standard-library identity comparison and Qt's
+application/thread queries replace three tiny helpers. One native
+navigation/edit lookup table replaces two keyboard helpers while the
+original independent policy checks remain. The quality file inventory
+ignores non-file .py paths; the narrowly approved Pylint diagnostic
+requires an exact integer line, not a JSON Boolean. Type-only
+TransactionWindow describes the two native window capabilities without
+an executable protocol body. Qt clicked(bool) requires the retained
+signal adapter; replacing it with an unadapted partial was tested and
+failed because of Qt's extra clicked argument.
+
+117 unittest methods pass with real native QScintilla under Qt5 and
+Qt6 on Linux offscreen. Compilation passes. The original 118 predicate
+witnesses remain, and new regressions check actual Deal union coverage,
+duplicate declarations and a Boolean diagnostic line. Native Windows,
+physical desktop clipboard/IME behavior and large-document performance
+were not independently retested. Extra checks can increase runtime cost.
+The numerical inventory and exact-duplicate check do not establish
+mathematical independence of all predicates or formal correctness;
+not every new predicate has its own negative witness.
+
+### Combined analyzer comparison
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+The approved findings are the one exact required Qt eventFilter method
+name in each of Pylint and Flake8. No broad suppression or new
+exception. The same pinned tool versions and gate were used. Zero
+actionable findings cannot be reduced further. Scope has grown by
+three root-level Python files; raw counts remain visible. The final
+gate returns zero.

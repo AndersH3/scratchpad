@@ -25,10 +25,9 @@ from scratchpad_key_helpers import (
     ARROWS,
     EDIT_KEYS,
     KEYPAD_ARROW_DIGITS,
+    NATIVE_COMMANDS,
     NAVIGATION,
     SHORTCUTS,
-    _native_edit,
-    _native_navigation,
     _ordinary_text,
     _same_ascii_letter,
     _shortcut,
@@ -52,14 +51,30 @@ from scratchpad_qt import (
 )
 
 __all__ = [
-    "ACTIONS", "ARROWS", "ARROW_KEYS",
-    "EDIT_KEYS", "KEYPAD_ARROW_DIGITS", "NAVIGATION",
-    "SHORTCUTS", "Event", "Key",
-    "KeyEvent", "Mod", "ModifierFlags",
-    "Qsci", "Qt", "QtCore",
-    "QtGui", "QtWidgets", "Route",
-    "S", "accepts_text", "enum_value",
-    "is_keypad_navigation", "route_key", "sip",
+    "ACTIONS",
+    "ARROWS",
+    "ARROW_KEYS",
+    "EDIT_KEYS",
+    "KEYPAD_ARROW_DIGITS",
+    "NAVIGATION",
+    "SHORTCUTS",
+    "Event",
+    "Key",
+    "KeyEvent",
+    "Mod",
+    "ModifierFlags",
+    "Qsci",
+    "Qt",
+    "QtCore",
+    "QtGui",
+    "QtWidgets",
+    "Route",
+    "S",
+    "accepts_text",
+    "enum_value",
+    "is_keypad_navigation",
+    "route_key",
+    "sip",
 ]
 
 
@@ -698,8 +713,18 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
                     and (not event.keypad_navigation)
                 )
             )
-            and (not _native_navigation(event.key, event.modifier_flags))
-            and (not _native_edit(event.key, event.modifier_flags))
+            and (
+                not (
+                    event.key in NAVIGATION and event.modifier_flags in _PLAIN
+                )
+            )
+            and (
+                not (
+                    event.key in EDIT_KEYS
+                    and enum_value(event.modifier_flags)
+                    == enum_value(NO_MODIFIER)
+                )
+            )
             and (
                 not accepts_text(event.value, event.key, event.modifier_flags)
             )
@@ -718,8 +743,18 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
                     and (not event.keypad_navigation)
                 )
             )
-            and (not _native_navigation(event.key, event.modifier_flags))
-            and (not _native_edit(event.key, event.modifier_flags))
+            and (
+                not (
+                    event.key in NAVIGATION and event.modifier_flags in _PLAIN
+                )
+            )
+            and (
+                not (
+                    event.key in EDIT_KEYS
+                    and enum_value(event.modifier_flags)
+                    == enum_value(NO_MODIFIER)
+                )
+            )
             and accepts_text(event.value, event.key, event.modifier_flags)
         )
         or result == ("text", event.value)
@@ -727,7 +762,10 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
     # Return the mapped native edit command for permitted Return or Tab events.
     "ensure_09": lambda event, result: (
         not (
-            _native_edit(event.key, event.modifier_flags)
+            (
+                event.key in EDIT_KEYS
+                and enum_value(event.modifier_flags) == enum_value(NO_MODIFIER)
+            )
             and (event.enabled or not event.keypad_navigation)
         )
         or result == ("native", EDIT_KEYS[event.key])
@@ -736,7 +774,7 @@ _ROUTE_KEY_PREDICATES: _RouteKeyPredicates = {
     # navigation is allowed.
     "ensure_10": lambda event, result: (
         not (
-            _native_navigation(event.key, event.modifier_flags)
+            (event.key in NAVIGATION and event.modifier_flags in _PLAIN)
             and (
                 event.enabled
                 or (
@@ -905,12 +943,12 @@ def route_key(event: KeyEvent) -> Route:
         # Disabled commands must not fall through to text or native editing.
         if event.enabled and (action == "backspace" or not event.repeat):
             return "action", action
-    elif _native_navigation(event.key, event.modifier_flags):
-        return "native", NAVIGATION[event.key][
-            event.modifier_flags == Mod.ShiftModifier
-        ]
-    elif _native_edit(event.key, event.modifier_flags):
-        return "native", EDIT_KEYS[event.key]
+    elif event.modifier_flags in _PLAIN and (
+        message := NATIVE_COMMANDS.get(
+            (event.key, cast(bool, event.modifier_flags == Mod.ShiftModifier))
+        )
+    ) is not None:
+        return "native", message
     elif accepts_text(event.value, event.key, event.modifier_flags):
         return "text", event.value
     return "ignore", None

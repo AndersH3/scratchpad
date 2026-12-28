@@ -47,9 +47,99 @@ _CONTENT_LINES_CHECKS: tuple[Callable[[_ContentLinesSpec], bool], ...] = (
         b"\n".join(_["result"])
         in _["data"].replace(b"\r\n", b"\n").replace(b"\r", b"\n")
     ),
+    # First retained line matches source body.
+    lambda _: (
+        not _["result"]
+        or _["result"][0]
+        == next(
+            (
+                line
+                for line in _["data"].splitlines()
+                if line.strip(HORIZONTAL)
+            ),
+            b"",
+        )
+    ),
+    # Last retained line matches source body.
+    lambda _: (
+        not _["result"]
+        or _["result"][-1]
+        == next(
+            (
+                line
+                for line in reversed(_["data"].splitlines())
+                if line.strip(HORIZONTAL)
+            ),
+            b"",
+        )
+    ),
+    # Retained line count matches nonblank envelope.
+    lambda _: (
+        len(_["result"])
+        == (
+            max(indices) - min(indices) + 1
+            if (
+                indices := [
+                    i
+                    for i, line in enumerate(_["data"].splitlines())
+                    if line.strip(HORIZONTAL)
+                ]
+            )
+            else 0
+        )
+    ),
+    # Interior blank lines retain horizontal bytes.
+    lambda _: (
+        not _["result"]
+        or [line for line in _["result"] if not line.strip(HORIZONTAL)]
+        == [
+            line
+            for line in _["data"].splitlines()[
+                next(
+                    i
+                    for i, line in enumerate(_["data"].splitlines())
+                    if line.strip(HORIZONTAL)
+                ): len(_["data"].splitlines())
+                - next(
+                    i
+                    for i, line in enumerate(reversed(_["data"].splitlines()))
+                    if line.strip(HORIZONTAL)
+                )
+            ]
+            if not line.strip(HORIZONTAL)
+        ]
+    ),
+    # Meaningful lines remain in original order.
+    lambda _: (
+        [line for line in _["result"] if line.strip(HORIZONTAL)]
+        == [line for line in _["data"].splitlines() if line.strip(HORIZONTAL)]
+    ),
 )
 
 
+# First retained line matches source body.
+@deal.ensure(
+    _CONTENT_LINES_CHECKS[8], message="first retained line matches source body"
+)
+# Last retained line matches source body.
+@deal.ensure(
+    _CONTENT_LINES_CHECKS[9], message="last retained line matches source body"
+)
+# Retained line count matches nonblank envelope.
+@deal.ensure(
+    _CONTENT_LINES_CHECKS[10],
+    message="retained line count matches nonblank envelope",
+)
+# Interior blank lines retain horizontal bytes.
+@deal.ensure(
+    _CONTENT_LINES_CHECKS[11],
+    message="interior blank lines retain horizontal bytes",
+)
+# Meaningful lines remain in original order.
+@deal.ensure(
+    _CONTENT_LINES_CHECKS[12],
+    message="meaningful lines remain in original order",
+)
 # Perform computation only; do not access clipboard, files or network.
 @deal.has()
 # Valid inputs must complete without raising an application exception.
@@ -337,50 +427,6 @@ def pairs(ranges: Iterable[object]) -> bool:
     )
 
 
-class _ExactIntSpec(TypedDict):
-    """Deal argument namespace for exact_int."""
-
-    value: object
-    result: bool
-
-
-_EXACT_INT_CHECKS: tuple[Callable[[_ExactIntSpec], bool], ...] = (
-    # Return an actual Boolean.
-    lambda _: isinstance(cast(object, _["result"]), bool),
-    # Accept genuine integers.
-    lambda _: not is_(type(_["value"]), int) or _["result"],
-    # Reject every noninteger type including bool.
-    lambda _: is_(type(_["value"]), int) or not _["result"],
-)
-
-
-# Perform computation only; do not access clipboard, files or network.
-@deal.has()
-# Valid inputs must complete without raising an application exception.
-@deal.raises()
-# Reject every noninteger type including bool.
-@deal.ensure(
-    _EXACT_INT_CHECKS[2],
-    message="reject every noninteger type including bool",
-)
-# Accept genuine integers.
-@deal.ensure(
-    _EXACT_INT_CHECKS[1],
-    message="accept genuine integers",
-)
-# Return an actual Boolean.
-@deal.ensure(
-    _EXACT_INT_CHECKS[0],
-    message="return an actual boolean",
-)
-# Require genuine built-in integers at native geometry boundaries.
-def exact_int(value: object) -> bool:
-    """Reject bool and integer subclasses at byte-coordinate boundaries."""
-    # Exact type *identity*, not isinstance() or type equality: a subclass
-    # may override arithmetic, and a metaclass may overload equality.
-    return is_(type(value), int)
-
-
 class _IntegersSpec(TypedDict):
     """Deal argument namespace for integers."""
 
@@ -438,7 +484,7 @@ _INTEGERS_CHECKS: tuple[Callable[[_IntegersSpec], bool], ...] = (
 def integers(ranges: Ranges) -> bool:
     """Require exact integer offsets, excluding booleans and subclasses."""
     # bool is a subclass of int, but it is not a valid byte coordinate.
-    return all(map(exact_int, chain.from_iterable(ranges)))
+    return all(is_(type(value), int) for value in chain.from_iterable(ranges))
 
 
 class _SeparateSpec(TypedDict):

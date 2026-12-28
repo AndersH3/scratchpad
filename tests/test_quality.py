@@ -28,11 +28,14 @@ from scratchpad_quality import (
 def pylint_callback(line: int) -> dict[str, object]:
     """Provide a representative raw record from the pinned Pylint."""
     return {
-        "path": "scratchpad_editor.py", "obj": "Editor.eventFilter",
-        "messageId": "C0103", "line": line, "type": "convention",
+        "path": "scratchpad_editor.py",
+        "obj": "Editor.eventFilter",
+        "messageId": "C0103",
+        "line": line,
+        "type": "convention",
         "symbol": "invalid-name",
         "message": (
-            "Method name \"eventFilter\" doesn't conform to snake_case "
+            'Method name "eventFilter" doesn\'t conform to snake_case '
             "naming style"
         ),
     }
@@ -46,40 +49,57 @@ def valid_reports(
     """Independent fixture for each pinned tool's required report fields."""
     files = len(analysis_files())
     return (
-        json.dumps({
-            "messages": pylint_records,
-            "statistics": {
-                "messageTypeCount": {
-                    "fatal": 0, "error": 0, "warning": 0, "refactor": 0,
-                    "convention": len(pylint_records), "info": 0,
+        json.dumps(
+            {
+                "messages": pylint_records,
+                "statistics": {
+                    "messageTypeCount": {
+                        "fatal": 0,
+                        "error": 0,
+                        "warning": 0,
+                        "refactor": 0,
+                        "convention": len(pylint_records),
+                        "info": 0,
+                    },
+                    "modulesLinted": files + 2,
                 },
-                "modulesLinted": files + 2,
-            },
-        }),
-        json.dumps({
-            "messages": [],
-            "summary": {
-                "message_count": 0,
-                "tools": [
-                    "dodgy", "mccabe", "profile-validator", "pycodestyle",
-                    "pyflakes", "pylint",
-                ],
-            },
-            "profile": {"pylint": {"options": {
-                "extension-pkg-allow-list": (
-                    "PyQt5.QtCore,PyQt5.QtGui,PyQt5.QtWidgets,PyQt5.Qsci,"
-                    "PyQt5.sip,PyQt5.QtTest,PyQt6.QtCore,PyQt6.QtGui,"
-                    "PyQt6.QtWidgets,PyQt6.Qsci,PyQt6.sip,PyQt6.QtTest"
-                ),
-            }}},
-        }),
-        json.dumps({
-            "generalDiagnostics": [],
-            "summary": {
-                "filesAnalyzed": files, "errorCount": 0,
-                "warningCount": 0, "informationCount": 0,
-            },
-        }),
+            }
+        ),
+        json.dumps(
+            {
+                "messages": [],
+                "summary": {
+                    "message_count": 0,
+                    "tools": [
+                        "dodgy", "mccabe", "profile-validator",
+                        "pycodestyle", "pyflakes", "pylint",
+                    ],
+                },
+                "profile": {
+                    "pylint": {
+                        "options": {
+                            "extension-pkg-allow-list": (
+                                "PyQt5.QtCore,PyQt5.QtGui,PyQt5.QtWidgets,"
+                                "PyQt5.Qsci,PyQt5.sip,PyQt5.QtTest,"
+                                "PyQt6.QtCore,PyQt6.QtGui,PyQt6.QtWidgets,"
+                                "PyQt6.Qsci,PyQt6.sip,PyQt6.QtTest"
+                            ),
+                        }
+                    }
+                },
+            }
+        ),
+        json.dumps(
+            {
+                "generalDiagnostics": [],
+                "summary": {
+                    "filesAnalyzed": files,
+                    "errorCount": 0,
+                    "warningCount": 0,
+                    "informationCount": 0,
+                },
+            }
+        ),
         "[]",
         flake8,
     )
@@ -114,13 +134,24 @@ class QualityTests(unittest.TestCase):
         self.assertTrue(approved_pylint(good, 305))
         self.assertFalse(approved_pylint(good, None))
         for key, wrong in (
-            ("path", "other.py"), ("obj", "Other.eventFilter"),
-            ("messageId", "E0103"), ("line", 304),
-            ("symbol", "other"), ("type", "error"),
+            ("path", "other.py"),
+            ("obj", "Other.eventFilter"),
+            ("messageId", "E0103"),
+            ("line", 304),
+            ("symbol", "other"),
+            ("type", "error"),
             ("message", "A different naming finding"),
         ):
             with self.subTest(key=key):
                 self.assertFalse(approved_pylint({**good, key: wrong}, 305))
+
+    # JSON Boolean values compare equal to the integers zero and one in Python.
+    def test_pylint_line_must_be_exact_integer(self) -> None:
+        """Never approve a Boolean masquerading as a diagnostic line."""
+        self.assertTrue(approved_pylint(pylint_callback(1), 1))
+        self.assertFalse(
+            approved_pylint({**pylint_callback(1), "line": True}, 1)
+        )
 
     # Challenge location, text and duplicate handling without weakening the
     # approved exception.
@@ -133,13 +164,13 @@ class QualityTests(unittest.TestCase):
         self.assertTrue(approved_flake8(good, 305))
         self.assertFalse(approved_flake8(good, None))
         for old, new in (
-            ("scratchpad_editor.py", "tests/test_example.py"), ("305", "306"),
-            ("N802", "E802"), ("eventFilter", "keyPressEvent"),
+            ("scratchpad_editor.py", "tests/test_example.py"),
+            ("305", "306"),
+            ("N802", "E802"),
+            ("eventFilter", "keyPressEvent"),
         ):
             with self.subTest(old=old):
-                self.assertFalse(
-                    approved_flake8(good.replace(old, new), 305)
-                )
+                self.assertFalse(approved_flake8(good.replace(old, new), 305))
         self.assertEqual(
             report_counts(ANALYZERS[-1], good + "\nextra finding", 305),
             (2, 1),
@@ -170,15 +201,20 @@ class QualityTests(unittest.TestCase):
             with self.subTest(tool=analyzer.name):
                 reports = [
                     subprocess.CompletedProcess(
-                        [entry.name], 2 if i == index else 0, output, "",
+                        [entry.name],
+                        2 if i == index else 0,
+                        output,
+                        "",
                     )
                     for i, (entry, output) in enumerate(
                         zip(ANALYZERS, outputs, strict=True)
                     )
                 ]
                 with (
-                    patch("scratchpad_quality.subprocess.run",
-                          side_effect=reports) as runner,
+                    patch(
+                        "scratchpad_quality.subprocess.run",
+                        side_effect=reports,
+                    ) as runner,
                     redirect_stdout(io.StringIO()),
                     redirect_stderr(io.StringIO()),
                 ):
@@ -196,13 +232,13 @@ class QualityTests(unittest.TestCase):
             "function name 'eventFilter' should be lowercase"
         )
         for extra in (False, True):
-            outputs = valid_reports(
-                [item, item] if extra else [item], flake8
-            )
+            outputs = valid_reports([item, item] if extra else [item], flake8)
             reports = [
                 subprocess.CompletedProcess(
-                    [entry.name], entry.finding_status if raw else 0,
-                    output, "",
+                    [entry.name],
+                    entry.finding_status if raw else 0,
+                    output,
+                    "",
                 )
                 for entry, output, raw in zip(
                     ANALYZERS, outputs, (1, 0, 0, 0, 1), strict=True
@@ -212,13 +248,14 @@ class QualityTests(unittest.TestCase):
             with (
                 self.subTest(extra=extra),
                 patch("scratchpad_quality.callback_line", return_value=line),
-                patch("scratchpad_quality.subprocess.run",
-                      side_effect=reports),
+                patch(
+                    "scratchpad_quality.subprocess.run", side_effect=reports
+                ),
                 redirect_stdout(out),
             ):
                 self.assertEqual(main(), int(extra))
                 expected = (
-                    f"Raw: {1+int(extra)}; approved: 1; "
+                    f"Raw: {1 + int(extra)}; approved: 1; "
                     + f"actionable: {int(extra)}"
                 )
                 self.assertIn(expected, out.getvalue())
@@ -229,7 +266,8 @@ class QualityTests(unittest.TestCase):
     def test_clean_report_requires_complete_summary(self) -> None:
         """Reject incomplete otherwise clean JSON for summary-based tools."""
         for analyzer, key in zip(
-            ANALYZERS[:3], ("messages", "messages", "generalDiagnostics"),
+            ANALYZERS[:3],
+            ("messages", "messages", "generalDiagnostics"),
             strict=True,
         ):
             with self.subTest(tool=analyzer.name), self.assertRaises(KeyError):
@@ -244,10 +282,12 @@ class QualityTests(unittest.TestCase):
             ANALYZERS[:3],
             ('"error": 0', '"message_count": 0', '"warningCount": 0'),
             ('"error": 1', '"message_count": 1', '"warningCount": 1'),
-            outputs[:3], strict=True,
+            outputs[:3],
+            strict=True,
         ):
             with (
-                self.subTest(tool=analyzer.name), self.assertRaises(ValueError)
+                self.subTest(tool=analyzer.name),
+                self.assertRaises(ValueError),
             ):
                 _ = report_counts(analyzer, output.replace(old, new), None)
 
@@ -263,8 +303,9 @@ class QualityTests(unittest.TestCase):
             # Replace the actual reported file count without relying on a
             # specific current source tree size.
             for wrong in ("-1", "true", '"5"', "0", "1.5"):
-                changed = re.sub(f'"{field}": [0-9]+', f'"{field}": {wrong}',
-                                 output)
+                changed = re.sub(
+                    f'"{field}": [0-9]+', f'"{field}": {wrong}', output
+                )
                 with (
                     self.subTest(tool=analyzer.name, count=wrong),
                     self.assertRaises(ValueError),
@@ -298,8 +339,10 @@ class QualityTests(unittest.TestCase):
         ):
             with (
                 self.subTest(error=failure),
-                patch("scratchpad_quality.subprocess.run",
-                      side_effect=[failure, *reports[1:]]) as runner,
+                patch(
+                    "scratchpad_quality.subprocess.run",
+                    side_effect=[failure, *reports[1:]],
+                ) as runner,
                 redirect_stdout(io.StringIO()) as out,
                 redirect_stderr(io.StringIO()) as err,
             ):

@@ -73,19 +73,28 @@ _CALLBACK_LINE_CHECKS: tuple[Callable[[_CallbackLineSpec], bool], ...] = (
     # Empty source contains no callback.
     lambda _: bool(_["source"].strip()) or _["result"] is None,
     # Source without the required name cannot match.
-    lambda _: _["result"] is None or any(
-        isinstance(node, ast.FunctionDef) and node.name == "eventFilter"
-        for node in ast.walk(ast.parse(_["source"]))
+    lambda _: (
+        _["result"] is None
+        or any(
+            isinstance(node, ast.FunctionDef) and node.name == "eventFilter"
+            for node in ast.walk(ast.parse(_["source"]))
+        )
     ),
     # Source without an Editor class cannot match.
-    lambda _: _["result"] is None or any(
-        isinstance(node, ast.ClassDef) and node.name == "Editor"
-        for node in ast.parse(_["source"]).body
+    lambda _: (
+        _["result"] is None
+        or any(
+            isinstance(node, ast.ClassDef) and node.name == "Editor"
+            for node in ast.parse(_["source"]).body
+        )
     ),
     # Source without an override cannot match.
-    lambda _: _["result"] is None or any(
-        isinstance(node, ast.Name) and node.id == "override"
-        for node in ast.walk(ast.parse(_["source"]))
+    lambda _: (
+        _["result"] is None
+        or any(
+            isinstance(node, ast.Name) and node.id == "override"
+            for node in ast.walk(ast.parse(_["source"]))
+        )
     ),
 )
 
@@ -177,9 +186,75 @@ _APPROVED_PYLINT_CHECKS: tuple[Callable[[_ApprovedPylintSpec], bool], ...] = (
     lambda _: _["item"].get("messageId") == "C0103" or not _["result"],
     # Other source locations cannot be approved.
     lambda _: _["item"].get("line") == _["line"] or not _["result"],
+    # Only invalid-name symbol can be approved.
+    lambda _: not _["result"] or _["item"].get("symbol") == "invalid-name",
+    # Only convention diagnostic can be approved.
+    lambda _: not _["result"] or _["item"].get("type") == "convention",
+    # Only exact callback naming text is approved.
+    lambda _: (
+        not _["result"]
+        or _["item"].get("message")
+        == (
+            'Method name "eventFilter" doesn\'t conform to snake_case '
+            "naming style"
+        )
+    ),
+    # Diagnostic location cannot be a Boolean.
+    lambda _: not _["result"] or is_(type(_["item"].get("line")), int),
+    # Complete approved diagnostic identity must match.
+    lambda _: (
+        _["result"]
+        or _["line"] is None
+        or not (
+            all(
+                _["item"].get(name) == expected
+                for name, expected in (
+                    ("path", "scratchpad_editor.py"),
+                    ("obj", "Editor.eventFilter"),
+                    ("messageId", "C0103"),
+                    ("symbol", "invalid-name"),
+                    ("type", "convention"),
+                    (
+                        "message",
+                        (
+                            'Method name "eventFilter" doesn\'t conform '
+                            "to snake_case naming style"
+                        ),
+                    ),
+                    ("line", _["line"]),
+                )
+            )
+            and is_(type(_["item"].get("line")), int)
+        )
+    ),
 )
 
 
+# Only invalid-name symbol can be approved.
+@deal.ensure(
+    _APPROVED_PYLINT_CHECKS[8],
+    message="only invalid-name symbol can be approved",
+)
+# Only convention diagnostic can be approved.
+@deal.ensure(
+    _APPROVED_PYLINT_CHECKS[9],
+    message="only convention diagnostic can be approved",
+)
+# Only exact callback naming text is approved.
+@deal.ensure(
+    _APPROVED_PYLINT_CHECKS[10],
+    message="only exact callback naming text is approved",
+)
+# Diagnostic location cannot be a Boolean.
+@deal.ensure(
+    _APPROVED_PYLINT_CHECKS[11],
+    message="diagnostic location cannot be a Boolean",
+)
+# Complete approved diagnostic identity must match.
+@deal.ensure(
+    _APPROVED_PYLINT_CHECKS[12],
+    message="complete approved diagnostic identity must match",
+)
 # Perform computation only; do not access clipboard, files or network.
 @deal.has()
 # Valid inputs must complete without raising an application exception.
@@ -240,6 +315,7 @@ def approved_pylint(item: dict[str, object], line: int | None) -> bool:
             'Method name "eventFilter" doesn\'t conform to snake_case '
             "naming style"
         )
+        and is_(type(item.get("line")), int)
         and item.get("line") == line
     )
 
@@ -349,7 +425,8 @@ _REPORT_OBJECT_CHECKS: tuple[Callable[[_ReportObjectSpec], bool], ...] = (
 @deal.raises(TypeError)
 # TypeError is reserved for non-mapping input, not a valid JSON object.
 @deal.reason(
-    TypeError, _REPORT_OBJECT_CHECKS[2],
+    TypeError,
+    _REPORT_OBJECT_CHECKS[2],
     message="type error only for a non-mapping input",
 )
 # Narrow the original JSON object without copying.
@@ -689,9 +766,7 @@ _REPORT_COUNTS_CHECKS: tuple[Callable[[_ReportCountsSpec], bool], ...] = (
 # Perform computation only; do not access clipboard, files or network.
 @deal.has()
 # Propagate invalid report schema or decoding errors to the gate.
-@deal.raises(
-    TypeError, ValueError, KeyError, AttributeError, JSONDecodeError
-)
+@deal.raises(TypeError, ValueError, KeyError, AttributeError, JSONDecodeError)
 # A keyed JSON diagnostic list determines its count.
 @deal.ensure(
     _REPORT_COUNTS_CHECKS[15],

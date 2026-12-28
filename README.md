@@ -287,8 +287,8 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 114 test methods, including real Qt/Scintilla integration,
-the original 118 negative predicate controls, the zero-exemption
+There are 117 test methods, including real Qt/Scintilla integration,
+the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
 [CONTRACTS.md](CONTRACTS.md); runtime checks are not formal proofs.
@@ -320,14 +320,15 @@ native tab shortcuts.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 114 tests also passed under the pinned Qt 6 wheel stack
+platform. All 117 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
 
 ## Source and history
 
-- `scratchpad.py`: native Qt tabbed window, toolbar and clipboard transactions.
+- `scratchpad.py`: native Qt tabbed window and toolbar.
+- `scratchpad_transactions.py`: tab-local clipboard and selection transactions.
 - `scratchpad_editor.py`: native Scintilla editor, clipboard adapter and
   palette conversion (historical imports through `scratchpad` remain).
 - `scratchpad_core.py`: contracted byte/range transformations and TypingPlan.
@@ -339,7 +340,9 @@ behavior.
 - `scratchpad_keys.py`: KeyEvent, Unicode/keypad policy and contracted event routing.
 - `scratchpad_native_contracts.py`, `scratchpad_editor_contracts.py`, and
   `scratchpad_window_contracts.py`: typed native Deal lifecycle, editor
-  and window/clipboard command predicates. Individual decorators are
+  and window/clipboard command predicates, with additional native checks in
+  `scratchpad_editor_invariants.py` and `scratchpad_window_invariants.py`.
+  Individual decorators are
   written directly on each applicable function.
 - `scratchpad_contracts.py` and `scratchpad_contracts.pyi`: direct Deal
   aliases and typed declarations; no executable forwarding functions.
@@ -405,10 +408,13 @@ Every named Python function, predicate lambda and individual Deal
 declaration has an explanatory source comment. Project-authored
 source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license and binary PNG are
-preserved. The scope regression audits **all 84 executable named
-production and development functions**: 14 with 15 or more contracts
-and 70 with at least five. There are **685 attached, individually
-commented Deal contracts**, with **zero named executable exemptions**.
+preserved. The scope regression audits **all 79 executable named
+production and development functions**: 42 have at least fifteen
+contracts; 37 remain below the requested target. There are **945
+individually commented Deal contracts**. Five redundant functions
+were removed. The shortfalls are individually enumerated with
+their count and reason; no artificial padding is used to claim
+complete compliance.
 Type-only interface signatures live in stubs; tests and anonymous
 predicate specifications remain outside the executable audit under the
 owner's clarified policy. See [CONTRACTS.md](CONTRACTS.md) for the
@@ -422,11 +428,10 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 12 (local Linux verification): Pylint 1, Prospector 0,
-BasedPyright 0, Ruff 0 and Flake8 1 (raw counts). Both remaining findings
-are the repository-owner-approved Qt eventFilter naming exceptions.
-All 114 tests pass on both Qt5 and Qt6, including the audit of 685 Deal
-contracts and explicit scope checks. The developer-only gate
+Cycle 13 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 117 tests passed using
+native Qt5 and Qt6 offscreen widgets, including the audit of 945 Deal
+contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in
 Pylint/Prospector without suppressing member checks or other rules.

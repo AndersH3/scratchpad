@@ -2,227 +2,202 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 12, 2026-12-28)
+## Current contract policy (cycle 13, 2026-12-28)
 
-The repository owner requires **at least fifteen meaningful Deal contracts
-on every nontrivial executable production or development policy, and at
-least five on every smaller concrete function or adapter**. There are
-**zero executable named-function exemptions**. Neither a private name,
-validation role, library-facing role nor development-only role excuses
-a concrete function from this requirement.
+The owner requests **15 or more meaningful, non-tautological,
+non-duplicate Deal contracts per executable named production and
+development function**. In response to a specific question about very
+small functions, the owner authorized eliminating redundant helpers
+using library code, applying 15+ wherever meaningful, and explicitly
+identifying remaining blockers rather than padding counts.
 
-All contracts appear directly on the protected function as individually
-commented Deal decorators. The tests compare each declaration count with
-the installed library's actual runtime introspection, including the local
-active-page callback on two separate native tabs.
+This cycle is a substantial but **incomplete** migration to that target.
+Every executable named function remains covered by direct, individually
+commented Deal decorators; no function is exempt from all contracts.
+The residual shortfalls below are not a permanent five-contract tier.
+Tests compare source declarations to runtime Deal introspection and
+reject unclassified functions, decreases below recorded floors, exact
+duplicate decorator expressions and duplicate diagnostic labels.
+Distinct expressions and labels do not prove semantic independence.
 
-| Tier | Functions | Pre | Ensure | Has | Raises | Reason | Total |
+| Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ nontrivial policies | 14 | 86 | 119 | 14 | 13 | 0 | 232 |
-| 5+ smaller helpers and adapters | 70 | 215 | 182 | 32 | 23 | 1 | 453 |
-| **Total** | 84 | 301 | 301 | 46 | 36 | 1 | 685 |
+| 15+ target reached | 42 | 266 | 390 | 19 | 17 | 0 | 692 |
+| Unresolved shortfalls | 37 | 85 | 128 | 22 | 17 | 1 | 253 |
+| **Total** | 79 | 351 | 518 | 41 | 34 | 1 | 945 |
 
-## Fifteen-contract tier
+Relative to cycle 12 (84 functions, 14 at 15+, 685 contracts),
+five genuinely redundant executable helpers were eliminated, 28 surviving
+functions moved to 15+, and the coverage increased from 16.7% to 53.2%.
+The total increased by 260 direct attachments. Native and library
+operations are used rather than artificial forwarding functions.
 
-The original eight editing and keyboard policies retain all 134 contracts
-and their 118 negative-control witnesses. Six newly contracted algorithms
-verify interval containment, absence of fabricated union length,
-disjointness, native endpoint geometry and analyzer report completeness
-and counts. Their checks address independent input assumptions and
-observable Boolean or report outcomes, not just the number of decorators.
+## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
-|---|---:|---:|---:|---:|---:|---:|
-| `scratchpad_core.normalize` | 1 | 12 | 1 | 1 | 0 | 15 |
-| `scratchpad_core.union_ranges` | 5 | 9 | 1 | 1 | 0 | 16 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `scratchpad.Scratchpad.__init__` | 4 | 13 | 0 | 0 | 0 | 17 |
+| `scratchpad.Scratchpad._activate_tab` | 15 | 0 | 0 | 0 | 0 | 15 |
+| `scratchpad.Scratchpad._build_toolbar` | 4 | 13 | 0 | 0 | 0 | 17 |
+| `scratchpad.Scratchpad._configure_tabs` | 3 | 12 | 0 | 0 | 0 | 15 |
+| `scratchpad.Scratchpad._create_tab` | 3 | 12 | 0 | 0 | 0 | 15 |
+| `scratchpad.Scratchpad._delete_tab` | 3 | 12 | 0 | 0 | 0 | 15 |
+| `scratchpad.Scratchpad._perform` | 4 | 11 | 0 | 0 | 0 | 15 |
+| `scratchpad.Scratchpad.perform` | 4 | 12 | 0 | 0 | 0 | 16 |
+| `scratchpad.Scratchpad.set_shortcuts_enabled` | 4 | 12 | 0 | 0 | 0 | 16 |
 | `scratchpad_core.complement` | 7 | 6 | 1 | 1 | 0 | 15 |
+| `scratchpad_core.merge_ranges` | 4 | 11 | 0 | 0 | 0 | 15 |
+| `scratchpad_core.normalize` | 1 | 12 | 1 | 1 | 0 | 15 |
 | `scratchpad_core.selection_bytes` | 8 | 5 | 1 | 1 | 0 | 15 |
 | `scratchpad_core.typing_carets` | 7 | 10 | 1 | 1 | 0 | 19 |
+| `scratchpad_core.union_ranges` | 5 | 9 | 1 | 1 | 0 | 16 |
+| `scratchpad_editor.Editor.__init__` | 4 | 13 | 0 | 0 | 0 | 17 |
+| `scratchpad_editor.Editor._route_key_event` | 4 | 13 | 0 | 0 | 0 | 17 |
+| `scratchpad_editor.Editor.delete_character` | 4 | 14 | 0 | 0 | 0 | 18 |
+| `scratchpad_editor.Editor.eventFilter` | 2 | 13 | 0 | 0 | 0 | 15 |
+| `scratchpad_editor.Editor.move_cursor` | 5 | 12 | 0 | 0 | 0 | 17 |
+| `scratchpad_editor.Editor.raw_ranges` | 3 | 12 | 0 | 0 | 0 | 15 |
+| `scratchpad_editor.Editor.replace_ranges` | 7 | 9 | 0 | 0 | 0 | 16 |
+| `scratchpad_editor.Editor.set_ranges` | 5 | 11 | 0 | 0 | 0 | 16 |
+| `scratchpad_editor.Editor.type_text` | 5 | 13 | 0 | 0 | 0 | 18 |
+| `scratchpad_geometry_contracts.carets_in_document` | 11 | 4 | 1 | 1 | 0 | 17 |
 | `scratchpad_geometry_contracts.contains_inputs` | 9 | 5 | 1 | 0 | 0 | 15 |
-| `scratchpad_geometry_contracts.no_fabricated_coverage` | 9 | 5 | 1 | 1 | 0 | 16 |
 | `scratchpad_geometry_contracts.disjoint` | 10 | 5 | 1 | 1 | 0 | 17 |
+| `scratchpad_geometry_contracts.middle_segments` | 8 | 5 | 1 | 1 | 0 | 15 |
+| `scratchpad_geometry_contracts.no_fabricated_coverage` | 9 | 5 | 1 | 1 | 0 | 16 |
 | `scratchpad_keys.accepts_text` | 3 | 14 | 1 | 1 | 0 | 19 |
 | `scratchpad_keys.is_keypad_navigation` | 5 | 8 | 1 | 1 | 0 | 15 |
 | `scratchpad_keys.route_key` | 7 | 11 | 1 | 1 | 0 | 20 |
 | `scratchpad_native_contracts.within` | 4 | 9 | 1 | 1 | 0 | 15 |
-| `scratchpad_reports.validate_summary` | 6 | 9 | 1 | 1 | 0 | 17 |
+| `scratchpad_quality.run_analyzer` | 14 | 1 | 1 | 0 | 0 | 16 |
+| `scratchpad_reports.approved_pylint` | 2 | 11 | 1 | 1 | 0 | 15 |
 | `scratchpad_reports.report_counts` | 5 | 11 | 1 | 1 | 0 | 18 |
+| `scratchpad_reports.validate_summary` | 6 | 9 | 1 | 1 | 0 | 17 |
+| `scratchpad_specifications.content_lines` | 1 | 12 | 1 | 1 | 0 | 15 |
+| `scratchpad_transactions._copy_selection` | 15 | 4 | 0 | 0 | 0 | 19 |
+| `scratchpad_transactions._paste` | 14 | 6 | 0 | 0 | 0 | 20 |
+| `scratchpad_transactions.perform_selection_action` | 12 | 4 | 0 | 0 | 0 | 16 |
+| `scratchpad_transactions.swap` | 16 | 6 | 0 | 0 | 0 | 22 |
 
-## Five-contract tier
+## Remaining shortfalls (15+ target not reached)
 
-The remaining 70 functions perform smaller checks, native operations or
-I/O orchestration. The table contains every such function; for example
-`Scratchpad._build_toolbar` retains seven individually commented contracts.
+The following table records **every** function still below 15, its exact
+current count, missing count, and the reason further independent contracts
+were not introduced in this cycle. These are not waivers of all contracts.
+Some may be resolved through future refactoring or better domain models.
 
-| Function | Pre | Ensure | Has | Raises | Reason | Total |
-|---|---:|---:|---:|---:|---:|---:|
-| `scratchpad.Scratchpad.__init__` | 4 | 4 | 0 | 0 | 0 | 8 |
-| `scratchpad.Scratchpad.editor` | 3 | 2 | 0 | 0 | 0 | 5 |
-| `scratchpad.Scratchpad._configure_tabs` | 3 | 4 | 0 | 0 | 0 | 7 |
-| `scratchpad.Scratchpad._build_toolbar` | 4 | 3 | 0 | 0 | 0 | 7 |
-| `scratchpad.Scratchpad._create_tab` | 3 | 3 | 0 | 0 | 0 | 6 |
-| `scratchpad.Scratchpad._create_tab.is_active` | 3 | 2 | 0 | 0 | 0 | 5 |
-| `scratchpad.Scratchpad._delete_tab` | 3 | 3 | 0 | 0 | 0 | 6 |
-| `scratchpad.Scratchpad._activate_tab` | 5 | 0 | 0 | 0 | 0 | 5 |
-| `scratchpad.Scratchpad._button_action` | 5 | 0 | 0 | 0 | 0 | 5 |
-| `scratchpad.Scratchpad._button_arrow` | 5 | 0 | 0 | 0 | 0 | 5 |
-| `scratchpad.Scratchpad.set_shortcuts_enabled` | 4 | 3 | 0 | 0 | 0 | 7 |
-| `scratchpad.Scratchpad.refresh_buttons` | 3 | 2 | 0 | 0 | 0 | 5 |
-| `scratchpad.Scratchpad.perform` | 4 | 1 | 0 | 0 | 0 | 5 |
-| `scratchpad.Scratchpad._perform` | 4 | 1 | 0 | 0 | 0 | 5 |
-| `scratchpad.Scratchpad._perform_selection_action` | 6 | 1 | 0 | 0 | 0 | 7 |
-| `scratchpad.Scratchpad._copy_selection` | 8 | 1 | 0 | 0 | 0 | 9 |
-| `scratchpad.Scratchpad._paste` | 7 | 1 | 0 | 0 | 0 | 8 |
-| `scratchpad.Scratchpad._swap` | 8 | 1 | 0 | 0 | 0 | 9 |
-| `scratchpad.main` | 3 | 1 | 1 | 0 | 0 | 5 |
-| `scratchpad_core.merge_ranges` | 1 | 6 | 0 | 0 | 0 | 7 |
-| `scratchpad_editor.palette_color` | 2 | 4 | 0 | 0 | 0 | 6 |
-| `scratchpad_editor.Clipboard.__init__` | 2 | 3 | 0 | 0 | 0 | 5 |
-| `scratchpad_editor.Clipboard.read` | 3 | 2 | 0 | 0 | 0 | 5 |
-| `scratchpad_editor.Clipboard.write` | 5 | 1 | 0 | 0 | 0 | 6 |
-| `scratchpad_editor.Editor.__init__` | 4 | 4 | 0 | 0 | 0 | 8 |
-| `scratchpad_editor.Editor.apply_palette` | 3 | 3 | 0 | 0 | 0 | 6 |
-| `scratchpad_editor.Editor.length` | 3 | 2 | 0 | 0 | 0 | 5 |
-| `scratchpad_editor.Editor.contents` | 3 | 2 | 0 | 0 | 0 | 5 |
-| `scratchpad_editor.Editor.raw_ranges` | 3 | 3 | 0 | 0 | 0 | 6 |
-| `scratchpad_editor.Editor.ranges` | 3 | 3 | 0 | 0 | 0 | 6 |
-| `scratchpad_editor.Editor.set_ranges` | 5 | 2 | 0 | 0 | 0 | 7 |
-| `scratchpad_editor.Editor.replace_ranges` | 7 | 1 | 0 | 0 | 0 | 8 |
-| `scratchpad_editor.Editor.delete_character` | 4 | 1 | 0 | 0 | 0 | 5 |
-| `scratchpad_editor.Editor.type_text` | 5 | 0 | 0 | 0 | 0 | 5 |
-| `scratchpad_editor.Editor.move_cursor` | 5 | 0 | 0 | 0 | 0 | 5 |
-| `scratchpad_editor.Editor.eventFilter` | 2 | 4 | 0 | 0 | 0 | 6 |
-| `scratchpad_editor.Editor._route_key_event` | 4 | 1 | 0 | 0 | 0 | 5 |
-| `scratchpad_geometry_contracts.carets_in_document` | 8 | 3 | 1 | 1 | 0 | 13 |
-| `scratchpad_geometry_contracts.middle_segments` | 6 | 3 | 1 | 1 | 0 | 11 |
-| `scratchpad_key_helpers.enum_value` | 1 | 3 | 0 | 1 | 0 | 5 |
-| `scratchpad_key_helpers._ordinary_text` | 1 | 3 | 1 | 1 | 0 | 6 |
-| `scratchpad_key_helpers._same_ascii_letter` | 2 | 3 | 1 | 1 | 0 | 7 |
-| `scratchpad_key_helpers._shortcut` | 2 | 3 | 1 | 0 | 0 | 6 |
-| `scratchpad_key_helpers._native_navigation` | 2 | 3 | 1 | 1 | 0 | 7 |
-| `scratchpad_key_helpers._native_edit` | 2 | 3 | 1 | 0 | 0 | 6 |
-| `scratchpad_keys._valid_route` | 0 | 4 | 1 | 1 | 0 | 6 |
-| `scratchpad_keys.KeyEvent.modifier_flags` | 2 | 1 | 1 | 1 | 0 | 5 |
-| `scratchpad_native_contracts.application_exists` | 0 | 4 | 1 | 0 | 0 | 5 |
-| `scratchpad_native_contracts.application_thread` | 0 | 4 | 1 | 0 | 0 | 5 |
-| `scratchpad_native_contracts.utf8` | 1 | 4 | 1 | 1 | 0 | 7 |
-| `scratchpad_qt.native_enum_member` | 3 | 1 | 0 | 1 | 0 | 5 |
-| `scratchpad_quality.analysis_files` | 0 | 6 | 1 | 0 | 0 | 7 |
-| `scratchpad_quality.run_analyzer` | 6 | 1 | 1 | 0 | 0 | 8 |
-| `scratchpad_quality.main` | 3 | 2 | 1 | 0 | 0 | 6 |
-| `scratchpad_reports.callback_line` | 1 | 6 | 1 | 1 | 0 | 9 |
-| `scratchpad_reports.approved_pylint` | 2 | 6 | 1 | 1 | 0 | 10 |
-| `scratchpad_reports.approved_flake8` | 2 | 4 | 1 | 1 | 0 | 8 |
-| `scratchpad_reports.report_object` | 0 | 2 | 1 | 1 | 1 | 5 |
-| `scratchpad_reports.report_count` | 0 | 4 | 1 | 1 | 0 | 6 |
-| `scratchpad_specifications.content_lines` | 1 | 7 | 1 | 1 | 0 | 10 |
-| `scratchpad_specifications.first_body` | 2 | 2 | 1 | 1 | 0 | 6 |
-| `scratchpad_specifications.last_body` | 2 | 2 | 1 | 1 | 0 | 6 |
-| `scratchpad_specifications.middle_bodies` | 2 | 2 | 1 | 1 | 0 | 6 |
-| `scratchpad_specifications.pairs` | 1 | 3 | 1 | 0 | 0 | 5 |
-| `scratchpad_specifications.exact_int` | 0 | 3 | 1 | 1 | 0 | 5 |
-| `scratchpad_specifications.integers` | 2 | 3 | 1 | 1 | 0 | 7 |
-| `scratchpad_specifications.separate` | 3 | 4 | 1 | 1 | 0 | 9 |
-| `scratchpad_specifications.active` | 3 | 3 | 1 | 1 | 0 | 8 |
-| `scratchpad_window_contracts._tab_modes` | 3 | 3 | 1 | 0 | 0 | 7 |
-| `scratchpad_window_contracts._selection_buttons_match` | 3 | 2 | 1 | 0 | 0 | 6 |
+| Function | Current | Missing to 15 | Limitation |
+|---|---:|---:|---|
+| `scratchpad.Scratchpad._button_action` | 5 | 10 | Qt clicked(bool) adapter; direct partial passes an extra argument. |
+| `scratchpad.Scratchpad._button_arrow` | 5 | 10 | Qt clicked(bool) adapter; the native editor owns movement semantics. |
+| `scratchpad.Scratchpad._create_tab.is_active` | 5 | 10 | One page identity comparison; no independent data or state transition. |
+| `scratchpad.Scratchpad.editor` | 5 | 10 | One native current-widget lookup; only identity, liveness and thread checks. |
+| `scratchpad.Scratchpad.refresh_buttons` | 14 | 1 | Only selection and tab-deletion enablement are changed; further checks would constrain unrelated state. |
+| `scratchpad.main` | 5 | 10 | External Qt event loop; arbitrary session state and return codes cannot be predicted. |
+| `scratchpad_editor.Clipboard.__init__` | 5 | 10 | One native clipboard acquisition; no clipboard payload is read. |
+| `scratchpad_editor.Clipboard.read` | 5 | 10 | External clipboard may change; rereading it would create a race. |
+| `scratchpad_editor.Clipboard.write` | 6 | 9 | External clipboard write and verification; subsequent reads may race with owners. |
+| `scratchpad_editor.Editor.apply_palette` | 11 | 4 | Native foreground/background settings; unrelated editor state is not color semantics. |
+| `scratchpad_editor.Editor.contents` | 8 | 7 | Native byte snapshot; arbitrary valid bytes cannot be restricted further. |
+| `scratchpad_editor.Editor.length` | 12 | 3 | One byte-count getter; no independent mutation or prestate. |
+| `scratchpad_editor.Editor.ranges` | 9 | 6 | Canonical range snapshot; remaining checks would repeat coverage and geometry. |
+| `scratchpad_editor.palette_color` | 6 | 9 | Native palette getter with exact RGB result; no additional independent color policy. |
+| `scratchpad_key_helpers._ordinary_text` | 6 | 9 | One text-membership decision, including control-character cases. |
+| `scratchpad_key_helpers._same_ascii_letter` | 7 | 8 | Two input characters and one case-insensitive ASCII comparison. |
+| `scratchpad_key_helpers._shortcut` | 6 | 9 | One lookup of a declared keyboard binding; no separate output fields. |
+| `scratchpad_key_helpers.enum_value` | 5 | 10 | Exact native enum conversion; no independent application policy. |
+| `scratchpad_keys.KeyEvent.modifier_flags` | 5 | 10 | One bitmask extraction; constraining unknown future bits is unsafe. |
+| `scratchpad_keys._valid_route` | 6 | 9 | Small tagged-result shape predicate; extra checks would repeat tag and payload tests. |
+| `scratchpad_native_contracts.utf8` | 7 | 8 | One native decoding validity decision; no restrictions on valid Unicode beyond actual encoding. |
+| `scratchpad_qt.native_enum_member` | 5 | 10 | Qt5/Qt6 compatibility lookup; arbitrary extra enum constraints are unjustified. |
+| `scratchpad_quality.analysis_files` | 11 | 4 | File inventory has ordering, extension and scope checks; additional filters risk omitting files. |
+| `scratchpad_quality.main` | 6 | 9 | External analyzer orchestration and reporting; subprocess outcomes are not predictable. |
+| `scratchpad_reports.approved_flake8` | 8 | 7 | Exact diagnostic text and location; no second independent result. |
+| `scratchpad_reports.callback_line` | 9 | 6 | One AST lookup of the mandatory callback; no independent results beyond location. |
+| `scratchpad_reports.report_count` | 6 | 9 | Counts cannot admit fabricated diagnostic data; only report shape and count are observable. |
+| `scratchpad_reports.report_object` | 5 | 10 | Runtime narrowing of an arbitrary report to an object; no domain fields guaranteed. |
+| `scratchpad_specifications.active` | 8 | 7 | Filter nonempty intervals only; no sorting or normalization requirement. |
+| `scratchpad_specifications.first_body` | 6 | 9 | First line body transformation; no independent data outside the line. |
+| `scratchpad_specifications.integers` | 7 | 8 | One exact-type predicate on endpoints; no numeric bounds implied. |
+| `scratchpad_specifications.last_body` | 6 | 9 | Last line body transformation; no independent data outside the line. |
+| `scratchpad_specifications.middle_bodies` | 6 | 9 | Interior line transformation; preserves line ordering without extra policy. |
+| `scratchpad_specifications.pairs` | 5 | 10 | One structural predicate for endpoint pairs; no semantics for unrelated objects. |
+| `scratchpad_specifications.separate` | 9 | 6 | Ordered interval-separation predicate; no independent extra data. |
+| `scratchpad_window_contracts._selection_buttons_match` | 6 | 9 | One enablement agreement predicate; other toolbar state is separate. |
+| `scratchpad_window_contracts._tab_modes` | 7 | 8 | Window mode agreement predicate across native tabs; no extra mutation. |
 
 ## Complete executable inventory
 
-| Module | Executable named functions | 15+ | 5+ | Contracts |
+| Module | Named functions | 15+ | Below 15 | Contracts |
 |---|---:|---:|---:|---:|
-| `scratchpad` | 19 | 0 | 19 | 119 |
-| `scratchpad_core` | 6 | 5 | 1 | 87 |
-| `scratchpad_editor` | 17 | 0 | 17 | 99 |
-| `scratchpad_geometry_contracts` | 5 | 3 | 2 | 72 |
-| `scratchpad_key_helpers` | 6 | 0 | 6 | 37 |
+| `scratchpad` | 15 | 9 | 6 | 180 |
+| `scratchpad_core` | 6 | 6 | 0 | 95 |
+| `scratchpad_editor` | 17 | 9 | 8 | 211 |
+| `scratchpad_geometry_contracts` | 5 | 5 | 0 | 80 |
+| `scratchpad_key_helpers` | 4 | 0 | 4 | 24 |
 | `scratchpad_keys` | 5 | 3 | 2 | 65 |
-| `scratchpad_native_contracts` | 4 | 1 | 3 | 32 |
+| `scratchpad_native_contracts` | 2 | 1 | 1 | 22 |
 | `scratchpad_qt` | 1 | 0 | 1 | 5 |
-| `scratchpad_quality` | 3 | 0 | 3 | 21 |
-| `scratchpad_reports` | 7 | 2 | 5 | 73 |
-| `scratchpad_specifications` | 9 | 0 | 9 | 62 |
+| `scratchpad_quality` | 3 | 1 | 2 | 33 |
+| `scratchpad_reports` | 7 | 3 | 4 | 78 |
+| `scratchpad_specifications` | 8 | 1 | 7 | 62 |
+| `scratchpad_transactions` | 4 | 4 | 0 | 77 |
 | `scratchpad_window_contracts` | 2 | 0 | 2 | 13 |
-| **Total** | **84** | **14** | **70** | **685** |
+| **Total** | 79 | 42 | 37 | 945 |
 
-The machine-enforced `FIFTEEN` and `FIVE` classifications in
-[tests/test_contract_scope.py](tests/test_contract_scope.py) cover every
-named executable function (including nested functions) in the root-level
-production and development modules. A missing function, an unclassified
-function, a duplicate lexical name, a grouped decorator in place of
-direct contracts, or a mismatch with runtime introspection fails the
-test. The exemption register has been deleted.
-
-### What changed relative to the previous 44 exemptions
-
-- The 30 remaining previously exempt executable validators and developer
-  functions now have direct, individually commented contracts.
-- Three Deal API forwarding functions are removed; the compatibility
-  module now exposes the actual installed decorators directly. Its
-  adjacent `.pyi` describes their typed interface.
-- Two local Boolean predicate helpers are removed: one uses an existing
-  shared Boolean predicate and the other is a single anonymous
-  page-identity specification. The executable page-local callback
-  itself retains five attached contracts.
-- Nine previous protocol signatures are moved into actual type-only stub
-  declarations: seven structural Qt declarations in `scratchpad_types.pyi`
-  and two Deal API declarations in `scratchpad_contracts.pyi`.
-  A new type-only declaration describes Deal's exception-reason decorator.
-  Stub bodies are ellipses, not executable methods raising
-  `NotImplementedError`. A test rejects executable stub function bodies.
-
-The owner explicitly defined the executable audit to exclude test/fixture
-functions, which themselves exercise the contracts, and anonymous
-predicate specifications, which are the expressions being checked. These
-are not exempt concrete application/development functions. They continue
-to require explanatory comments. No runtime protocol methods or Deal
-forwarding functions are hidden behind an exemption.
+The audit covers every named executable function in the root-level
+production/development Python modules. The type-only declarations are
+in .pyi stubs. Tests and anonymous predicate specifications remain
+outside the executable function count as previously specified by the
+owner, but retain source explanations. The local active-tab callback is
+introspected using two actual native pages rather than a source-only count.
 
 ## Source explanation coverage
 
-All authored Python files and type stubs have a file purpose header.
-Each named function or declaration, lambda specification, and individual
-Deal contract has an adjacent explanatory comment. The automated test
-checks locations, not the truth of every English comment.
+All authored Python files, type stubs, documentation and configuration
+have a purpose header. Every named function/declaration, anonymous
+predicate and individual contract has an adjacent explaining comment.
+The automated test checks the locations, not the truth of the English
+comments. The unmodified standardized license text and binary screenshot
+are not Python/source-comment artifacts.
 
 | File | Named functions or declarations | Predicate lambdas | Individual Deal decorators |
 |---|---:|---:|---:|
-| `scratchpad.py` | 19 | 3 | 119 |
+| `scratchpad.py` | 15 | 3 | 180 |
 | `scratchpad_compat.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.py` | 0 | 0 | 0 |
-| `scratchpad_core.py` | 6 | 77 | 87 |
-| `scratchpad_editor.py` | 17 | 0 | 99 |
-| `scratchpad_editor_contracts.py` | 0 | 32 | 0 |
-| `scratchpad_geometry.py` | 0 | 0 | 0 |
-| `scratchpad_geometry_contracts.py` | 5 | 63 | 72 |
-| `scratchpad_key_helpers.py` | 6 | 28 | 37 |
-| `scratchpad_keys.py` | 5 | 55 | 65 |
-| `scratchpad_native_contracts.py` | 4 | 61 | 32 |
-| `scratchpad_qt.py` | 1 | 4 | 5 |
-| `scratchpad_quality.py` | 3 | 18 | 21 |
-| `scratchpad_reports.py` | 7 | 59 | 73 |
-| `scratchpad_specifications.py` | 9 | 45 | 62 |
-| `scratchpad_types.py` | 0 | 0 | 0 |
-| `scratchpad_window_contracts.py` | 2 | 55 | 13 |
 | `scratchpad_contracts.pyi` | 3 | 0 | 0 |
-| `scratchpad_types.pyi` | 7 | 0 | 0 |
+| `scratchpad_core.py` | 6 | 85 | 95 |
+| `scratchpad_editor.py` | 17 | 0 | 211 |
+| `scratchpad_editor_contracts.py` | 0 | 32 | 0 |
+| `scratchpad_editor_invariants.py` | 0 | 60 | 0 |
+| `scratchpad_geometry.py` | 0 | 0 | 0 |
+| `scratchpad_geometry_contracts.py` | 5 | 71 | 80 |
+| `scratchpad_key_helpers.py` | 4 | 18 | 24 |
+| `scratchpad_keys.py` | 5 | 55 | 65 |
+| `scratchpad_native_contracts.py` | 2 | 53 | 22 |
+| `scratchpad_qt.py` | 1 | 4 | 5 |
+| `scratchpad_quality.py` | 3 | 30 | 33 |
+| `scratchpad_reports.py` | 7 | 64 | 78 |
+| `scratchpad_specifications.py` | 8 | 47 | 62 |
+| `scratchpad_transactions.py` | 4 | 0 | 77 |
+| `scratchpad_types.py` | 0 | 0 | 0 |
+| `scratchpad_types.pyi` | 8 | 0 | 0 |
+| `scratchpad_window_contracts.py` | 2 | 55 | 13 |
+| `scratchpad_window_invariants.py` | 0 | 61 | 0 |
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 15 | 0 | 0 |
-| `tests/test_contract_scope.py` | 13 | 0 | 0 |
+| `tests/test_contract_scope.py` | 15 | 0 | 0 |
 | `tests/test_contracts.py` | 18 | 0 | 0 |
 | `tests/test_deletion.py` | 17 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
 | `tests/test_new_contracts.py` | 6 | 0 | 0 |
 | `tests/test_qt_compat.py` | 3 | 0 | 0 |
-| `tests/test_quality.py` | 14 | 0 | 0 |
+| `tests/test_quality.py` | 15 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_tabs.py` | 16 | 0 | 0 |
 | `tests/widget_fixture.py` | 14 | 0 | 0 |
-| **Total** | **239** | **500** | **685** |
-
-The standard license text is not modified, and the PNG is a binary
-documentation asset. Configuration, documentation and Windows batch
-and workflow files retain their initial purpose comments.
+| **Total** | 238 | 638 | 945 |
 
 ## Why the predicates matter
 
@@ -269,7 +244,7 @@ contracts on predicate helpers therefore protect independent calls to
 those helpers, but do not recursively execute while an outer Deal
 contract is running. The new direct-call tests and selected false-result
 witnesses address this limitation. The original 118 predicate witnesses
-are retained unchanged; the 271 added contracts are **not** all
+are retained; the contracts added in later cycles are **not** all
 individually challenged by unique negative witnesses. Neither the
 inventory nor those tests establish formal correctness or mathematical
 independence of every predicate.
@@ -285,8 +260,9 @@ contract enforcement can add runtime overhead.
 For native adapters, malformed direct calls may be rejected by Deal
 before reaching Qt. Previously public type-only protocol classes are now
 static declarations, not importable runtime protocol objects. The
-application's editing behavior and existing public editor imports are
-unchanged; these are source-level maintenance changes.
+application's GUI and existing documented public editor imports are
+retained. Internal transaction functions now live in scratchpad_transactions;
+redundant private helpers were removed.
 
 ## Verification
 
