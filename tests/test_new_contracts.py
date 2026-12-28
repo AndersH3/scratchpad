@@ -8,6 +8,7 @@ from typing import cast
 import deal
 from deal.introspection import Ensure
 
+from scratchpad import S
 from scratchpad_geometry import TypingPlan
 from scratchpad_geometry_contracts import (
     carets_in_document,
@@ -16,22 +17,21 @@ from scratchpad_geometry_contracts import (
     middle_segments,
     no_fabricated_coverage,
 )
+from scratchpad_key_helpers import NATIVE_COMMANDS, SHORTCUTS
 from scratchpad_native_contracts import (
     utf8,
     within,
 )
 from scratchpad_reports import report_count, report_object
+from scratchpad_route_contracts import validate_route
 from scratchpad_specifications import (
     active,
+    body_matches,
     content_lines,
-    first_body,
     integers,
-    last_body,
-    middle_bodies,
     pairs,
     separate,
 )
-from tests.test_contract_scope import runtime_callable
 from tests.test_contracts import introspection_api, validate_result
 from tests.widget_fixture import WidgetTestCase
 
@@ -45,12 +45,12 @@ class SpecificationTests(unittest.TestCase):
         data = b" \r\n a \r\n  b \r\n c\t\r\n\t"
         self.assertEqual(content_lines(data), [b" a ", b"  b ", b" c\t"])
         self.assertEqual(content_lines(b"\t\r\n "), [])
-        self.assertTrue(first_body(data, b"a\n  b\n c"))
-        self.assertFalse(first_body(data, b"z\n  b\n c"))
-        self.assertTrue(last_body(data, b"a\n  b\n c"))
-        self.assertFalse(last_body(data, b"a\n  b\nc"))
-        self.assertTrue(middle_bodies(data, b"a\n  b\n c"))
-        self.assertFalse(middle_bodies(data, b"a\nb\n c"))
+        self.assertTrue(body_matches(data, b"a\n  b\n c", "first"))
+        self.assertFalse(body_matches(data, b"z\n  b\n c", "first"))
+        self.assertTrue(body_matches(data, b"a\n  b\n c", "last"))
+        self.assertFalse(body_matches(data, b"a\n  b\nc", "last"))
+        self.assertTrue(body_matches(data, b"a\n  b\n c", "middle"))
+        self.assertFalse(body_matches(data, b"a\nb\n c", "middle"))
         self.assertTrue(utf8("Åβ".encode()))
         self.assertFalse(utf8(b"\xff"))
 
@@ -66,30 +66,30 @@ class SpecificationTests(unittest.TestCase):
         self.assertEqual(active([(4, 2), (0, 0)], False), [(2, 4)])
         self.assertTrue(contains_inputs([(3, 1)], False, [(0, 4)]))
         self.assertFalse(contains_inputs([(3, 1)], False, [(0, 2)]))
-        self.assertTrue(no_fabricated_coverage(
-            [(0, 2), (1, 3)], False, [(0, 3)]
-        ))
-        self.assertFalse(no_fabricated_coverage(
-            [(0, 1), (2, 3)], False, [(0, 3)]
-        ))
+        self.assertTrue(
+            no_fabricated_coverage([(0, 2), (1, 3)], False, [(0, 3)])
+        )
+        self.assertFalse(
+            no_fabricated_coverage([(0, 1), (2, 3)], False, [(0, 3)])
+        )
         self.assertTrue(disjoint([(0, 1)], [(1, 2)]))
         self.assertFalse(disjoint([(0, 2)], [(1, 3)]))
         self.assertTrue(within([(3, 1)], 3))
         self.assertFalse(within([(3, 1)], 3, ordered=True))
         self.assertFalse(within([(0, 4)], 3))
         self.assertFalse(within([(False, 2)], 3))
-        self.assertTrue(carets_in_document(
-            [(1, 2)], 2, 4, TypingPlan([(5, 5)], 5)
-        ))
-        self.assertFalse(carets_in_document(
-            [(1, 2)], 2, 4, TypingPlan([(6, 6)], 5)
-        ))
-        self.assertTrue(middle_segments(
-            b"abcdef", [(0, 1), (2, 3), (4, 5)], b"ace"
-        ))
-        self.assertFalse(middle_segments(
-            b"abcdef", [(0, 1), (2, 3), (4, 5)], b"axe"
-        ))
+        self.assertTrue(
+            carets_in_document([(1, 2)], 2, 4, TypingPlan([(5, 5)], 5))
+        )
+        self.assertFalse(
+            carets_in_document([(1, 2)], 2, 4, TypingPlan([(6, 6)], 5))
+        )
+        self.assertTrue(
+            middle_segments(b"abcdef", [(0, 1), (2, 3), (4, 5)], b"ace")
+        )
+        self.assertFalse(
+            middle_segments(b"abcdef", [(0, 1), (2, 3), (4, 5)], b"axe")
+        )
 
     # Invalid direct calls should raise Deal errors rather than silently run.
     def test_new_preconditions_reject_invalid_calls(self) -> None:
@@ -111,17 +111,38 @@ class SpecificationTests(unittest.TestCase):
         """Demonstrate that the new geometry and decoder checks can fail."""
         cases = (
             (utf8, (b"ABC",), False, "ascii is always decodable utf-8"),
-            (integers, ([(True, 2)],), True,
-             "a malformed numeric coordinate must fail"),
-            (contains_inputs, ([(0, 3)], False, [(0, 1)]), True,
-             "a positive answer covers each retained source"),
-            (disjoint, ([(0, 2)], [(1, 3)]), True,
-             "a positive answer excludes pairwise overlap"),
+            (
+                active, ([(4, 2), (0, 0)], True), [(1, 4), (0, 0)],
+                "ordered lower endpoints preserved",
+            ),
+            (
+                active, ([(4, 2), (0, 0)], True), [(2, 5), (0, 0)],
+                "ordered upper endpoints preserved",
+            ),
+            (
+                integers,
+                ([(True, 2)],),
+                True,
+                "a malformed numeric coordinate must fail",
+            ),
+            (
+                contains_inputs,
+                ([(0, 3)], False, [(0, 1)]),
+                True,
+                "a positive answer covers each retained source",
+            ),
+            (
+                disjoint,
+                ([(0, 2)], [(1, 3)]),
+                True,
+                "a positive answer excludes pairwise overlap",
+            ),
         )
         for function, args, result, message in cases:
             with self.subTest(message=message):
                 matches = [
-                    contract for contract in introspection_api.get_contracts(
+                    contract
+                    for contract in introspection_api.get_contracts(
                         cast(Callable[..., object], function)
                     )
                     if isinstance(contract, Ensure)
@@ -142,10 +163,32 @@ class SpecificationTests(unittest.TestCase):
         for bad in (False, -1, "2"):
             with self.assertRaises(ValueError):
                 _ = report_count(bad)
-        route = runtime_callable("scratchpad_keys._valid_route")
+        route = validate_route
         self.assertTrue(route(("ignore", None)))
         self.assertFalse(route(("unknown", None)))
         self.assertFalse(route(("text",)))
+
+    # Every payload type is tested independently from the keyboard policy.
+    def test_route_payload_validation(self) -> None:
+        """Reject valid tags paired with invalid executable payloads."""
+        for tag, payload in (
+            ("action", next(iter(SHORTCUTS.values()))),
+            ("native", next(iter(NATIVE_COMMANDS.values()))),
+            ("text", "Åβ"),
+            ("ignore", None),
+        ):
+            self.assertTrue(validate_route((tag, payload)))
+        empty: list[object] = []
+        invalid: tuple[object, ...] = (
+            ("action", "save"), ("action", 0), ("action", empty),
+            ("native", -1), ("native", True), ("native", "2300"),
+            ("text", ""), ("text", 0), ("text", "\n"),
+            ("text", "\ud800"), ("ignore", 1), ("ignore", empty),
+            ("unknown", None), ("ignore",), ["ignore", None],
+        )
+        for candidate in invalid:
+            with self.subTest(candidate=repr(candidate)):
+                self.assertFalse(validate_route(candidate))
 
 
 class NativeSpecificationTests(WidgetTestCase):
@@ -155,13 +198,69 @@ class NativeSpecificationTests(WidgetTestCase):
     def test_native_specifications(self) -> None:
         """Validate native thread, controls and independently selected tabs."""
         self.assertIs(self.window.editor, self.editor)
-        modes = runtime_callable("scratchpad_window_contracts._tab_modes")
-        selected = runtime_callable(
-            "scratchpad_window_contracts._selection_buttons_match"
+        first = self.editor
+        self.assertTrue(self.window.perform("create_tab"))
+        setter = self.window.set_shortcuts_enabled
+        setter(False)
+        self.assertFalse(first.shortcuts_enabled)
+        self.assertFalse(self.editor.shortcuts_enabled)
+        modes = next(
+            item for item in introspection_api.get_contracts(setter)
+            if isinstance(item, Ensure)
+            and item.message
+            == "every native editor has the requested shortcut state"
         )
-        self.assertTrue(modes(self.window, True))
-        self.assertFalse(modes(self.window, False))
-        self.assertTrue(selected(self.window))
-        self.window.set_shortcuts_enabled(False)
-        self.assertTrue(modes(self.window, False))
-        self.assertTrue(selected(self.window))
+        first.shortcuts_enabled = True
+        with self.assertRaises(deal.PostContractError):
+            validate_result(modes, (self.window, False), None)
+        first.shortcuts_enabled = False
+        setter(True)
+        self.assertTrue(first.shortcuts_enabled)
+        self.assertTrue(self.editor.shortcuts_enabled)
+
+    # Each selection button has its own independent native witness.
+    def test_selection_button_postconditions(self) -> None:
+        """A single incorrectly enabled control fails its own contract."""
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(
+                self.window.refresh_buttons
+            )
+            if isinstance(item, Ensure)
+        }
+        for name in ("cut", "copy", "delete_selected", "swap_selected"):
+            key = (
+                name.replace("_", " ")
+                + " availability reflects active selection"
+            )
+            button = self.window.buttons[name]
+            self.assertFalse(button.isEnabled())
+            button.setEnabled(True)
+            with self.assertRaises(deal.PostContractError):
+                validate_result(checks[key], (self.window,), None)
+            button.setEnabled(False)
+        self.document(b"abcd", [(1, 3)])
+        for name in ("cut", "copy", "delete_selected", "swap_selected"):
+            self.assertTrue(self.window.buttons[name].isEnabled())
+
+    # Verify exact native EOF and palette state, including trailing lines.
+    def test_native_eof_and_display_style(self) -> None:
+        """Native UTF-8 byte length and actual style zero match the spec."""
+        for data in (b"", b"a\r\nb", b"a\n", b"a\x00b", "Åβ".encode()):
+            self.document(data)
+            self.assertEqual(self.editor.length(), len(data))
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(
+                self.editor.apply_palette
+            )
+            if isinstance(item, Ensure)
+        }
+        current = self.editor.SendScintilla(S.SCI_STYLEGETFORE, 0)
+        _ = self.editor.SendScintilla(S.SCI_STYLESETFORE, 0, current ^ 1)
+        with self.assertRaises(deal.PostContractError):
+            validate_result(
+                checks["displayed style uses desktop foreground"],
+                (self.editor,), None,
+            )
+        self.editor.apply_palette()

@@ -28,11 +28,9 @@ from scratchpad_geometry_contracts import (
 )
 from scratchpad_specifications import HORIZONTAL as _HORIZONTAL
 from scratchpad_specifications import active as _active
+from scratchpad_specifications import body_matches as _body_matches
 from scratchpad_specifications import content_lines as _content_lines
-from scratchpad_specifications import first_body as _first_body
 from scratchpad_specifications import integers as _integers
-from scratchpad_specifications import last_body as _last_body
-from scratchpad_specifications import middle_bodies as _middle_bodies
 from scratchpad_specifications import pairs as _pairs
 from scratchpad_specifications import separate as _separate
 
@@ -99,19 +97,19 @@ _NORMALIZE_PREDICATES: _NormalizePredicates = {
 
 _first_body_check: Callable[[bytes, bytes], bool] = (
     # Keep Deal’s result keyword separate from the candidate input.
-    lambda data, result: _first_body(data, candidate=result)
+    lambda data, result: _body_matches(data, candidate=result, zone="first")
 )
 
 
 _last_body_check: Callable[[bytes, bytes], bool] = (
     # Keep Deal’s result keyword separate from the candidate input.
-    lambda data, result: _last_body(data, candidate=result)
+    lambda data, result: _body_matches(data, candidate=result, zone="last")
 )
 
 
 _middle_bodies_check: Callable[[bytes, bytes], bool] = (
     # Keep Deal’s result keyword separate from the candidate input.
-    lambda data, result: _middle_bodies(data, candidate=result)
+    lambda data, result: _body_matches(data, candidate=result, zone="middle")
 )
 
 

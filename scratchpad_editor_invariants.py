@@ -2,7 +2,7 @@
 """Read-only checks of the editor configuration and byte geometry."""
 
 from collections.abc import Callable, Sequence
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from scratchpad_geometry import Range
 from scratchpad_geometry_contracts import (
@@ -10,6 +10,7 @@ from scratchpad_geometry_contracts import (
     no_fabricated_coverage,
 )
 from scratchpad_qt import STRONG_FOCUS, Event, Qt, QtCore, QtGui, S, sip
+from scratchpad_specifications import integers, pairs
 
 
 class EditorState(TypedDict):
@@ -136,13 +137,33 @@ LENGTH: tuple[Callable[[LengthResult], bool], ...] = (
         )
         <= _["result"]
     ),
-    # Length covers the final line end.
+    # The final logical line ends exactly at EOF, including empty trailing
+    # lines.
     lambda _: (
         _["self"].SendScintilla(
             S.SCI_GETLINEENDPOSITION,
             _["self"].SendScintilla(S.SCI_GETLINECOUNT) - 1,
         )
-        <= _["result"]
+        == _["result"]
+    ),
+    # Convert the returned byte boundary back to the final native line.
+    lambda _: (
+        _["self"].SendScintilla(S.SCI_LINEFROMPOSITION, _["result"])
+        == _["self"].SendScintilla(S.SCI_GETLINECOUNT) - 1
+    ),
+    # Native Unicode character navigation cannot move beyond EOF.
+    lambda _: (
+        _["self"].SendScintilla(S.SCI_POSITIONAFTER, _["result"])
+        == _["result"]
+    ),
+    # Independently check the final line's start plus byte length.
+    lambda _: (
+        _["self"].SendScintilla(
+            S.SCI_POSITIONFROMLINE,
+            last := _["self"].SendScintilla(S.SCI_GETLINECOUNT) - 1,
+        )
+        + _["self"].SendScintilla(S.SCI_LINELENGTH, last)
+        == _["result"]
     ),
 )
 
@@ -171,7 +192,7 @@ BYTES: tuple[Callable[[BytesResult], bool], ...] = (
     ),
     # Document snapshot includes each native line ending.
     lambda _: all(
-        _["result"][pos:pos + 1] in (b"\r", b"\n")
+        _["result"][pos: pos + 1] in (b"\r", b"\n")
         for line in range(_["self"].SendScintilla(S.SCI_GETLINECOUNT) - 1)
         if (pos := _["self"].SendScintilla(S.SCI_GETLINEENDPOSITION, line))
         < len(_["result"])
@@ -365,6 +386,41 @@ CANONICAL: tuple[Callable[[RangeResult], bool], ...] = (
         bool(_["result"])
         == (not _["self"].SendScintilla(S.SCI_GETSELECTIONEMPTY))
     ),
+    # The public result is a materialized list rather than an iterator.
+    lambda _: isinstance(cast(object, _["result"]), list),
+    # Native API coordinates must be two-element tuples.
+    lambda _: pairs(_["result"]),
+    # No Boolean, float or overloaded integer can masquerade as an offset.
+    lambda _: integers(_["result"]),
+    # Each canonical interval starts at an actual nonempty source start.
+    lambda _: (
+        {a for a, _b in _["result"]}
+        <= {
+            a
+            for i in range(_["self"].SendScintilla(S.SCI_GETSELECTIONS))
+            if (a := _["self"].SendScintilla(S.SCI_GETSELECTIONNSTART, i))
+            < _["self"].SendScintilla(S.SCI_GETSELECTIONNEND, i)
+        }
+    ),
+    # Each canonical interval ends at an actual nonempty source end.
+    lambda _: (
+        {b for _a, b in _["result"]}
+        <= {
+            b
+            for i in range(_["self"].SendScintilla(S.SCI_GETSELECTIONS))
+            if _["self"].SendScintilla(S.SCI_GETSELECTIONNSTART, i)
+            < (b := _["self"].SendScintilla(S.SCI_GETSELECTIONNEND, i))
+        }
+    ),
+    # Merging cannot increase the number of nonempty native selections.
+    lambda _: (
+        len(_["result"])
+        <= sum(
+            _["self"].SendScintilla(S.SCI_GETSELECTIONNSTART, i)
+            != _["self"].SendScintilla(S.SCI_GETSELECTIONNEND, i)
+            for i in range(_["self"].SendScintilla(S.SCI_GETSELECTIONS))
+        )
+    ),
 )
 
 
@@ -414,5 +470,34 @@ PALETTE: tuple[Callable[[EditorState], bool], ...] = (
                 QtGui.QFontDatabase.SystemFont.FixedFont
             ).pointSize(),
         )
+    ),
+    # Style zero is the actual unstyled scratchpad text, not the template.
+    lambda _: (
+        _["self"].SendScintilla(S.SCI_STYLEGETFORE, 0)
+        == _["self"].SendScintilla(S.SCI_STYLEGETFORE, S.STYLE_DEFAULT)
+    ),
+    # The actual text background must receive the template background.
+    lambda _: (
+        _["self"].SendScintilla(S.SCI_STYLEGETBACK, 0)
+        == _["self"].SendScintilla(S.SCI_STYLEGETBACK, S.STYLE_DEFAULT)
+    ),
+    # Style clear must copy the template's point size to the displayed text.
+    lambda _: (
+        _["self"].SendScintilla(S.SCI_STYLEGETSIZE, 0)
+        == _["self"].SendScintilla(S.SCI_STYLEGETSIZE, S.STYLE_DEFAULT)
+    ),
+    # Allocate the queried native font buffer, verify its copied UTF-8 family.
+    lambda _: (
+        (size := _["self"].SendScintilla(S.SCI_STYLEGETFONT, 0)) >= 0
+        and _["self"].SendScintilla(
+            S.SCI_STYLEGETFONT, 0, sip.voidptr(buffer := bytearray(size + 1))
+        )
+        == size
+        and bytes(buffer[:-1])
+        == QtGui.QFontDatabase.systemFont(
+            QtGui.QFontDatabase.SystemFont.FixedFont
+        )
+        .family()
+        .encode("utf-8")
     ),
 )

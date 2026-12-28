@@ -450,7 +450,7 @@ class _EditorInitArgs(TypedDict):
 
     self: S
     dispatch: Callable[[str], bool]
-    is_active: Callable[[], bool] | None
+    tab_container: QtWidgets.QTabWidget | None
 
 
 class _EditorInitPredicates(TypedDict):
@@ -467,8 +467,11 @@ class _EditorInitPredicates(TypedDict):
 EDITOR_INIT_PREDICATES: _EditorInitPredicates = {
     # Command dispatcher is callable.
     "p_01": lambda _: callable(_["dispatch"]),
-    # Active-page predicate is callable or absent.
-    "p_02": lambda _: _["is_active"] is None or callable(_["is_active"]),
+    # Editor is standalone or has a native tab owner.
+    "p_02": lambda _: (
+        _["tab_container"] is None
+        or isinstance(cast(object, _["tab_container"]), QtWidgets.QTabWidget)
+    ),
     # Native document uses UTF-8 code page.
     "p_03": lambda _: (
         _["self"].SendScintilla(S.SCI_GETCODEPAGE) == S.SC_CP_UTF8

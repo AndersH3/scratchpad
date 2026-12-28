@@ -31,158 +31,118 @@ ROOT = Path(__file__).resolve().parents[1]
 # Every shortfall has a measured floor and a specific semantic limitation.
 # New functions are not permitted to join this list silently.
 REMAINING = {
-    # One native current-widget lookup; only identity, liveness and
-    # thread checks.
+    # One native current-widget lookup; only identity, liveness and thread
+    # checks.
     "scratchpad.Scratchpad.editor": 5,
-    # One page identity comparison; no independent data or state
-    # transition.
-    "scratchpad.Scratchpad._create_tab.is_active": 5,
-    # Qt clicked(bool) adapter; direct partial passes an extra argument.
-    "scratchpad.Scratchpad._button_action": 5,
-    # Qt clicked(bool) adapter; the native editor owns movement
-    # semantics.
-    "scratchpad.Scratchpad._button_arrow": 5,
-    # Only selection and tab-deletion enablement are changed; further
-    # checks would constrain unrelated state.
-    "scratchpad.Scratchpad.refresh_buttons": 14,
-    # External Qt event loop; arbitrary session state and return codes
-    # cannot be predicted.
+    # External Qt event loop; arbitrary session state and return codes cannot
+    # be predicted.
     "scratchpad.main": 5,
-    # Native palette getter with exact RGB result; no additional
-    # independent color policy.
-    "scratchpad_editor.palette_color": 6,
     # One native clipboard acquisition; no clipboard payload is read.
-    "scratchpad_editor.Clipboard.__init__": 5,
+    "scratchpad_clipboard.Clipboard.__init__": 5,
     # External clipboard may change; rereading it would create a race.
-    "scratchpad_editor.Clipboard.read": 5,
-    # External clipboard write and verification; subsequent reads may
-    # race with owners.
-    "scratchpad_editor.Clipboard.write": 6,
-    # Native foreground/background settings; unrelated editor state is
-    # not color semantics.
-    "scratchpad_editor.Editor.apply_palette": 11,
-    # One byte-count getter; no independent mutation or prestate.
-    "scratchpad_editor.Editor.length": 12,
-    # Native byte snapshot; arbitrary valid bytes cannot be restricted
-    # further.
+    "scratchpad_clipboard.Clipboard.read": 5,
+    # External clipboard write and verification; subsequent reads may race with
+    # owners.
+    "scratchpad_clipboard.Clipboard.write": 6,
+    # Native byte snapshot; arbitrary valid bytes cannot be restricted further.
     "scratchpad_editor.Editor.contents": 8,
-    # Canonical range snapshot; remaining checks would repeat coverage
-    # and geometry.
-    "scratchpad_editor.Editor.ranges": 9,
-    # Exact native enum conversion; no independent application policy.
-    "scratchpad_key_helpers.enum_value": 5,
+    # Native palette getter with exact RGB result; no additional independent
+    # color policy.
+    "scratchpad_editor.palette_color": 6,
     # One text-membership decision, including control-character cases.
     "scratchpad_key_helpers._ordinary_text": 6,
     # Two input characters and one case-insensitive ASCII comparison.
     "scratchpad_key_helpers._same_ascii_letter": 7,
-    # One lookup of a declared keyboard binding; no separate output
-    # fields.
+    # One lookup of a declared keyboard binding; no separate output fields.
     "scratchpad_key_helpers._shortcut": 6,
-    # Small tagged-result shape predicate; extra checks would repeat tag
-    # and payload tests.
-    "scratchpad_keys._valid_route": 6,
-    # One bitmask extraction; constraining unknown future bits is
-    # unsafe.
+    # Exact native enum conversion; no independent application policy.
+    "scratchpad_key_helpers.enum_value": 5,
+    # Qt SIP stubs require a typed accessor preserving the original flags; no
+    # separate application policy.
     "scratchpad_keys.KeyEvent.modifier_flags": 5,
-    # One native decoding validity decision; no restrictions on valid
-    # Unicode beyond actual encoding.
+    # One native decoding validity decision; no restrictions on valid Unicode
+    # beyond actual encoding.
     "scratchpad_native_contracts.utf8": 7,
     # Qt5/Qt6 compatibility lookup; arbitrary extra enum constraints are
     # unjustified.
     "scratchpad_qt.native_enum_member": 5,
-    # File inventory has ordering, extension and scope checks;
-    # additional filters risk omitting files.
+    # File inventory has ordering, extension and scope checks; additional
+    # filters risk omitting files.
     "scratchpad_quality.analysis_files": 11,
-    # External analyzer orchestration and reporting; subprocess outcomes
-    # are not predictable.
+    # External analyzer orchestration and reporting; subprocess outcomes are
+    # not predictable.
     "scratchpad_quality.main": 6,
-    # One AST lookup of the mandatory callback; no independent results
-    # beyond location.
-    "scratchpad_reports.callback_line": 9,
-    # Exact diagnostic text and location; no second independent result.
-    "scratchpad_reports.approved_flake8": 8,
-    # Runtime narrowing of an arbitrary report to an object; no domain
-    # fields guaranteed.
-    "scratchpad_reports.report_object": 5,
-    # Counts cannot admit fabricated diagnostic data; only report shape
-    # and count are observable.
+    # Counts cannot admit fabricated diagnostic data; only report shape and
+    # count are observable.
     "scratchpad_reports.report_count": 6,
-    # First line body transformation; no independent data outside the
-    # line.
-    "scratchpad_specifications.first_body": 6,
-    # Last line body transformation; no independent data outside the
-    # line.
-    "scratchpad_specifications.last_body": 6,
-    # Interior line transformation; preserves line ordering without
-    # extra policy.
-    "scratchpad_specifications.middle_bodies": 6,
-    # One structural predicate for endpoint pairs; no semantics for
-    # unrelated objects.
-    "scratchpad_specifications.pairs": 5,
+    # Runtime narrowing of an arbitrary report to an object; no domain fields
+    # guaranteed.
+    "scratchpad_reports.report_object": 5,
     # One exact-type predicate on endpoints; no numeric bounds implied.
     "scratchpad_specifications.integers": 7,
+    # One structural predicate for endpoint pairs; no semantics for unrelated
+    # objects.
+    "scratchpad_specifications.pairs": 5,
     # Ordered interval-separation predicate; no independent extra data.
     "scratchpad_specifications.separate": 9,
-    # Filter nonempty intervals only; no sorting or normalization
-    # requirement.
-    "scratchpad_specifications.active": 8,
-    # Window mode agreement predicate across native tabs; no extra
-    # mutation.
-    "scratchpad_window_contracts._tab_modes": 7,
-    # One enablement agreement predicate; other toolbar state is
-    # separate.
-    "scratchpad_window_contracts._selection_buttons_match": 6,
 }
 
 # Named policies required to meet at least fifteen direct contracts.
 FIFTEEN = frozenset(
     {
         "scratchpad.Scratchpad.__init__",
-        "scratchpad.Scratchpad._configure_tabs",
+        "scratchpad.Scratchpad._activate_tab",
         "scratchpad.Scratchpad._build_toolbar",
+        "scratchpad.Scratchpad._configure_tabs",
         "scratchpad.Scratchpad._create_tab",
         "scratchpad.Scratchpad._delete_tab",
-        "scratchpad.Scratchpad._activate_tab",
-        "scratchpad.Scratchpad.set_shortcuts_enabled",
-        "scratchpad.Scratchpad.perform",
         "scratchpad.Scratchpad._perform",
-        "scratchpad_core.normalize",
-        "scratchpad_core.union_ranges",
-        "scratchpad_core.merge_ranges",
+        "scratchpad.Scratchpad.perform",
+        "scratchpad.Scratchpad.refresh_buttons",
+        "scratchpad.Scratchpad.set_shortcuts_enabled",
         "scratchpad_core.complement",
+        "scratchpad_core.merge_ranges",
+        "scratchpad_core.normalize",
         "scratchpad_core.selection_bytes",
         "scratchpad_core.typing_carets",
+        "scratchpad_core.union_ranges",
+        "scratchpad_diagnostics.approved_flake8",
+        "scratchpad_diagnostics.approved_pylint",
+        "scratchpad_diagnostics.callback_line",
         "scratchpad_editor.Editor.__init__",
-        "scratchpad_editor.Editor.raw_ranges",
-        "scratchpad_editor.Editor.set_ranges",
-        "scratchpad_editor.Editor.replace_ranges",
-        "scratchpad_editor.Editor.delete_character",
-        "scratchpad_editor.Editor.type_text",
-        "scratchpad_editor.Editor.move_cursor",
-        "scratchpad_editor.Editor.eventFilter",
         "scratchpad_editor.Editor._route_key_event",
-        "scratchpad_geometry_contracts.contains_inputs",
-        "scratchpad_geometry_contracts.no_fabricated_coverage",
-        "scratchpad_geometry_contracts.disjoint",
+        "scratchpad_editor.Editor.apply_palette",
+        "scratchpad_editor.Editor.delete_character",
+        "scratchpad_editor.Editor.eventFilter",
+        "scratchpad_editor.Editor.length",
+        "scratchpad_editor.Editor.move_cursor",
+        "scratchpad_editor.Editor.ranges",
+        "scratchpad_editor.Editor.raw_ranges",
+        "scratchpad_editor.Editor.replace_ranges",
+        "scratchpad_editor.Editor.set_ranges",
+        "scratchpad_editor.Editor.type_text",
         "scratchpad_geometry_contracts.carets_in_document",
+        "scratchpad_geometry_contracts.contains_inputs",
+        "scratchpad_geometry_contracts.disjoint",
         "scratchpad_geometry_contracts.middle_segments",
+        "scratchpad_geometry_contracts.no_fabricated_coverage",
         "scratchpad_keys.accepts_text",
         "scratchpad_keys.is_keypad_navigation",
         "scratchpad_keys.route_key",
         "scratchpad_native_contracts.within",
         "scratchpad_quality.run_analyzer",
-        "scratchpad_reports.approved_pylint",
-        "scratchpad_reports.validate_summary",
         "scratchpad_reports.report_counts",
+        "scratchpad_reports.validate_summary",
+        "scratchpad_route_contracts.validate_route",
+        "scratchpad_specifications.active",
+        "scratchpad_specifications.body_matches",
         "scratchpad_specifications.content_lines",
-        "scratchpad_transactions.perform_selection_action",
         "scratchpad_transactions._copy_selection",
         "scratchpad_transactions._paste",
+        "scratchpad_transactions.perform_selection_action",
         "scratchpad_transactions.swap",
     }
 )
-
-CLOSURE = "scratchpad.Scratchpad._create_tab.is_active"
 
 
 # Only these individual Deal decorators qualify for either minimum.
@@ -262,11 +222,10 @@ class ContractScopeTests(unittest.TestCase):
                 )
                 if name in REMAINING:
                     self.assertLess(declared[name], 15)
-                if name != CLOSURE:
-                    contracts = list(
-                        introspection_api.get_contracts(runtime_callable(name))
-                    )
-                    self.assertEqual(len(contracts), declared[name])
+                contracts = list(
+                    introspection_api.get_contracts(runtime_callable(name))
+                )
+                self.assertEqual(len(contracts), declared[name])
 
     # Exact repeated decorators or repeated messages cannot inflate counts.
     # Distinct syntax is not a proof of semantic independence.
@@ -392,31 +351,20 @@ class ContractScopeTests(unittest.TestCase):
 class NativeBoundaryContractTests(WidgetTestCase):
     """Challenge native boundaries without invalid Qt events."""
 
-    # A concrete page-local closure needs an actual widget to introspect.
-    def test_page_callback_has_five_contracts(self) -> None:
-        """Audit each created page's independent real Deal callback."""
-        callback_name = "_is_active"
-        first = cast(object, getattr(self.editor, callback_name))
-        self.assertTrue(callable(first))
-        callback = cast(Callable[[], bool], first)
-        self.assertGreaterEqual(
-            len(list(introspection_api.get_contracts(callback))), 5
+    # Qt owns the current-page identity rather than an application closure.
+    def test_native_tab_container_is_shared(self) -> None:
+        """Both pages observe the same native tab container."""
+        first = self.editor
+        attribute = "_tab_container"
+        self.assertIs(
+            cast(object, getattr(first, attribute)), self.window.tabs
         )
-        self.assertTrue(callback())
         self.assertTrue(self.window.perform("create_tab"))
-        self.assertFalse(callback())
-        second = cast(object, getattr(self.editor, callback_name))
-        self.assertIsNot(second, first)
-        self.assertGreaterEqual(
-            len(
-                list(
-                    introspection_api.get_contracts(
-                        cast(Callable[[], bool], second)
-                    )
-                )
-            ),
-            5,
+        self.assertIsNot(self.editor, first)
+        self.assertIs(
+            cast(object, getattr(self.editor, attribute)), self.window.tabs
         )
+        self.assertIs(self.window.tabs.currentWidget(), self.editor)
 
     # Challenge the real toolbar precondition before its body can run.
     def test_toolbar_rejects_horizontal_layout(self) -> None:

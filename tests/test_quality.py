@@ -125,6 +125,15 @@ class QualityTests(unittest.TestCase):
         self.assertIsNone(callback_line(no_override))
         self.assertEqual(callback_line(source), 3)
         self.assertEqual(callback_line("\n\n" + source), 5)
+        for ambiguous in (
+            source + source,
+            source + "    def eventFilter(self): ...\n",
+            source.replace("def eventFilter", "async def eventFilter"),
+            source.replace("@override", "@override\n    @override"),
+            source.replace("@override", "@typing.override"),
+        ):
+            with self.subTest(source=ambiguous):
+                self.assertIsNone(callback_line(ambiguous))
 
     # Mutate raw diagnostic identity fields individually to test narrow
     # acceptance.
@@ -171,6 +180,13 @@ class QualityTests(unittest.TestCase):
         ):
             with self.subTest(old=old):
                 self.assertFalse(approved_flake8(good.replace(old, new), 305))
+        for column in ("0", "01", "-1", "+1", "١", "zero", "10\n"):
+            with self.subTest(column=column):
+                self.assertFalse(
+                    approved_flake8(good.replace(":10:", f":{column}:"), 305)
+                )
+        self.assertFalse(approved_flake8("junk " + good, 305))
+        self.assertFalse(approved_flake8(good + "\n", 305))
         self.assertEqual(
             report_counts(ANALYZERS[-1], good + "\nextra finding", 305),
             (2, 1),

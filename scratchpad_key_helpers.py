@@ -12,7 +12,12 @@ import scratchpad_contracts as deal
 from scratchpad_qt import NO_MODIFIER, Key, Mod, ModifierFlags, S
 
 __all__ = [
-    "ACTIONS", "ARROWS", "ARROW_KEYS", "EDIT_KEYS", "KEYPAD_ARROW_DIGITS",
+    "ACTIONS",
+    "ARROWS",
+    "ARROW_ACTIONS",
+    "ARROW_KEYS",
+    "EDIT_KEYS",
+    "KEYPAD_ARROW_DIGITS",
     "NATIVE_COMMANDS",
     "NAVIGATION",
     "SHORTCUTS",
@@ -157,6 +162,10 @@ ARROWS = (
     ("↓", "Down", Key.Key_Down),
     ("→", "Right", Key.Key_Right),
 )
+# Mouse-only command names share the same direction table as native arrows.
+ARROW_ACTIONS = {
+    "move_" + direction.lower(): key for _, direction, key in ARROWS
+}
 # Derive the blocked physical key set from the actual arrow buttons.
 ARROW_KEYS = frozenset(key for _, _, key in ARROWS)
 # Num Lock changes the four keypad arrow positions into digit keys.

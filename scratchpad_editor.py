@@ -10,6 +10,7 @@ import scratchpad_contracts as deal
 import scratchpad_editor_contracts as editor_contracts
 import scratchpad_editor_invariants as inv
 import scratchpad_native_contracts as native
+from scratchpad_clipboard import Clipboard
 from scratchpad_compat import override
 from scratchpad_core import (
     Range,
@@ -35,6 +36,13 @@ from scratchpad_qt import (
     S,
     sip,
 )
+
+# Keep the historical Clipboard import alongside the native editor.
+__all__ = [
+    "WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS", "Clipboard", "Editor",
+    "palette_color",
+]
+
 
 # Win32 VK_NUMPAD2/4/6/8 identify physical arrow-position digit keys
 # even when the Windows Qt backend omits KeypadModifier.
@@ -66,96 +74,6 @@ def palette_color(
     """Encode a palette role with red in the low byte."""
     rgb = palette.color(which)
     return rgb.red() | rgb.green() << 8 | rgb.blue() << 16
-
-
-class Clipboard:
-    """Plain UTF-8 text; reads refuse a clipboard containing only non-text
-    data.
-    """
-
-    # Constructed clipboard belongs to the Qt application thread.
-    @deal.ensure(
-        native.CLIPBOARD_INIT_PREDICATES["p_03"],
-        message="constructed clipboard belongs to the Qt application thread",
-    )
-    # Constructed clipboard handle is live.
-    @deal.ensure(native.CLIPBOARD_INIT_PREDICATES['p_02'],
-                 message='constructed clipboard handle is live')
-    # Constructor acquires a native QClipboard.
-    @deal.ensure(native.CLIPBOARD_INIT_PREDICATES['p_01'],
-                 message='constructor acquires a native QClipboard')
-    # Construction must occur on the application's owning thread.
-    @deal.pre(native.APP_PRE['p_02'],
-              message='construction runs on the Qt application thread')
-    # Require the QApplication before constructing native objects.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
-    # Acquire the application's existing clipboard after Qt initialization.
-    def __init__(self) -> None:
-        qt = QtWidgets.QApplication.clipboard()
-        if qt is None:
-            raise RuntimeError("Qt application clipboard is unavailable")
-        self.qt: QtGui.QClipboard = qt
-
-    # Textual clipboard data is valid UTF-8.
-    @deal.ensure(native.CLIPBOARD_READ_PREDICATES['p_02'],
-                 message='textual clipboard data is valid UTF-8')
-    # Clipboard read returns bytes or the nontext sentinel.
-    @deal.ensure(
-        native.CLIPBOARD_READ_PREDICATES["p_01"],
-        message="clipboard read returns bytes or the nontext sentinel",
-    )
-    # Access clipboard state only on its Qt owner thread.
-    @deal.pre(native.CLIPBOARD_PRE['p_02'],
-              message='clipboard access runs on its owner thread')
-    # Reject a deleted clipboard handle before native methods.
-    @deal.pre(native.CLIPBOARD_PRE['p_01'],
-              message='clipboard handle is still alive')
-    # The clipboard belongs to a live QApplication.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
-    # Inspect MIME formats before asking Qt to encode its current text.
-    def read(self) -> bytes | None:
-        """Read UTF-8 text or distinguish non-text clipboard data."""
-        mime = self.qt.mimeData()
-        if mime is None or not mime.formats():
-            return b""  # an empty clipboard can participate in a swap
-        if not mime.hasText():
-            return None
-        return mime.text().encode("utf-8")
-
-    # Explicit Boolean command outcome.
-    @deal.ensure(native.OUTCOME_POST['p_01'],
-                 message='explicit Boolean command outcome')
-    # Clipboard payload can be decoded without loss.
-    @deal.pre(native.CLIPBOARD_WRITE_PREDICATES['p_02'],
-              message='clipboard payload can be decoded without loss')
-    # Clipboard write uses a byte payload.
-    @deal.pre(native.CLIPBOARD_WRITE_PREDICATES['p_01'],
-              message='clipboard write uses a byte payload')
-    # Access clipboard state only on its Qt owner thread.
-    @deal.pre(native.CLIPBOARD_PRE['p_02'],
-              message='clipboard access runs on its owner thread')
-    # Reject a deleted clipboard handle before native methods.
-    @deal.pre(native.CLIPBOARD_PRE['p_01'],
-              message='clipboard handle is still alive')
-    # The clipboard belongs to a live QApplication.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
-    # Use a read-back check because Qt's setter has no success result.
-    def write(self, data: bytes) -> bool:
-        """Write plain text and verify the result before destructive edits."""
-        self.qt.setText(data.decode("utf-8"))
-        # QClipboard.setText has no success return. Read back before edits
-        # that remove text. This is not a cross-process atomic transaction.
-        received = self.read()
-        if received == data:
-            return True
-        # Windows transports multiline text using CRLF. Accept only that
-        # newline representation difference, never trimmed or missing text.
-        return (
-            QtGui.QGuiApplication.platformName().lower() == "windows"
-            and received is not None
-            and received.replace(b"\r\n", b"\n")
-            == data.replace(b"\r\n", b"\n")
-        )
 
 
 class Editor(S):
@@ -196,9 +114,9 @@ class Editor(S):
     # Native document uses UTF-8 code page.
     @deal.ensure(native.EDITOR_INIT_PREDICATES['p_03'],
                  message='native document uses UTF-8 code page')
-    # Active-page predicate is callable or absent.
+    # Tab owner is a native widget or absent.
     @deal.pre(native.EDITOR_INIT_PREDICATES['p_02'],
-              message='active-page predicate is callable or absent')
+              message='tab container is native or absent')
     # Command dispatcher is callable.
     @deal.pre(native.EDITOR_INIT_PREDICATES['p_01'],
               message='command dispatcher is callable')
@@ -212,14 +130,14 @@ class Editor(S):
     def __init__(
         self,
         dispatch: Callable[[str], bool],
-        is_active: Callable[[], bool] | None = None,
+        tab_container: QtWidgets.QTabWidget | None = None,
     ) -> None:
         super().__init__()
         self.dispatch: Callable[[str], bool] = dispatch
         # Standalone editors retain their original behavior. Tabbed editors
-        # receive a predicate querying Qt's current page, not a second
+        # share the native container querying Qt's current page, not a second
         # independently maintained selection index.
-        self._is_active: Callable[[], bool] | None = is_active
+        self._tab_container: QtWidgets.QTabWidget | None = tab_container
         self.shortcuts_enabled: bool = True
         self.setAcceptDrops(False)
         viewport = self.viewport()
@@ -249,6 +167,18 @@ class Editor(S):
         _ = send(S.SCI_EMPTYUNDOBUFFER)
         self.apply_palette()
 
+    # Displayed style uses desktop foreground.
+    @deal.ensure(inv.PALETTE[5],
+                 message="displayed style uses desktop foreground")
+    # Displayed style uses desktop background.
+    @deal.ensure(inv.PALETTE[6],
+                 message="displayed style uses desktop background")
+    # Displayed style uses fixed font size.
+    @deal.ensure(inv.PALETTE[7],
+                 message="displayed style uses fixed font size")
+    # Displayed style uses fixed font family.
+    @deal.ensure(inv.PALETTE[8],
+                 message="displayed style uses fixed font family")
     # Normal foreground matches desktop text color.
     @deal.ensure(inv.PALETTE[0],
                  message='normal foreground matches desktop text color')
@@ -324,6 +254,13 @@ class Editor(S):
             S.SCI_SETADDITIONALCARETFORE, palette_color(palette, role.Text)
         )
 
+    # Byte EOF maps to the last native logical line.
+    @deal.ensure(inv.LENGTH[7], message="EOF maps to the final logical line")
+    # Native character navigation cannot move beyond returned length.
+    @deal.ensure(inv.LENGTH[8],
+                 message="native character navigation stops at EOF")
+    # Last line start plus byte count determines EOF independently.
+    @deal.ensure(inv.LENGTH[9], message="final line byte count determines EOF")
     # Byte length agrees with native text length.
     @deal.ensure(inv.LENGTH[0],
                  message='byte length agrees with native text length')
@@ -337,8 +274,8 @@ class Editor(S):
     @deal.ensure(inv.LENGTH[4], message='length covers all selection ends')
     # Length covers the final line start.
     @deal.ensure(inv.LENGTH[5], message='length covers the final line start')
-    # Length covers the final line end.
-    @deal.ensure(inv.LENGTH[6], message='length covers the final line end')
+    # Final native line ends exactly at EOF.
+    @deal.ensure(inv.LENGTH[6], message='final native line ends at EOF')
     # Native document length is nonnegative.
     @deal.ensure(editor_contracts.EDITOR_LENGTH_PREDICATES['p_02'],
                  message='native document length is nonnegative')
@@ -452,6 +389,15 @@ class Editor(S):
             for i in range(send(S.SCI_GETSELECTIONS))
         ]
 
+    # Every merged lower endpoint has a native source.
+    @deal.ensure(inv.CANONICAL[6],
+                 message="canonical starts have native evidence")
+    # Every merged upper endpoint has a native source.
+    @deal.ensure(inv.CANONICAL[7],
+                 message="canonical ends have native evidence")
+    # The union cannot increase the number of nonempty selections.
+    @deal.ensure(inv.CANONICAL[8],
+                 message="union cannot create extra components")
     # Canonical union covers every native selected interval.
     @deal.ensure(
         inv.CANONICAL[0],
@@ -484,6 +430,13 @@ class Editor(S):
               message='native widget is still alive')
     # Native widget calls require a GUI application.
     @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    # Every output offset is an exact integer.
+    @deal.ensure(inv.CANONICAL[5],
+                 message="canonical offsets are exact integers")
+    # The snapshot consists of native endpoint tuples.
+    @deal.ensure(inv.CANONICAL[4], message="canonical components are pairs")
+    # The public API returns a materialized mutable list.
+    @deal.ensure(inv.CANONICAL[3], message="canonical result is a list")
     # Derive the canonical selected byte union for clipboard and range
     # operations.
     def ranges(self) -> list[Range]:
@@ -947,7 +900,10 @@ class Editor(S):
         """Dispatch allowed input, including physical keypad identity."""
         # A queued key delivered to a previous tab must not type there
         # or invoke a shortcut on whichever tab is now current.
-        if self._is_active is not None and not self._is_active():
+        if self._tab_container is not None and (
+            sip.isdeleted(self._tab_container)
+            or self._tab_container.currentWidget() is not self
+        ):
             event.accept()
             return
         # Record physical keypad identity before normalizing modifier flags.

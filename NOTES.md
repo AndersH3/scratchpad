@@ -396,3 +396,71 @@ were not independently retested. Extra checks can increase runtime cost.
 The numerical inventory and exact-duplicate check do not establish
 mathematical independence of all predicates or formal correctness;
 not every new predicate has its own negative witness.
+
+## Cycle 14: contract consolidation and native invariants (2026-12-28)
+
+Parent: `b74cd1678d31cda458b9598552b659dcbf379d5ea7b912a499c4778b6883b886`.
+
+The owner asked to continue toward 15 meaningful Deal contracts per
+executable production/development function, without invented restrictions
+or artificial padding. All functions remain audited. The number of
+functions below 15 fell from 37 to 21 (43.2%); 51 of 72 now meet the
+target (70.8%, previously 42 of 79 or 53.2%). There are 968 direct
+attachments, up from 945. The remaining 21 specific blockers and counts
+are listed in CONTRACTS.md.
+
+- One role-aware line-body comparison replaces three nearly identical
+  specification functions. Each original normalization predicate retains
+  its independent first/middle/last role.
+- Validate each keyboard route's actual payload, not merely its tag and
+  length: declared command names, permitted native messages as exact
+  integers, insertable Unicode or the exact ignore sentinel.
+- Eliminate the two Qt clicked(bool) adapters by accepting the native
+  check-state parameter directly in the contracted dispatcher; Qt ignores
+  its return value. Arrow button commands share the native movement table.
+- Instead of constructing an active-page closure per tab, use the native
+  QTabWidget.currentWidget identity. Internal Editor constructor callers
+  now pass the container (or None) rather than a callable. This is an
+  intentional internal API change; documented GUI controls are unchanged.
+- Native checks verify the four selection-dependent buttons independently,
+  native EOF and final-line geometry, merged range source endpoints and
+  the actual style-zero foreground, background, size and font.
+- Reject duplicate, nested or asynchronous callback candidates and
+  malformed Flake8 locations before approving the one permitted N802
+  naming exception. Move diagnostic parsing and clipboard boundaries to
+  cohesive modules while retaining historical import aliases.
+- The typed KeyEvent flag accessor remains necessary: removing it produced
+  unknown-type diagnostics because Qt5's SIP flag stubs are incomplete.
+  It preserves the native object without copying or conversion.
+
+The owner previously reported all 117 cycle-13 tests passing on computer10
+in 5.576 seconds, with the same raw 1/0/0/0/1 analyzer counts. Cycle 14
+locally passes 120 tests under Python 3.13.5 with PyQt 5.15.11 / Qt
+5.15.15 / QScintilla 2.14.1 (10.641 s), and PyQt 6.12.2 / Qt 6.12.0 /
+QScintilla 2.14.1 (16.169 s), both using real native offscreen widgets.
+Compilation and the inventory, explanatory-comment and exact-duplicate
+checks pass. The original 118 predicate witnesses remain; additional
+cases exercise wrong payloads, ambiguous diagnostic identities, endpoint
+provenance, native button states and palette failures. Not every predicate
+has an individual negative witness; the inventory is not a proof of
+logical independence or correctness. Native Windows, actual physical
+Wayland/X11 input and clipboard ownership, and large-document performance
+are not independently revalidated in this cycle. New native and AST
+checks increase runtime cost.
+
+### Combined analyzer comparison
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+The five-analyzer gate exits 0; raw Pylint score is 9.996809189534142/10.
+The raw findings remain the two owner-approved mandatory Qt callback
+names. No new suppression, dependency or license change was introduced.
+A further 50% raw reduction is not meaningful while only these fixed
+callback naming findings remain. The actionable count stays zero.
+

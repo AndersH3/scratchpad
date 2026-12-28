@@ -287,7 +287,7 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 117 test methods, including real Qt/Scintilla integration,
+There are 120 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -320,7 +320,7 @@ native tab shortcuts.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 117 tests also passed under the pinned Qt 6 wheel stack
+platform. All 120 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -329,8 +329,9 @@ behavior.
 
 - `scratchpad.py`: native Qt tabbed window and toolbar.
 - `scratchpad_transactions.py`: tab-local clipboard and selection transactions.
-- `scratchpad_editor.py`: native Scintilla editor, clipboard adapter and
-  palette conversion (historical imports through `scratchpad` remain).
+- `scratchpad_editor.py`: native Scintilla editor and palette conversion.
+- `scratchpad_clipboard.py`: native plain-text clipboard adapter
+  (historical imports through `scratchpad` and `scratchpad_editor` remain).
 - `scratchpad_core.py`: contracted byte/range transformations and TypingPlan.
 - `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
 - `scratchpad_compat.py`: feature-detected standard/official-backport override.
@@ -351,6 +352,8 @@ behavior.
   independent byte/geometry specifications.
 - `scratchpad_types.pyi`: type-only structural Qt interfaces.
 - `scratchpad_reports.py`: contracted analyzer-report parsing and validation.
+- `scratchpad_diagnostics.py`: exact approved Qt diagnostic identity.
+- `scratchpad_route_contracts.py`: closed route vocabulary and payload checks.
 - `tests/test_new_contracts.py`: direct tests of newly covered validators.
 - `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
 - `tests/test_tabs.py`: native tab lifecycle, focus, policy and isolation tests.
@@ -395,6 +398,11 @@ native result disagrees, no further planned edits/caret restoration are
 attempted, and a warning (counts only, not scratchpad contents) is emitted.
 This is failure detection, not transactional rollback: undo is disabled.
 
+In cycle 14, the internal Editor constructor takes a native QTabWidget
+(or None for standalone editors) instead of an active-page callback. The
+GUI retains the same tab and keyboard behavior. The command dispatcher
+accepts Qt clicked(bool) directly, including mouse-only arrow commands.
+
 The original Textadept Lua configuration, GTK/Qt patch snippets and Tkinter
 prototype are preserved in Git history, but removed from the current source
 tree because they are not used by the standalone application.
@@ -408,11 +416,11 @@ Every named Python function, predicate lambda and individual Deal
 declaration has an explanatory source comment. Project-authored
 source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license and binary PNG are
-preserved. The scope regression audits **all 79 executable named
-production and development functions**: 42 have at least fifteen
-contracts; 37 remain below the requested target. There are **945
-individually commented Deal contracts**. Five redundant functions
-were removed. The shortfalls are individually enumerated with
+preserved. The scope regression audits **all 72 executable named
+production and development functions**: 51 have at least fifteen
+contracts; 21 remain below the requested target. There are **968
+individually commented Deal contracts**. Seven net executable functions
+were removed in cycle 14. The shortfalls are individually enumerated with
 their count and reason; no artificial padding is used to claim
 complete compliance.
 Type-only interface signatures live in stubs; tests and anonymous
@@ -428,9 +436,9 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 13 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 117 tests passed using
-native Qt5 and Qt6 offscreen widgets, including the audit of 945 Deal
+Cycle 14 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 120 tests passed using
+native Qt5 and Qt6 offscreen widgets, including the audit of 968 Deal
 contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in

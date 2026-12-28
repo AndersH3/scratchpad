@@ -7,7 +7,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 # Keep public Qt aliases for scripts/tests using the historical entry point.
 import scratchpad_contracts as deal
@@ -29,6 +29,7 @@ from scratchpad_editor import (
     Editor,
     palette_color,
 )
+from scratchpad_key_helpers import ARROW_ACTIONS
 from scratchpad_keys import (
     ACTIONS,
     ARROWS,
@@ -303,7 +304,10 @@ class Scratchpad(QtWidgets.QWidget):
             button.setToolTip(shortcut)
             if name in ("backspace", "delete_forward"):
                 button.setAutoRepeat(True)
-            _ = button.clicked.connect(partial(self._button_action, name))
+            # Qt discards the slot return; direct callers retain the outcome.
+            _ = button.clicked.connect(
+                cast(Callable[..., None], partial(self.perform, name))
+            )
             self.buttons[name] = button
             (toolbar if index < 8 else second_row).addWidget(button)
         self.shortcut_toggle: QtWidgets.QPushButton = QtWidgets.QPushButton(
@@ -319,14 +323,19 @@ class Scratchpad(QtWidgets.QWidget):
         second_row.addWidget(self.shortcut_toggle)
         # No keyboard accelerators: native arrow keys already navigate.
         # NoFocus ensures pressing a button never steals the editor's focus.
-        for label, direction, key in ARROWS:
+        for label, direction, _key in ARROWS:
             button = QtWidgets.QPushButton(label)
             button.setAccessibleName("Move cursor " + direction.lower())
             button.setToolTip("Move cursor " + direction.lower())
             button.setFocusPolicy(NO_FOCUS)
             button.setAutoRepeat(True)
             button.setMaximumWidth(48)
-            _ = button.clicked.connect(partial(self._button_arrow, key))
+            _ = button.clicked.connect(
+                cast(
+                    Callable[..., None],
+                    partial(self.perform, "move_" + direction.lower()),
+                )
+            )
             self.arrow_buttons[direction.lower()] = button
             second_row.addWidget(button)
         toolbar.addStretch()
@@ -380,37 +389,8 @@ class Scratchpad(QtWidgets.QWidget):
     def _create_tab(self) -> bool:
         """Append an empty native editor and immediately activate it."""
 
-        active_result: Callable[[object], bool] = (
-            # Compare the callback outcome to the captured native page.
-            lambda result: result == (self.tabs.currentWidget() is editor)
-        )
-
-        # Query only the Qt thread that owns the originating scratchpad.
-        @deal.pre(
-            # Read the owner thread only after the liveness check.
-            lambda: self.thread() == QtCore.QThread.currentThread(),
-            message="active-page owner thread",
-        )
-        # The originating scratchpad must not have been destroyed.
-        @deal.pre(
-            # Check the lifetime of the captured Qt page container.
-            lambda: not sip.isdeleted(self),
-            message="live callback owner",
-        )
-        # Require a running Qt application before querying its active page.
-        @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
-        # Require the result to describe the captured native page exactly.
-        @deal.ensure(active_result, message='captured page identity')
-        # Do not substitute a truthy non-Boolean status for page identity.
-        @deal.ensure(native.OUTCOME_POST['p_01'],
-                     message='Boolean page identity')
-        # Bind the callback to this page so queued keys cannot target another
-        # tab.
-        def is_active() -> bool:
-            """Use Qt's current page to validate keyboard delivery."""
-            return self.tabs.currentWidget() is editor
-
-        editor = Editor(self.perform, is_active)
+        # The native container itself identifies the active document.
+        editor = Editor(self.perform, self.tabs)
         editor.shortcuts_enabled = self.shortcut_toggle.isChecked()
         # Even a hidden document's update signal recomputes button state
         # from the active page, never from the signal-emitting editor.
@@ -516,46 +496,6 @@ class Scratchpad(QtWidgets.QWidget):
             self.refresh_buttons()
             self.editor.setFocus()
 
-    # Qt clicked payload is a Boolean check state.
-    @deal.pre(window_contracts.WINDOW_ACTION_BUTTON_PREDICATES['p_02'],
-              message='Qt clicked payload is a Boolean check state')
-    # Button dispatch is restricted to declared commands.
-    @deal.pre(window_contracts.WINDOW_ACTION_BUTTON_PREDICATES['p_01'],
-              message='button dispatch is restricted to declared commands')
-    # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
-              message='native widget belongs to the calling Qt thread')
-    # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
-              message='native widget is still alive')
-    # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
-    # Ignore Qt's checked argument so a mouse press invokes the named action
-    # only.
-    def _button_action(self, action: str, _checked: bool = False) -> None:
-        """Dispatch the button command independently of its check state."""
-        _ = self.perform(action)
-
-    # Qt clicked payload is a Boolean check state.
-    @deal.pre(window_contracts.WINDOW_ARROW_BUTTON_PREDICATES['p_02'],
-              message='Qt clicked payload is a Boolean check state')
-    # Arrow button uses a physical arrow direction.
-    @deal.pre(window_contracts.WINDOW_ARROW_BUTTON_PREDICATES['p_01'],
-              message='arrow button uses a physical arrow direction')
-    # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
-              message='native widget belongs to the calling Qt thread')
-    # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
-              message='native widget is still alive')
-    # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
-    # Use the native movement command even when physical arrow keys are
-    # disabled.
-    def _button_arrow(self, key: int, _checked: bool = False) -> None:
-        """Move the caret without extending when an arrow button is clicked."""
-        self.editor.move_cursor(key)
-
     # Command buttons never steal typing focus.
     @deal.ensure(wi.STATE[19],
                  message='command buttons never steal typing focus')
@@ -583,10 +523,8 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(wi.STATE[34], message='shortcut toggle remains enabled')
     # Every existing native editor has the requested shortcut state.
     @deal.ensure(
-        window_contracts.WINDOW_SHORTCUTS_PREDICATES["p_04"],
-        message=(
-            "every existing native editor has the requested shortcut state"
-        ),
+        wi.STATE[16],
+        message="every native editor has the requested shortcut state",
     )
     # Toggle label reflects the requested state.
     @deal.ensure(window_contracts.WINDOW_SHORTCUTS_PREDICATES['p_03'],
@@ -647,10 +585,25 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(wi.STATE[33], message='mouse cursor buttons remain enabled')
     # Shortcut toggle remains enabled.
     @deal.ensure(wi.STATE[34], message='shortcut toggle remains enabled')
-    # Selection-required controls reflect the current page only.
+    # Cut availability follows the current document's selection.
     @deal.ensure(
         window_contracts.WINDOW_REFRESH_PREDICATES["p_02"],
-        message="selection-required controls reflect the current page only",
+        message="cut availability reflects active selection",
+    )
+    # Copy availability follows the current document's selection.
+    @deal.ensure(
+        window_contracts.WINDOW_REFRESH_PREDICATES["p_03"],
+        message="copy availability reflects active selection",
+    )
+    # Delete selected availability follows the current document's selection.
+    @deal.ensure(
+        window_contracts.WINDOW_REFRESH_PREDICATES["p_04"],
+        message="delete selected availability reflects active selection",
+    )
+    # Swap selected availability follows the current document's selection.
+    @deal.ensure(
+        window_contracts.WINDOW_REFRESH_PREDICATES["p_05"],
+        message="swap selected availability reflects active selection",
     )
     # Delete-tab control reflects the number of pages.
     @deal.ensure(window_contracts.WINDOW_REFRESH_PREDICATES['p_01'],
@@ -707,6 +660,16 @@ class Scratchpad(QtWidgets.QWidget):
     # Explicit Boolean command outcome.
     @deal.ensure(native.OUTCOME_POST['p_01'],
                  message='explicit Boolean command outcome')
+    # Qt clicked carries a Boolean; its check state never changes dispatch.
+    @deal.pre(
+        window_contracts.WINDOW_PERFORM_PREDICATES["p_02"],
+        message="Qt clicked payload is a Boolean check state",
+    )
+    # Only actual command and mouse-direction names can dispatch.
+    @deal.pre(
+        window_contracts.WINDOW_PERFORM_PREDICATES["p_03"],
+        message="dispatch command is declared",
+    )
     # Dispatch receives a command name string.
     @deal.pre(window_contracts.WINDOW_PERFORM_PREDICATES['p_01'],
               message='dispatch receives a command name string')
@@ -720,8 +683,8 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
     # Refresh toolbar state even if a command fails or raises while
     # dispatching.
-    def perform(self, action: str) -> bool:
-        """Dispatch toolbar actions, including those with keyboard bindings."""
+    def perform(self, action: str, _checked: bool = False) -> bool:
+        """Dispatch commands and mouse directions; ignore Qt check state."""
         try:
             return self._perform(action)
         finally:
@@ -779,13 +742,18 @@ class Scratchpad(QtWidgets.QWidget):
                 else self._delete_tab()
             )
         editor = self.editor
+        if action in ARROW_ACTIONS:
+            editor.move_cursor(ARROW_ACTIONS[action])
+            return True
         if action in ("backspace", "delete_forward"):
             return editor.delete_character(action == "backspace")
-        if action == "select_all":
-            _ = editor.SendScintilla(S.SCI_SELECTALL)
-            return True
-        if action == "invert_selection":
-            editor.set_ranges(complement(editor.ranges(), editor.length()))
+        if action in ("select_all", "invert_selection"):
+            if action == "select_all":
+                _ = editor.SendScintilla(S.SCI_SELECTALL)
+            else:
+                editor.set_ranges(
+                    complement(editor.ranges(), editor.length())
+                )
             return True
 
         if action == "swap_clipboard":

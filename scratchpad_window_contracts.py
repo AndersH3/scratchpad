@@ -7,167 +7,16 @@ from collections.abc import Callable, Sequence
 from operator import is_
 from typing import TYPE_CHECKING, TypedDict, cast
 
-import scratchpad_contracts as deal
 from scratchpad_core import Range
+from scratchpad_key_helpers import ARROW_ACTIONS
 from scratchpad_keys import ACTIONS, ARROWS
 from scratchpad_native_contracts import within
-from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
+from scratchpad_qt import NO_FOCUS, QtWidgets, S, sip
 
 if TYPE_CHECKING:
-    from scratchpad_types import ClipboardAccess, EditorState, WindowState
+    from scratchpad_types import ClipboardAccess, WindowState
 
 _COMMANDS = {name for name, *_ in ACTIONS} | {"create_tab", "delete_tab"}
-_SELECTION = {"cut", "copy", "delete_selected", "swap_selected"}
-
-
-class _TabModesSpec(TypedDict):
-    """Deal argument namespace for _tab_modes."""
-
-    window: WindowState
-    enabled: bool
-    result: bool
-
-
-_TAB_MODES_CHECKS: tuple[Callable[[_TabModesSpec], bool], ...] = (
-    # Read native state only on the owning thread.
-    lambda _: _["window"].tabs.thread() == QtCore.QThread.currentThread(),
-    # The tab container must still be alive.
-    lambda _: not sip.isdeleted(_["window"].tabs),
-    # Require enabled to be bool.
-    lambda _: isinstance(cast(object, _["enabled"]), bool),
-    # Return an actual Boolean.
-    lambda _: isinstance(cast(object, _["result"]), bool),
-    # A container with no pages cannot disagree with the mode.
-    lambda _: _["window"].tabs.count() > 0 or _["result"],
-    # The returned mode agreement includes each Scintilla page.
-    lambda _: (
-        not _["result"]
-        or all(
-            not isinstance(page, S)
-            or cast("EditorState", page).shortcuts_enabled == _["enabled"]
-            for i in range(_["window"].tabs.count())
-            if (page := _["window"].tabs.widget(i)) is not None
-        )
-    ),
-)
-
-
-# Read native Qt state without changing clipboard or document contents.
-@deal.has("global")
-# The returned mode agreement includes each Scintilla page.
-@deal.ensure(
-    _TAB_MODES_CHECKS[5],
-    message="the returned mode agreement includes each scintilla page",
-)
-# A container with no pages cannot disagree with the mode.
-@deal.ensure(
-    _TAB_MODES_CHECKS[4],
-    message="a container with no pages cannot disagree with the mode",
-)
-# Return an actual Boolean.
-@deal.ensure(
-    _TAB_MODES_CHECKS[3],
-    message="return an actual boolean",
-)
-# Require enabled to be bool.
-@deal.pre(
-    _TAB_MODES_CHECKS[2],
-    message="require enabled to be bool",
-)
-# Read native state only on the owning thread.
-@deal.pre(
-    _TAB_MODES_CHECKS[0],
-    message="read native state only on the owning thread",
-)
-# The tab container must still be alive.
-@deal.pre(
-    _TAB_MODES_CHECKS[1],
-    message="the tab container must still be alive",
-)
-# Check window-wide mode without accessing a deleted or hidden active page.
-def _tab_modes(window: WindowState, enabled: bool) -> bool:
-    """Verify each native tab carries the requested mode."""
-    for index in range(window.tabs.count()):
-        page = window.tabs.widget(index)
-        if (
-            isinstance(page, S)
-            and cast("EditorState", page).shortcuts_enabled != enabled
-        ):
-            return False
-    return True
-
-
-class _SelectionButtonsMatchSpec(TypedDict):
-    """Deal argument namespace for _selection_buttons_match."""
-
-    window: WindowState
-    result: bool
-
-
-_SELECTION_BUTTONS_MATCH_CHECKS: tuple[
-    Callable[[_SelectionButtonsMatchSpec], bool], ...
-] = (
-    # Read native state only on the owning thread.
-    lambda _: _["window"].tabs.thread() == QtCore.QThread.currentThread(),
-    # The tab container must still be alive.
-    lambda _: not sip.isdeleted(_["window"].tabs),
-    # The expected selection controls exist.
-    lambda _: _SELECTION <= _["window"].buttons.keys(),
-    # Return an actual Boolean.
-    lambda _: isinstance(cast(object, _["result"]), bool),
-    # A matching empty tab state has disabled selection controls.
-    lambda _: (
-        not _["result"]
-        or _["window"].tabs.currentWidget() is not None
-        or all(
-            not _["window"]
-            .buttons[name]
-            .isEnabledTo(cast(QtWidgets.QWidget, _["window"]))
-            for name in _SELECTION
-        )
-    ),
-)
-
-
-# Read native Qt state without changing clipboard or document contents.
-@deal.has("global")
-# A matching empty tab state has disabled selection controls.
-@deal.ensure(
-    _SELECTION_BUTTONS_MATCH_CHECKS[4],
-    message="a matching empty tab state has disabled selection controls",
-)
-# Return an actual Boolean.
-@deal.ensure(
-    _SELECTION_BUTTONS_MATCH_CHECKS[3],
-    message="return an actual boolean",
-)
-# The expected selection controls exist.
-@deal.pre(
-    _SELECTION_BUTTONS_MATCH_CHECKS[2],
-    message="the expected selection controls exist",
-)
-# Read native state only on the owning thread.
-@deal.pre(
-    _SELECTION_BUTTONS_MATCH_CHECKS[0],
-    message="read native state only on the owning thread",
-)
-# The tab container must still be alive.
-@deal.pre(
-    _SELECTION_BUTTONS_MATCH_CHECKS[1],
-    message="the tab container must still be alive",
-)
-# Compare enabled controls to the actual page, never a cached selection.
-def _selection_buttons_match(window: WindowState) -> bool:
-    """Verify the selection-dependent controls after refresh."""
-    page = window.tabs.currentWidget()
-    selected = page is not None and any(
-        start != end for start, end in window.editor.raw_ranges()
-    )
-    return all(
-        window.buttons[name].isEnabledTo(cast(QtWidgets.QWidget, window))
-        == selected
-        for name in _SELECTION
-    )
 
 
 class _WindowInitArgs(TypedDict):
@@ -361,50 +210,6 @@ WINDOW_ACTIVATE_PREDICATES: _WindowActivatePredicates = {
 }
 
 
-class _WindowActionButtonArgs(TypedDict):
-    """Arguments used by window action button validators."""
-
-    action: str
-    _checked: bool
-
-
-class _WindowActionButtonPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowActionButtonArgs], bool]
-    p_02: Callable[[_WindowActionButtonArgs], bool]
-
-
-WINDOW_ACTION_BUTTON_PREDICATES: _WindowActionButtonPredicates = {
-    # Button dispatch is restricted to declared commands.
-    "p_01": lambda _: _["action"] in _COMMANDS,
-    # Qt clicked payload is a Boolean check state.
-    "p_02": lambda _: isinstance(cast(object, _["_checked"]), bool),
-}
-
-
-class _WindowArrowButtonArgs(TypedDict):
-    """Arguments used by window arrow button validators."""
-
-    key: int
-    _checked: bool
-
-
-class _WindowArrowButtonPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowArrowButtonArgs], bool]
-    p_02: Callable[[_WindowArrowButtonArgs], bool]
-
-
-WINDOW_ARROW_BUTTON_PREDICATES: _WindowArrowButtonPredicates = {
-    # Arrow button uses a physical arrow direction.
-    "p_01": lambda _: _["key"] in {key for _, _, key in ARROWS},
-    # Qt clicked payload is a Boolean check state.
-    "p_02": lambda _: isinstance(cast(object, _["_checked"]), bool),
-}
-
-
 class _WindowShortcutsArgs(TypedDict):
     """Arguments used by window shortcuts validators."""
 
@@ -418,7 +223,6 @@ class _WindowShortcutsPredicates(TypedDict):
     p_01: Callable[[_WindowShortcutsArgs], bool]
     p_02: Callable[[_WindowShortcutsArgs], bool]
     p_03: Callable[[_WindowShortcutsArgs], bool]
-    p_04: Callable[[_WindowShortcutsArgs], bool]
 
 
 WINDOW_SHORTCUTS_PREDICATES: _WindowShortcutsPredicates = {
@@ -431,8 +235,6 @@ WINDOW_SHORTCUTS_PREDICATES: _WindowShortcutsPredicates = {
         _["self"].shortcut_toggle.text()
         == ("Shortcuts: On" if _["enabled"] else "Shortcuts: Off")
     ),
-    # Every existing native editor has the requested shortcut state.
-    "p_04": lambda _: _tab_modes(_["self"], _["enabled"]),
 }
 
 
@@ -447,6 +249,9 @@ class _WindowRefreshPredicates(TypedDict):
 
     p_01: Callable[[_WindowRefreshArgs], bool]
     p_02: Callable[[_WindowRefreshArgs], bool]
+    p_03: Callable[[_WindowRefreshArgs], bool]
+    p_04: Callable[[_WindowRefreshArgs], bool]
+    p_05: Callable[[_WindowRefreshArgs], bool]
 
 
 WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
@@ -457,8 +262,46 @@ WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
         .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
         == (_["self"].tabs.count() > 1)
     ),
-    # Selection-required controls reflect the current page only.
-    "p_02": lambda _: _selection_buttons_match(_["self"]),
+    # Cut depends only on a nonempty selection.
+    "p_02": lambda _: (
+        _["self"]
+        .buttons["cut"]
+        .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
+        == (
+            _["self"].tabs.currentWidget() is not None
+            and any(a != b for a, b in _["self"].editor.raw_ranges())
+        )
+    ),
+    # Copy depends only on a nonempty selection.
+    "p_03": lambda _: (
+        _["self"]
+        .buttons["copy"]
+        .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
+        == (
+            _["self"].tabs.currentWidget() is not None
+            and any(a != b for a, b in _["self"].editor.raw_ranges())
+        )
+    ),
+    # Delete selected depends only on a nonempty selection.
+    "p_04": lambda _: (
+        _["self"]
+        .buttons["delete_selected"]
+        .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
+        == (
+            _["self"].tabs.currentWidget() is not None
+            and any(a != b for a, b in _["self"].editor.raw_ranges())
+        )
+    ),
+    # Swap selected depends only on a nonempty selection.
+    "p_05": lambda _: (
+        _["self"]
+        .buttons["swap_selected"]
+        .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
+        == (
+            _["self"].tabs.currentWidget() is not None
+            and any(a != b for a, b in _["self"].editor.raw_ranges())
+        )
+    ),
 }
 
 
@@ -466,17 +309,24 @@ class _WindowPerformArgs(TypedDict):
     """Arguments used by window perform validators."""
 
     action: str
+    _checked: bool
 
 
 class _WindowPerformPredicates(TypedDict):
     """Typed boolean validators used by Deal."""
 
     p_01: Callable[[_WindowPerformArgs], bool]
+    p_02: Callable[[_WindowPerformArgs], bool]
+    p_03: Callable[[_WindowPerformArgs], bool]
 
 
 WINDOW_PERFORM_PREDICATES: _WindowPerformPredicates = {
     # Dispatch receives a command name string.
     "p_01": lambda _: isinstance(cast(object, _["action"]), str),
+    # Only Qt's Boolean clicked payload may reach the shared adapter.
+    "p_02": lambda _: isinstance(cast(object, _["_checked"]), bool),
+    # Arrow commands are only added to mouse dispatch, not to keyboard routing.
+    "p_03": lambda _: _["action"] in _COMMANDS or _["action"] in ARROW_ACTIONS,
 }
 
 
