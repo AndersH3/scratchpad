@@ -1145,6 +1145,29 @@ the 140-test and analyzer reports above are AI-executed local checks.
 No human source or contract audit is claimed. Original Gemini
 provenance is unchanged.
 
+## Owner-supplied README screenshot (2026-12-29)
+
+At Anders Hellström's request, OpenAI ChatGPT (GPT-6.2) replaced the
+cycle-17 offscreen screenshot with the owner's uploaded
+`scratchpad3.png.gz`. The gzip stream was validated and decompressed
+to `assets/scratchpad.png`; its PNG bytes were preserved without
+cropping, retouching, or image generation. The image is 2120 × 1000
+pixels and shows the twenty buttons and a single blank tab in the
+running application. The README's alternative text and this disclosure
+were updated to reflect that provenance. The previous screenshot and
+historical cycle-17 disclosure remain in Git history.
+
+Parent: `83c0328cd1302d0dca6bbbbf86d269af902fbdc36805fc4b61c6d7c608cc5afd`.
+
+The original compressed upload was 86,336 bytes, with SHA-256
+`d5699eb4bc409c7d5eed2bdaf9c544f3c562eaaad11287708fa29264e78a3821`
+and MD5 `4a715862fbb7af3f7096880cf6398462`. The compressed file is
+not included in the repository; the exact decompressed image is
+identified in the current file-integrity table below. Only the image,
+README and disclosure changed. No application source, contracts, tests
+or dependencies were changed, and the software test suite was not
+rerun for this documentation-only revision.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -1229,9 +1252,9 @@ included for context.
 | `CREDITS.md` | 6861 | `92600622b764ac8c25e18781d8601e9391563b34816b08628d1293494e0e66c6` | `ec6db918bae954704bcd5a266ce487f6` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
 | `NOTES.md` | 37411 | `6776292d0e3fd02265aa6308f728cedaa2abb18245f0f8940747c0951a202d73` | `ce4254cfee3ac4720be3d279478b7704` |
-| `README.md` | 28903 | `0608ac747fbfb23826601867c677d8d46b7adb7cf15c6bdaab158745d2bbbba5` | `6cb49825c6ea336c5d5f9d839d35c256` |
+| `README.md` | 28918 | `41e26d43221b952e41fbe20b8d369bbf53d410b81702866e25493da0b29ab012` | `a4edf40e15df993af36c3bb1d15051f2` |
 | `STATIC_ANALYSIS.md` | 78231 | `41a83807396950bc54789ecb32202860711dadc5b30b71b292ed59f2f7a9519b` | `690c9b229a6f1be0430f6924fcdc5de5` |
-| `assets/scratchpad.png` | 64866 | `49cdf395f54ba9515920c55496068b860fa12c2f83e7f282101e791c32255f82` | `53145c27e060f0ed2c6c59c62c84d6c9` |
+| `assets/scratchpad.png` | 96113 | `acbcc351849a0adbe834f832be446e1cad24020885645c4688c2f1e8b66ee518` | `72d47f595b3c83f2e7a87183b0b0ad9e` |
 | `build-windows.cmd` | 1209 | `087563211cf02c220d261d2fe698e9b644c18a550acf71db3cd11b62b7943a42` | `fd1f413a3714ed8ba07a0128e56f3c0d` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
 | `prospector-native-qt.yaml` | 447 | `0d5b16cdb55e8c0a0b35b4364ec02cf9b4e14964a4c58e50ef41fc18f7da0eea` | `f4c6e8a8c47a204275bfcd94b2819b5f` |

@@ -12,7 +12,7 @@ an independent memory-only text area supporting true disconnected selections.
 The application does not open or save documents, restore sessions, offer menus,
 or maintain undo history. Closing the window discards all tabs without a prompt.
 
-![Scratchpad window showing three toolbar rows, the new clear and rename controls, and two tabs](assets/scratchpad.png)
+![Owner-supplied screenshot of Scratchpad showing all twenty buttons in three toolbar rows and one blank tab](assets/scratchpad.png)
 
 ## Run on Windows 11 (x64)
 
@@ -479,7 +479,7 @@ Every named Python function, predicate lambda and individual Deal
 declaration has an explanatory source comment. Project-authored
 source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
-the binary screenshot is an actual native Qt capture. The scope regression
+the binary screenshot is supplied by the project owner. The scope regression
 audits **all 64 executable named production and development functions**:
 59 have at least fifteen contracts; five remain below the requested
 target. There are **996 individually commented Deal contracts**.
