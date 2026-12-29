@@ -867,3 +867,28 @@ There are 1079 direct production/development contracts (+34), 63
 of 65 functions at 15+, two remaining shortfalls, and aggregate
 deficit 14 instead of 21. New tests preserve all previous 118
 negative controls and both original sequence test files.
+
+## Cycle 25: two tab-local native zoom controls (2026-12-29)
+
+The owner requested + and - buttons to change text size in the current
+tab. Place them next to the navigation arrows with descriptive tooltips
+and accessible names. They have no keyboard accelerator, work with
+shortcuts on or off, and do not repeat while held. The existing nine
+command keys and editing key policy remain unchanged.
+
+Use the actual native SCI_ZOOMIN/SCI_ZOOMOUT messages and SCI_GETZOOM
+rather than maintaining a parallel font-size model. Both native stacks
+observed offsets -10 through +20; a button pressed at its native limit
+does nothing. Fresh tabs use the default offset zero. Switching, clearing
+or renaming a tab retains its offset, while deleting it discards the
+offset with the tab. There is no disk persistence.
+
+scratchpad_zoom.change_zoom has four preconditions and twelve individually
+explained postconditions. The receipt stores original selection/document
+metadata and actual before/after offsets for one call; no text copy is
+needed. The constructor also verifies the initial native offset. The
+source inventory totals 1096 direct production/development contracts,
+64 of 66 functions at 15+, and two documented eight-contract shortfalls.
+The original 118 negative witnesses and ten sequence-only Deal checks
+remain intact. The new README screenshot is an actual offscreen Qt5
+capture; the owner's previous screenshot is preserved in assets.

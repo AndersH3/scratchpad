@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 24 native swap and binding verification, 2026-12-29)
+## Current contract policy (cycle 25 native per-tab zoom, 2026-12-29)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 63 | 340 | 660 | 33 | 25 | 5 | 1063 |
+| 15+ target reached | 64 | 344 | 673 | 33 | 25 | 5 | 1080 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 65 | 346 | 666 | 35 | 26 | 6 | 1079 |
+| **Total** | 66 | 350 | 679 | 35 | 26 | 6 | 1096 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -99,6 +99,18 @@ the target, and two remaining shortfalls (33.3% reduction);
 the combined deficit declines from 21 to 14 (33.3%).
 
 
+Cycle 25 adds two mouse-only zoom commands and a single executable
+function, scratchpad_zoom.change_zoom, with 16 direct contracts (four
+preconditions, twelve postconditions). Editor construction gains
+one native initial-offset postcondition. The zoom evidence
+checks the actual one-point step or native limit, native document
+identity, length, modification status, byte encoding, editability,
+undo policy, oriented selections, main selection, selection mode
+and unchanged base style size. All 63 previously qualifying
+functions still qualify; 64 of 66 now meet the target. There are
+1096 direct production/development attachments (+17). The two
+remaining shortfalls and combined deficit of 14 are unchanged.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -127,7 +139,7 @@ the combined deficit declines from 21 to 14 (33.3%).
 | `scratchpad_diagnostics.approved_flake8` | 2 | 12 | 1 | 1 | 0 | 16 |
 | `scratchpad_diagnostics.approved_pylint` | 2 | 11 | 1 | 1 | 0 | 15 |
 | `scratchpad_diagnostics.callback_line` | 1 | 12 | 1 | 1 | 0 | 15 |
-| `scratchpad_editor.Editor.__init__` | 4 | 13 | 0 | 0 | 0 | 17 |
+| `scratchpad_editor.Editor.__init__` | 4 | 14 | 0 | 0 | 0 | 18 |
 | `scratchpad_editor.Editor._route_key_event` | 4 | 13 | 0 | 0 | 0 | 17 |
 | `scratchpad_editor.Editor.apply_palette` | 3 | 12 | 0 | 0 | 0 | 15 |
 | `scratchpad_editor.Editor.delete_character` | 4 | 14 | 0 | 0 | 0 | 18 |
@@ -166,6 +178,7 @@ the combined deficit declines from 21 to 14 (33.3%).
 | `scratchpad_transactions._paste` | 14 | 11 | 0 | 0 | 0 | 25 |
 | `scratchpad_transactions.perform_selection_action` | 11 | 4 | 0 | 0 | 0 | 15 |
 | `scratchpad_transactions.swap` | 19 | 17 | 0 | 0 | 0 | 36 |
+| `scratchpad_zoom.change_zoom` | 4 | 12 | 0 | 0 | 0 | 16 |
 
 ## Remaining shortfalls (15+ target not reached)
 
@@ -186,7 +199,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_clipboard` | 2 | 2 | 0 | 39 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
-| `scratchpad_editor` | 13 | 13 | 0 | 209 |
+| `scratchpad_editor` | 13 | 13 | 0 | 210 |
 | `scratchpad_geometry_contracts` | 5 | 5 | 0 | 80 |
 | `scratchpad_key_helpers` | 2 | 1 | 1 | 23 |
 | `scratchpad_keys` | 3 | 3 | 0 | 54 |
@@ -198,7 +211,8 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
 | `scratchpad_transactions` | 4 | 4 | 0 | 103 |
-| **Total** | 65 | 63 | 2 | 1079 |
+| `scratchpad_zoom` | 1 | 1 | 0 | 16 |
+| **Total** | 66 | 64 | 2 | 1096 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -227,7 +241,7 @@ are not Python/source-comment artifacts.
 | `scratchpad_contracts.pyi` | 3 | 0 | 0 |
 | `scratchpad_core.py` | 6 | 85 | 95 |
 | `scratchpad_diagnostics.py` | 3 | 40 | 46 |
-| `scratchpad_editor.py` | 13 | 0 | 209 |
+| `scratchpad_editor.py` | 13 | 0 | 210 |
 | `scratchpad_editor_contracts.py` | 0 | 39 | 0 |
 | `scratchpad_editor_invariants.py` | 0 | 73 | 0 |
 | `scratchpad_geometry.py` | 0 | 0 | 0 |
@@ -247,6 +261,7 @@ are not Python/source-comment artifacts.
 | `scratchpad_types.pyi` | 7 | 0 | 0 |
 | `scratchpad_window_contracts.py` | 0 | 61 | 0 |
 | `scratchpad_window_invariants.py` | 0 | 76 | 0 |
+| `scratchpad_zoom.py` | 1 | 14 | 16 |
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 21 | 0 | 0 |
 | `tests/test_contract_scope.py` | 15 | 0 | 0 |
@@ -266,11 +281,12 @@ are not Python/source-comment artifacts.
 | `tests/test_swap_scope.py` | 7 | 0 | 0 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
+| `tests/test_zoom.py` | 7 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 306 | 796 | 1089 |
+| **Total** | 314 | 810 | 1106 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1079 direct contracts apply to production/development functions.
+1096 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 
@@ -740,3 +756,22 @@ clipboard clear verification and isolated clear-tab behavior. Direct
 negative witnesses challenge accepted title and clear-verification
 postconditions. These finite exercises do not establish logical
 independence or correctness of every predicate.
+
+
+### Cycle 25: per-tab zoom evidence
+
+The native editor owns its display offset. The shared toolbar dispatches
+exactly one SCI_ZOOMIN or SCI_ZOOMOUT to the active editor; the native
+messages stop at offsets -10 and +20. The transient receipt is checked
+against the actual widget and carries document/selection metadata, not a
+copy of the document. This avoids a document-length-proportional read for
+a view change; capturing and checking selections costs work proportional
+to their count. Byte-length, document identity and modification checks
+alone do not prove byte-for-byte equality, so native integration tests
+also compare complete Unicode/NUL contents, oriented selections, clipboard
+state, actual displayed line height, independent tab offsets and new-tab
+defaults. The tests challenge every new result predicate individually
+with invalid evidence, the Boolean direction precondition and the
+constructor initial-offset predicate. Keyboard punctuation and the
+shortcut toggle are tested in both modes. Existing native widget
+lifetime/thread/application preconditions are reused, not newly invented.

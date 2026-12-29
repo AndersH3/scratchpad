@@ -59,6 +59,7 @@ from scratchpad_transactions import (
     perform_selection_action,
     swap,
 )
+from scratchpad_zoom import change_zoom
 
 if TYPE_CHECKING:
     from scratchpad_types import ClipboardAccess
@@ -335,7 +336,12 @@ class Scratchpad(QtWidgets.QWidget):
                 cast(Callable[..., None], partial(self.perform, name))
             )
             self.buttons[name] = button
-            (toolbar if index < 8 else second_row).addWidget(button)
+            if name in ("zoom_in", "zoom_out"):
+                # Describe the symbols for assistive technology.
+                button.setAccessibleName(shortcut)
+                button.setMaximumWidth(48)
+            else:
+                (toolbar if index < 8 else second_row).addWidget(button)
         self.shortcut_toggle: QtWidgets.QPushButton = QtWidgets.QPushButton(
             "Shortcuts: On"
         )
@@ -364,12 +370,12 @@ class Scratchpad(QtWidgets.QWidget):
             )
             self.arrow_buttons[direction.lower()] = button
             navigation_row.addWidget(button)
-        toolbar.addStretch()
-        second_row.addStretch()
-        layout.addLayout(toolbar)
-        layout.addLayout(second_row)
-        navigation_row.addStretch()
-        layout.addLayout(navigation_row)
+        # Zoom controls share the navigation row.
+        for name in ("zoom_in", "zoom_out"):
+            navigation_row.addWidget(self.buttons[name])
+        for row in (toolbar, second_row, navigation_row):
+            row.addStretch()
+            layout.addLayout(row)
 
     # Tab container remains owned by window.
     @deal.ensure(wi.STATE[0], message='tab container remains owned by window')
@@ -871,6 +877,9 @@ class Scratchpad(QtWidgets.QWidget):
         if action in ARROW_ACTIONS:
             editor.move_cursor(ARROW_ACTIONS[action])
             result = True
+        elif action in ("zoom_in", "zoom_out"):
+            zoom = change_zoom(editor, action == "zoom_in")
+            result = zoom.after != zoom.before
         elif action in ("backspace", "delete_forward"):
             result = editor.delete_character(action == "backspace")
         elif action in ("select_all", "invert_selection", "clear_tab"):

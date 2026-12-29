@@ -104,6 +104,7 @@ FIFTEEN = frozenset(
         "scratchpad_transactions._paste",
         "scratchpad_transactions.perform_selection_action",
         "scratchpad_transactions.swap",
+        "scratchpad_zoom.change_zoom",
     }
 )
 

@@ -89,6 +89,9 @@ TOOLBAR_ACTIONS = (
     ("rename_tab", "Rename Tab", "Rename the active tab"),
     ("clear_clipboard", "Clear Clipboard", "Clear the system clipboard"),
     *((name, label, hint) for name, label, _, _, hint in ACTIONS),
+    # View-only controls deliberately have no keyboard accelerators.
+    ("zoom_in", "+", "Increase text size in current tab"),
+    ("zoom_out", "-", "Decrease text size in current tab"),
 )
 
 

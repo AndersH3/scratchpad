@@ -1684,3 +1684,45 @@ Only the two mandatory Qt callback naming findings, previously
 approved by the owner, remain. No dependency or suppression is
 added. A percentage reduction from zero actionable diagnostics
 is undefined; raw findings are unchanged.
+
+
+## Cycle 25: native per-tab text zoom (2026-12-29)
+
+Parent: `5cf7475e33eae7660f594e1e6d7a3f525b92729bc7f0af87ff326c3dcd663cef`.
+
+Added the requested plus/minus controls in the navigation row.
+The native Scintilla zoom operation is a separate 16-contract
+function with transient view/document metadata; editor construction
+adds a native zero-offset postcondition. No existing keyboard
+shortcut changes. The full analysis inventory includes the new
+source module and regression module. Total: 1096 direct
+production/development contracts, 64 of 66 functions at 15+,
+and ten separate test-only sequence contracts.
+
+The first full analyzer pass identified four actionable Pylint
+findings (two module-length limits, two predicate-variable naming
+findings). Isolating the zoom operation in its own module,
+consolidating the native toolbar layout loop, and using lowercase
+predicate names eliminated them without suppression. The other
+analyzers remained at their previous baselines in the full gate.
+
+Final serial Linux offscreen runs: Qt5 passed 187 tests in
+21.998 seconds; Qt6 passed 187 tests in 14.869 seconds. The source
+comment and source/runtime contract audits and Python compilation
+passed. The screenshot was captured from the actual updated Qt5
+app. Native Windows and real-desktop Wayland were not tested
+for this revision.
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+Combined gate exit 0; Pylint raw score 9.997734481196193/10.
+The only raw findings are the two previously approved mandatory
+Qt callback naming findings. No dependency or suppression added;
+the zero-actionable baseline is maintained (a percentage reduction
+from zero is undefined).

@@ -10,6 +10,7 @@ import scratchpad_contracts as deal
 import scratchpad_editor_contracts as editor_contracts
 import scratchpad_editor_invariants as inv
 import scratchpad_native_contracts as native
+import scratchpad_zoom as zoom
 from scratchpad_compat import override
 from scratchpad_core import (
     Range,
@@ -49,6 +50,8 @@ WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS = frozenset((0x62, 0x64, 0x66, 0x68))
 class Editor(S):
     """A raw Scintilla widget; no high-level editor or file commands."""
 
+    # Fresh tabs use the native default zoom, not another tab's offset.
+    @deal.ensure(zoom.default_zoom, message="new tab is unzoomed")
     # LF is the native insertion newline.
     @deal.ensure(inv.STATE[1], message='LF is the native insertion newline')
     # Multiple native selections remain enabled.
