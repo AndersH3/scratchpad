@@ -12,14 +12,11 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable, Sequence
 from operator import is_
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TypedDict, cast
 
 import scratchpad_contracts as deal
 from scratchpad_core import Range
-from scratchpad_qt import QtCore, QtGui, QtWidgets, S, sip
-
-if TYPE_CHECKING:
-    from scratchpad_types import ClipboardState
+from scratchpad_qt import QtCore, QtWidgets, S, sip
 
 
 class _WithinSpec(TypedDict):
@@ -214,12 +211,6 @@ class _WidgetArgs(TypedDict):
     self: QtWidgets.QWidget
 
 
-class _ClipboardArgs(TypedDict):
-    """Clipboard adapter included in a bound method's Deal arguments."""
-
-    self: ClipboardState
-
-
 class _OriginArgs(TypedDict):
     """The source page for a clipboard or selection operation."""
 
@@ -267,21 +258,6 @@ APP_PRE: _AppPrePredicates = {
 }
 
 
-class _ClipboardPrePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_ClipboardArgs], bool]
-    p_02: Callable[[_ClipboardArgs], bool]
-
-
-CLIPBOARD_PRE: _ClipboardPrePredicates = {
-    # Clipboard handle is still alive.
-    "p_01": lambda _: not sip.isdeleted(_["self"].qt),
-    # Clipboard access runs on its owner thread.
-    "p_02": lambda _: _["self"].qt.thread() == QtCore.QThread.currentThread(),
-}
-
-
 class _OriginPrePredicates(TypedDict):
     """Typed boolean validators used by Deal."""
 
@@ -306,79 +282,6 @@ class _OutcomePostPredicates(TypedDict):
 OUTCOME_POST: _OutcomePostPredicates = {
     # Explicit Boolean command outcome.
     "p_01": lambda _: isinstance(_["result"], bool),
-}
-
-
-class _ClipboardInitArgs(TypedDict):
-    """Arguments used by clipboard init validators."""
-
-    self: ClipboardState
-
-
-class _ClipboardInitPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_ClipboardInitArgs], bool]
-    p_02: Callable[[_ClipboardInitArgs], bool]
-    p_03: Callable[[_ClipboardInitArgs], bool]
-
-
-CLIPBOARD_INIT_PREDICATES: _ClipboardInitPredicates = {
-    # Constructor acquires a native QClipboard.
-    "p_01": lambda _: isinstance(cast(object, _["self"].qt), QtGui.QClipboard),
-    # Constructed clipboard handle is live.
-    "p_02": lambda _: not sip.isdeleted(_["self"].qt),
-    # Constructed clipboard belongs to the Qt application thread.
-    "p_03": lambda _: _["self"].qt.thread() == QtCore.QThread.currentThread(),
-}
-
-
-class _ClipboardReadArgs(TypedDict):
-    """Arguments used by clipboard read validators."""
-
-    result: object
-
-
-class _ClipboardReadPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_ClipboardReadArgs], bool]
-    p_02: Callable[[_ClipboardReadArgs], bool]
-
-
-CLIPBOARD_READ_PREDICATES: _ClipboardReadPredicates = {
-    # Clipboard read returns bytes or the nontext sentinel.
-    "p_01": lambda _: _["result"] is None or isinstance(_["result"], bytes),
-    # Textual clipboard data is valid UTF-8.
-    "p_02": lambda _: (
-        _["result"] is None
-        or isinstance(_["result"], bytes)
-        and _["result"].decode("utf-8", "replace").encode("utf-8")
-        == _["result"]
-    ),
-}
-
-
-class _ClipboardWriteArgs(TypedDict):
-    """Arguments used by clipboard write validators."""
-
-    data: bytes
-
-
-class _ClipboardWritePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_ClipboardWriteArgs], bool]
-    p_02: Callable[[_ClipboardWriteArgs], bool]
-
-
-CLIPBOARD_WRITE_PREDICATES: _ClipboardWritePredicates = {
-    # Clipboard write uses a byte payload.
-    "p_01": lambda _: isinstance(cast(object, _["data"]), bytes),
-    # Clipboard payload can be decoded without loss.
-    "p_02": lambda _: (
-        _["data"].decode("utf-8", "replace").encode("utf-8") == _["data"]
-    ),
 }
 
 

@@ -178,7 +178,7 @@ class EditorInputTests(WidgetTestCase):
     def test_fresh_window_starts_empty(self) -> None:
         """Verify fresh window starts empty."""
         self.document(b"not persistent")
-        second = Scratchpad(self.clipboard)
+        second = Scratchpad(self.clipboard.transfer)
         try:
             self.assertEqual(second.editor.contents(), b"")
         finally:

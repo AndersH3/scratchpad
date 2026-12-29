@@ -14,7 +14,7 @@ import sys
 from collections.abc import Callable
 from operator import is_
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import NamedTuple, TypedDict, cast
 
 import scratchpad_contracts as deal
 from scratchpad_reports import (
@@ -31,6 +31,7 @@ __all__ = [
     "ANALYZERS",
     "NATIVE_QT_MODULES",
     "Analyzer",
+    "GateResult",
     "analysis_files",
     "approved_flake8",
     "approved_pylint",
@@ -388,10 +389,19 @@ def run_analyzer(
     return status_ok and raw == accepted
 
 
-class _MainSpec(TypedDict):
-    """Deal argument namespace for main."""
+class GateResult(NamedTuple):
+    """The actual analyzed files, callback location and tool outcomes."""
 
-    result: int
+    files: tuple[str, ...]
+    callback: int | None
+    outcomes: tuple[tuple[str, bool], ...]
+    exit_code: int
+
+
+class _MainSpec(TypedDict):
+    """Deal argument namespace for the completed quality gate."""
+
+    result: GateResult
 
 
 _MAIN_CHECKS: tuple[Callable[[_MainSpec], bool], ...] = (
@@ -402,14 +412,65 @@ _MAIN_CHECKS: tuple[Callable[[_MainSpec], bool], ...] = (
     # The interpreter path is available for subprocess execution.
     lambda _: bool(sys.executable),
     # Exit status is an exact integer.
-    lambda _: is_(type(_["result"]), int),
+    lambda _: is_(type(_["result"].exit_code), int),
     # Exit status is a gate pass or failure.
-    lambda _: _["result"] in (0, 1),
+    lambda _: _["result"].exit_code in (0, 1),
+    # Return the observations rather than just an opaque integer.
+    lambda _: isinstance(cast(object, _["result"]), GateResult),
+    # Preserve the exact configured roster and its order, including failures.
+    lambda _: tuple(name for name, _passed in _["result"].outcomes)
+    == tuple(a.name for a in ANALYZERS),
+    # Every outcome is a genuine Boolean; integer statuses are not outcomes.
+    lambda _: all(isinstance(cast(object, passed), bool)
+                  for _name, passed in _["result"].outcomes),
+    # All passing tools must produce a successful process status.
+    lambda _: not all(passed for _name, passed in _["result"].outcomes)
+    or _["result"].exit_code == 0,
+    # A failed tool cannot be hidden by subsequent passing tools.
+    lambda _: all(passed for _name, passed in _["result"].outcomes)
+    or _["result"].exit_code == 1,
+    # Store the source inventory as an immutable tuple.
+    lambda _: isinstance(cast(object, _["result"].files), tuple),
+    # Include the specific file whose callback is validated.
+    lambda _: "scratchpad_editor.py" in _["result"].files,
+    # A source list must not have repeated command arguments.
+    lambda _: len(_["result"].files) == len(set(_["result"].files)),
+    # Callback absence is explicit; a discovered location is one-based.
+    lambda _: _["result"].callback is None
+    or is_(type(_["result"].callback), int) and _["result"].callback > 0,
+    # An immutable result sequence records every tool's outcome.
+    lambda _: isinstance(cast(object, _["result"].outcomes), tuple),
 )
 
 
 # Permit subprocess execution, report output and interpreter state.
 @deal.has("io", "global", "syscall")
+# Tool outcomes form an immutable sequence.
+@deal.ensure(
+    _MAIN_CHECKS[14], message="tool outcomes form an immutable sequence"
+)
+# Callback location is absent or one-based.
+@deal.ensure(
+    _MAIN_CHECKS[13], message="callback location is absent or one-based"
+)
+# Analyzed source arguments are unique.
+@deal.ensure(_MAIN_CHECKS[12], message="analyzed source arguments are unique")
+# Callback source is in analyzed inventory.
+@deal.ensure(
+    _MAIN_CHECKS[11], message="callback source is in analyzed inventory"
+)
+# Source inventory is immutable.
+@deal.ensure(_MAIN_CHECKS[10], message="source inventory is immutable")
+# Any failed tool fails the gate.
+@deal.ensure(_MAIN_CHECKS[9], message="any failed tool fails the gate")
+# All passing tools pass the gate.
+@deal.ensure(_MAIN_CHECKS[8], message="all passing tools pass the gate")
+# Tool outcomes are boolean.
+@deal.ensure(_MAIN_CHECKS[7], message="tool outcomes are Boolean")
+# Tool outcome names match configured order.
+@deal.ensure(
+    _MAIN_CHECKS[6], message="tool outcome names match configured order"
+)
 # Exit status is a gate pass or failure.
 @deal.ensure(
     _MAIN_CHECKS[4],
@@ -420,6 +481,8 @@ _MAIN_CHECKS: tuple[Callable[[_MainSpec], bool], ...] = (
     _MAIN_CHECKS[3],
     message="exit status is an exact integer",
 )
+# Return complete gate result.
+@deal.ensure(_MAIN_CHECKS[5], message="return complete gate result")
 # The interpreter path is available for subprocess execution.
 @deal.pre(
     _MAIN_CHECKS[2],
@@ -437,7 +500,7 @@ _MAIN_CHECKS: tuple[Callable[[_MainSpec], bool], ...] = (
 )
 # Run the entire analyzer list before producing the aggregate pass or failure
 # status.
-def main() -> int:
+def main() -> GateResult:
     """Run all tools; fail closed for unexpected diagnostics or tool errors."""
     files = analysis_files()
     line = callback_line(
@@ -445,9 +508,15 @@ def main() -> int:
     )
     # Materialize every outcome before using all(); a generator would
     # short-circuit and silently skip tools after the first failure.
-    outcomes = [run_analyzer(analyzer, files, line) for analyzer in ANALYZERS]
-    return 0 if all(outcomes) else 1
+    outcomes = tuple(
+        (analyzer.name, run_analyzer(analyzer, files, line))
+        for analyzer in ANALYZERS
+    )
+    return GateResult(
+        tuple(files), line, outcomes,
+        0 if all(passed for _name, passed in outcomes) else 1,
+    )
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main().exit_code)

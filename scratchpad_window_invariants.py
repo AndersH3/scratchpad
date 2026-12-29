@@ -165,10 +165,8 @@ STATE: tuple[Callable[[WindowArgs], bool], ...] = (
     lambda _: _["self"].shortcut_toggle.isEnabledTo(
         cast(QtWidgets.QWidget, _["self"])
     ),
-    # Window clipboard exposes a read operation.
-    lambda _: callable(_["self"].clipboard.read),
-    # Window clipboard exposes a write operation.
-    lambda _: callable(_["self"].clipboard.write),
+    # Window clipboard exposes the required transfer operation.
+    lambda _: callable(_["self"].clipboard),
     # Window continues to reject file drops.
     lambda _: not cast(QtWidgets.QWidget, _["self"]).acceptDrops(),
     # Window caption remains the scratchpad name.
@@ -192,10 +190,8 @@ ORIGIN: tuple[Callable[[Origin], bool], ...] = (
     lambda _: _["self"].tabs.indexOf(_["editor"]) >= 0,
     # Origin is the active page at dispatch.
     lambda _: _["self"].tabs.currentWidget() is _["editor"],
-    # Clipboard transaction has a read operation.
-    lambda _: callable(_["self"].clipboard.read),
-    # Clipboard transaction has a write operation.
-    lambda _: callable(_["self"].clipboard.write),
+    # Clipboard transaction has one callable native transfer operation.
+    lambda _: callable(_["self"].clipboard),
     # Origin document uses UTF-8 byte coordinates.
     lambda _: _["editor"].SendScintilla(S.SCI_GETCODEPAGE) == S.SC_CP_UTF8,
     # Origin native undo collection is disabled.

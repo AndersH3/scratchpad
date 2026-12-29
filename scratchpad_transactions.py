@@ -26,14 +26,14 @@ SELECTION_REQUIRED = frozenset(
 @deal.pre(wi.ORIGIN[0], message="origin belongs to the scratchpad tabs")
 # Origin is the active page at dispatch.
 @deal.pre(wi.ORIGIN[1], message="origin is the active page at dispatch")
-# Clipboard transaction has a read operation.
-@deal.pre(wi.ORIGIN[2], message="clipboard transaction has a read operation")
-# Clipboard transaction has a write operation.
-@deal.pre(wi.ORIGIN[3], message="clipboard transaction has a write operation")
+# Clipboard transaction has a transfer operation.
+@deal.pre(
+    wi.ORIGIN[2], message="clipboard transaction has a transfer operation"
+)
 # Origin document uses UTF-8 byte coordinates.
-@deal.pre(wi.ORIGIN[4], message="origin document uses UTF-8 byte coordinates")
+@deal.pre(wi.ORIGIN[3], message="origin document uses UTF-8 byte coordinates")
 # Origin native undo collection is disabled.
-@deal.pre(wi.ORIGIN[5], message="origin native undo collection is disabled")
+@deal.pre(wi.ORIGIN[4], message="origin native undo collection is disabled")
 # Successful editing route preserves origin.
 @deal.ensure(
     wi.SELECTION[1], message="successful editing route preserves origin"
@@ -99,12 +99,14 @@ def perform_selection_action(
 @deal.pre(wi.ORIGIN[0], message="origin belongs to the scratchpad tabs")
 # Origin is the active page at dispatch.
 @deal.pre(wi.ORIGIN[1], message="origin is the active page at dispatch")
-# Clipboard transaction has a write operation.
-@deal.pre(wi.ORIGIN[3], message="clipboard transaction has a write operation")
+# Clipboard transaction has a transfer operation.
+@deal.pre(
+    wi.ORIGIN[2], message="clipboard transaction has a transfer operation"
+)
 # Origin document uses UTF-8 byte coordinates.
-@deal.pre(wi.ORIGIN[4], message="origin document uses UTF-8 byte coordinates")
+@deal.pre(wi.ORIGIN[3], message="origin document uses UTF-8 byte coordinates")
 # Origin native undo collection is disabled.
-@deal.pre(wi.ORIGIN[5], message="origin native undo collection is disabled")
+@deal.pre(wi.ORIGIN[4], message="origin native undo collection is disabled")
 # Replacement intervals are sorted and disjoint.
 @deal.pre(
     wi.RANGED[0], message="replacement intervals are sorted and disjoint"
@@ -161,7 +163,7 @@ def _copy_selection(
 ) -> bool:
     """Verify clipboard write and active page before destructive cut."""
     outgoing = normalize(selection_bytes(editor.contents(), ranges))
-    if not self.clipboard.write(outgoing):
+    if not self.clipboard(outgoing).verified:
         return False
     if cut:
         # A clipboard backend may process events while it owns the
@@ -176,14 +178,16 @@ def _copy_selection(
 @deal.pre(wi.ORIGIN[0], message="origin belongs to the scratchpad tabs")
 # Origin is the active page at dispatch.
 @deal.pre(wi.ORIGIN[1], message="origin is the active page at dispatch")
-# Clipboard transaction has a read operation.
-@deal.pre(wi.ORIGIN[2], message="clipboard transaction has a read operation")
+# Clipboard transaction has a transfer operation.
+@deal.pre(
+    wi.ORIGIN[2], message="clipboard transaction has a transfer operation"
+)
 # Origin document uses UTF-8 byte coordinates.
-@deal.pre(wi.ORIGIN[4], message="origin document uses UTF-8 byte coordinates")
+@deal.pre(wi.ORIGIN[3], message="origin document uses UTF-8 byte coordinates")
 # Origin native undo collection is disabled.
-@deal.pre(wi.ORIGIN[5], message="origin native undo collection is disabled")
+@deal.pre(wi.ORIGIN[4], message="origin native undo collection is disabled")
 # Origin document is writable for replacement.
-@deal.pre(wi.ORIGIN[6], message="origin document is writable for replacement")
+@deal.pre(wi.ORIGIN[5], message="origin document is writable for replacement")
 # Replacement intervals are sorted and disjoint.
 @deal.pre(
     wi.RANGED[0], message="replacement intervals are sorted and disjoint"
@@ -247,7 +251,7 @@ def _paste(
     self: TransactionWindow, editor: Editor, ranges: Sequence[Range]
 ) -> bool:
     """A non-text or normalization-empty clipboard must not erase text."""
-    incoming = self.clipboard.read()
+    incoming = self.clipboard(None).payload
     if incoming is None or not (incoming := normalize(incoming)):
         return False
     if self.tabs.currentWidget() is not editor:
@@ -260,16 +264,16 @@ def _paste(
 @deal.pre(wi.ORIGIN[0], message="origin belongs to the scratchpad tabs")
 # Origin is the active page at dispatch.
 @deal.pre(wi.ORIGIN[1], message="origin is the active page at dispatch")
-# Clipboard transaction has a read operation.
-@deal.pre(wi.ORIGIN[2], message="clipboard transaction has a read operation")
-# Clipboard transaction has a write operation.
-@deal.pre(wi.ORIGIN[3], message="clipboard transaction has a write operation")
+# Clipboard transaction has a transfer operation.
+@deal.pre(
+    wi.ORIGIN[2], message="clipboard transaction has a transfer operation"
+)
 # Origin document uses UTF-8 byte coordinates.
-@deal.pre(wi.ORIGIN[4], message="origin document uses UTF-8 byte coordinates")
+@deal.pre(wi.ORIGIN[3], message="origin document uses UTF-8 byte coordinates")
 # Origin native undo collection is disabled.
-@deal.pre(wi.ORIGIN[5], message="origin native undo collection is disabled")
+@deal.pre(wi.ORIGIN[4], message="origin native undo collection is disabled")
 # Origin document is writable for replacement.
-@deal.pre(wi.ORIGIN[6], message="origin document is writable for replacement")
+@deal.pre(wi.ORIGIN[5], message="origin document is writable for replacement")
 # Replacement intervals are sorted and disjoint.
 @deal.pre(
     wi.RANGED[0], message="replacement intervals are sorted and disjoint"
@@ -341,10 +345,10 @@ def swap(
     outgoing: bytes,
 ) -> bool:
     """Read old clipboard first; replace only after verified write."""
-    incoming = self.clipboard.read()
+    incoming = self.clipboard(None).payload
     if incoming is None or self.tabs.currentWidget() is not editor:
         return False
-    if not self.clipboard.write(normalize(outgoing)):
+    if not self.clipboard(normalize(outgoing)).verified:
         return False
     if self.tabs.currentWidget() is not editor:
         return False

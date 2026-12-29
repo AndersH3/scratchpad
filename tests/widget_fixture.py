@@ -18,6 +18,7 @@ from scratchpad import (
     QtWidgets,
     Scratchpad,
 )
+from scratchpad_clipboard import ClipboardResult
 from scratchpad_compat import override
 from scratchpad_core import Range
 from scratchpad_keys import ModifierFlags
@@ -97,6 +98,15 @@ class MemoryClipboard:
         self.data = data
         return True
 
+    # Adapt the controllable test-double hooks to the one-observation API.
+    def transfer(self, data: bytes | None = None) -> ClipboardResult:
+        """Return the simulated observation with the requested write status."""
+        verified = None if data is None else self.write(data)
+        payload = self.read() if data is None else self.data
+        return ClipboardResult(
+            True, payload is not None, payload, verified, False
+        )
+
 
 class WidgetTestCase(unittest.TestCase):
     """Exercise the real widget against isolated clipboard state."""
@@ -113,7 +123,7 @@ class WidgetTestCase(unittest.TestCase):
     # Construct the widget only when a Qt application is available.
     def window(self) -> Scratchpad:
         """Create the test widget only after setUpClass establishes Qt."""
-        return Scratchpad(self.clipboard)
+        return Scratchpad(self.clipboard.transfer)
 
     @property
     # Resolve the native editor from this test's current page rather than

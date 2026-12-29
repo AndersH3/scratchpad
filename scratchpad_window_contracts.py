@@ -11,7 +11,7 @@ from scratchpad_core import Range
 from scratchpad_key_helpers import ARROW_ACTIONS
 from scratchpad_keys import ACTIONS, ARROWS
 from scratchpad_native_contracts import within
-from scratchpad_qt import NO_FOCUS, QtWidgets, S, sip
+from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
 
 if TYPE_CHECKING:
     from scratchpad_types import ClipboardAccess, WindowState
@@ -38,10 +38,14 @@ class _WindowInitPredicates(TypedDict):
 
 
 WINDOW_INIT_PREDICATES: _WindowInitPredicates = {
-    # Provided clipboard exposes a callable read operation.
-    "p_01": lambda _: _["clipboard"] is None or callable(_["clipboard"].read),
-    # Provided clipboard exposes a callable write operation.
-    "p_02": lambda _: _["clipboard"] is None or callable(_["clipboard"].write),
+    # Provided clipboard exposes the unified transfer operation.
+    "p_01": lambda _: (
+        _["clipboard"] is None or callable(_["clipboard"])
+    ),
+    # Constructor preserves the exact caller-supplied clipboard backend.
+    "p_02": lambda _: (
+        _["clipboard"] is None or _["self"].clipboard is _["clipboard"]
+    ),
     # Fresh scratchpad contains one native page.
     "p_03": lambda _: _["self"].tabs.count() == 1,
     # Fresh scratchpad starts with an empty document.
@@ -76,6 +80,27 @@ WINDOW_EDITOR_PREDICATES: _WindowEditorPredicates = {
         and not sip.isdeleted(_["result"])
     ),
 }
+
+
+ACTIVE_PAGE: tuple[Callable[[_WindowEditorArgs], bool], ...] = (
+    # A page returned as current must occupy the native selected index.
+    lambda _: (
+        _["self"].tabs.indexOf(_["result"]) == _["self"].tabs.currentIndex()
+        and _["self"].tabs.currentIndex() >= 0
+    ),
+    # The active page belongs to the tab container's native widget subtree.
+    lambda _: _["self"].tabs.isAncestorOf(_["result"]),
+    # The active editor is accessible from its native owning thread.
+    lambda _: _["result"].thread() == QtCore.QThread.currentThread(),
+    # Clipboard and edit locations use native UTF-8 byte positions.
+    lambda _: _["result"].SendScintilla(S.SCI_GETCODEPAGE) == S.SC_CP_UTF8,
+    # A current scratchpad editor is writable.
+    lambda _: not _["result"].SendScintilla(S.SCI_GETREADONLY),
+    # Undo collection does not retain scratchpad data.
+    lambda _: not _["result"].SendScintilla(S.SCI_GETUNDOCOLLECTION),
+    # The returned native editor cannot accept file drag/drop.
+    lambda _: not _["result"].acceptDrops(),
+)
 
 
 class _WindowConfigureArgs(TypedDict):

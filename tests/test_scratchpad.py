@@ -521,7 +521,7 @@ class ScratchpadControlsTests(WidgetTestCase):
         """Verify new window defaults to shortcuts enabled."""
         self.window.shortcut_toggle.click()
         self.assertFalse(self.editor.shortcuts_enabled)
-        other = Scratchpad(self.clipboard)
+        other = Scratchpad(self.clipboard.transfer)
         try:
             self.assertTrue(other.editor.shortcuts_enabled)
             self.assertTrue(other.shortcut_toggle.isChecked())

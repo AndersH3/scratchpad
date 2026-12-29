@@ -14,6 +14,7 @@ import scratchpad_contracts as deal
 import scratchpad_native_contracts as native
 import scratchpad_window_contracts as window_contracts
 import scratchpad_window_invariants as wi
+from scratchpad_clipboard import clipboard_transfer
 from scratchpad_core import (
     TypingPlan,
     complement,
@@ -25,7 +26,6 @@ from scratchpad_core import (
 )
 from scratchpad_editor import (
     WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS,
-    Clipboard,
     Editor,
 )
 from scratchpad_key_helpers import ARROW_ACTIONS
@@ -64,7 +64,6 @@ __all__ = [
     "ARROWS",
     "NAVIGATION",
     "WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS",
-    "Clipboard",
     "Editor",
     "Event",
     "Key",
@@ -74,6 +73,7 @@ __all__ = [
     "S",
     "Scratchpad",
     "TypingPlan",
+    "clipboard_transfer",
     "complement",
     "is_keypad_navigation",
     "main",
@@ -109,7 +109,7 @@ class Scratchpad(QtWidgets.QWidget):
     # Cursor controls cover declared arrows.
     @deal.ensure(wi.STATE[18], message='cursor controls cover declared arrows')
     # Window caption remains the scratchpad name.
-    @deal.ensure(wi.STATE[38],
+    @deal.ensure(wi.STATE[37],
                  message='window caption remains the scratchpad name')
     # Scratchpad window refuses native drops.
     @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES['p_06'],
@@ -123,12 +123,14 @@ class Scratchpad(QtWidgets.QWidget):
     # Fresh scratchpad contains one native page.
     @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES['p_03'],
                  message='fresh scratchpad contains one native page')
-    # Provided clipboard exposes a callable write operation.
-    @deal.pre(window_contracts.WINDOW_INIT_PREDICATES['p_02'],
-              message='provided clipboard exposes a callable write operation')
-    # Provided clipboard exposes a callable read operation.
-    @deal.pre(window_contracts.WINDOW_INIT_PREDICATES['p_01'],
-              message='provided clipboard exposes a callable read operation')
+    # Constructor preserves the exact caller-supplied clipboard backend.
+    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES['p_02'],
+                 message='provided clipboard backend identity is preserved')
+    # Provided clipboard exposes a callable transfer operation.
+    @deal.pre(
+        window_contracts.WINDOW_INIT_PREDICATES['p_01'],
+        message='provided clipboard exposes a callable transfer operation',
+    )
     # Construction must occur on the application's owning thread.
     @deal.pre(native.APP_PRE['p_02'],
               message='construction runs on the Qt application thread')
@@ -141,7 +143,7 @@ class Scratchpad(QtWidgets.QWidget):
         self.setWindowTitle("Scratchpad")
         self.setAcceptDrops(False)
         self.clipboard: ClipboardAccess = (
-            clipboard if clipboard is not None else Clipboard()
+            clipboard if clipboard is not None else clipboard_transfer
         )
         self.buttons: dict[str, QtWidgets.QPushButton] = {}
         self.arrow_buttons: dict[str, QtWidgets.QPushButton] = {}
@@ -157,12 +159,39 @@ class Scratchpad(QtWidgets.QWidget):
         self.resize(920, 400)
 
     @property
+    # Check that the active page occupies the native selected index.
+    @deal.ensure(window_contracts.ACTIVE_PAGE[0],
+                 message="active page occupies the native selected index")
+    # Check that the active page belongs to the tab widget subtree.
+    @deal.ensure(window_contracts.ACTIVE_PAGE[1],
+                 message="active page belongs to the tab widget subtree")
+    # Check that the active editor belongs to the calling Qt thread.
+    @deal.ensure(window_contracts.ACTIVE_PAGE[2],
+                 message="active editor belongs to the calling Qt thread")
+    # Check that the active page uses UTF-8 byte positions.
+    @deal.ensure(window_contracts.ACTIVE_PAGE[3],
+                 message="active page uses UTF-8 byte positions")
+    # Check that the active scratchpad page is writable.
+    @deal.ensure(window_contracts.ACTIVE_PAGE[4],
+                 message="active scratchpad page is writable")
+    # Check that the active page has no undo collection.
+    @deal.ensure(window_contracts.ACTIVE_PAGE[5],
+                 message="active page has no undo collection")
+    # Check that the active page rejects native drops.
+    @deal.ensure(window_contracts.ACTIVE_PAGE[6],
+                 message="active page rejects native drops")
     # Returned page is a live Scintilla widget.
     @deal.ensure(window_contracts.WINDOW_EDITOR_PREDICATES['p_02'],
                  message='returned page is a live Scintilla widget')
     # Returned page is the current Qt widget.
     @deal.ensure(window_contracts.WINDOW_EDITOR_PREDICATES['p_01'],
                  message='returned page is the current Qt widget')
+    # The tab container belongs to this window.
+    @deal.pre(wi.STATE[0], message="active tab container belongs to window")
+    # The tab container is accessible from its native owner thread.
+    @deal.pre(wi.STATE[2], message="active tab container belongs to thread")
+    # Validate native liveness before dereferencing the tab container.
+    @deal.pre(wi.STATE[1], message="active tab container is live")
     # Prevent accesses from the wrong Qt thread.
     @deal.pre(native.WIDGET_PRE['p_02'],
               message='native widget belongs to the calling Qt thread')
@@ -183,7 +212,7 @@ class Scratchpad(QtWidgets.QWidget):
         return page
 
     # Native tab bar remains owned by its tab container.
-    @deal.ensure(wi.STATE[39], message="tab bar belongs to tab container")
+    @deal.ensure(wi.STATE[38], message="tab bar belongs to tab container")
     # Tab container remains owned by window.
     @deal.ensure(wi.STATE[0], message='tab container remains owned by window')
     # Tab container is a live native object.
@@ -709,15 +738,16 @@ class Scratchpad(QtWidgets.QWidget):
                  message='editing command set has no file operations')
     # Cursor controls cover declared arrows.
     @deal.ensure(wi.STATE[18], message='cursor controls cover declared arrows')
-    # Window clipboard exposes a read operation.
+    # Window clipboard exposes a transfer operation.
     @deal.ensure(wi.STATE[35],
-                 message='window clipboard exposes a read operation')
-    # Window clipboard exposes a write operation.
-    @deal.ensure(wi.STATE[36],
-                 message='window clipboard exposes a write operation')
+                 message='window clipboard exposes a transfer operation')
     # Explicit Boolean command outcome.
     @deal.ensure(native.OUTCOME_POST['p_01'],
                  message='explicit Boolean command outcome')
+    # Even a direct invocation of the inner dispatcher must use a declared
+    # command; do not rely on the toolbar's separate validation.
+    @deal.pre(window_contracts.WINDOW_PERFORM_PREDICATES["p_03"],
+              message="dispatch command is declared")
     # Dispatch receives a command name string.
     @deal.pre(window_contracts.WINDOW_ROUTE_PREDICATES['p_01'],
               message='dispatch receives a command name string')

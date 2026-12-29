@@ -339,7 +339,7 @@ class TabTests(WidgetTestCase):
         self._create_tab()
         self.document(b"two")
         self.window.shortcut_toggle.click()
-        fresh = Scratchpad(self.clipboard)
+        fresh = Scratchpad(self.clipboard.transfer)
         try:
             self.assertEqual(fresh.tabs.count(), 1)
             self.assertEqual(fresh.editor.contents(), b"")

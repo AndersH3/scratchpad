@@ -278,7 +278,14 @@ class QualityTests(unittest.TestCase):
                     redirect_stdout(io.StringIO()),
                     redirect_stderr(io.StringIO()),
                 ):
-                    self.assertEqual(main(), 1)
+                    result = main()
+                    self.assertEqual(result.exit_code, 1)
+                    self.assertEqual(
+                        result.outcomes,
+                        tuple((entry.name, i != index)
+                              for i, entry in enumerate(ANALYZERS)),
+                    )
+                    self.assertEqual(result.files, tuple(analysis_files()))
                     self.assertEqual(runner.call_count, len(ANALYZERS))
 
     # Check that the approved raw diagnostic remains visible and duplicates
@@ -313,7 +320,7 @@ class QualityTests(unittest.TestCase):
                 ),
                 redirect_stdout(out),
             ):
-                self.assertEqual(main(), int(extra))
+                self.assertEqual(main().exit_code, int(extra))
                 expected = (
                     f"Raw: {1 + int(extra)}; approved: 1; "
                     + f"actionable: {int(extra)}"
@@ -406,7 +413,7 @@ class QualityTests(unittest.TestCase):
                 redirect_stdout(io.StringIO()) as out,
                 redirect_stderr(io.StringIO()) as err,
             ):
-                self.assertEqual(main(), 1)
+                self.assertEqual(main().exit_code, 1)
                 self.assertEqual(runner.call_count, len(ANALYZERS))
                 self.assertIn("execution failure", out.getvalue())
                 self.assertIn(str(failure), err.getvalue())

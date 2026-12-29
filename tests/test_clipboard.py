@@ -6,12 +6,13 @@ from typing import cast
 from unittest.mock import patch
 
 from scratchpad import (
-    Clipboard,
     Key,
     Mod,
     QtCore,
     QtGui,
+    QtWidgets,
     S,
+    clipboard_transfer,
     complement,
     merge_ranges,
     normalize,
@@ -172,18 +173,19 @@ class ClipboardTests(WidgetTestCase):
     # backend.
     def test_actual_clipboard_swap_integration(self) -> None:
         """Verify actual clipboard swap integration."""
-        clipboard = Clipboard()
-        self.window.clipboard = clipboard
+        self.window.clipboard = clipboard_transfer
         self.document("  å middle 中  ".encode())
         self.editor.set_ranges([(2, 4), (12, 15)])
-        self.assertTrue(clipboard.write("🙂".encode()))
+        self.assertTrue(clipboard_transfer("🙂".encode()).verified)
         self.assertTrue(self.action("swap_clipboard"))
         self.assertEqual(self.editor.contents(), "🙂".encode())
-        self.assertEqual(clipboard.read(), "å middle 中".encode())
+        self.assertEqual(
+            clipboard_transfer().payload, "å middle 中".encode()
+        )
         self.editor.set_ranges([(0, 4)])
         self.assertTrue(self.action("swap_selected"))
         self.assertEqual(self.editor.contents(), "å middle 中".encode())
-        self.assertEqual(clipboard.read(), "🙂".encode())
+        self.assertEqual(clipboard_transfer().payload, "🙂".encode())
 
     # Ensure a held swap shortcut cannot immediately undo its own exchange.
     def test_auto_repeat_does_not_swap_repeatedly(self) -> None:
@@ -204,25 +206,27 @@ class ClipboardTests(WidgetTestCase):
     # Check real clipboard encoding and nontext behavior through the adapter.
     def test_actual_qt_clipboard_roundtrip(self) -> None:
         """Verify actual qt clipboard roundtrip."""
-        clipboard = Clipboard()
-        self.assertTrue(clipboard.write("å中🙂".encode()))
-        self.assertEqual(clipboard.read(), "å中🙂".encode())
+        self.assertTrue(clipboard_transfer("å中🙂".encode()).verified)
+        self.assertEqual(clipboard_transfer().payload, "å中🙂".encode())
         # Verify multiline Unicode through the selected native clipboard.
         data = "å\n中\n🙂".encode()
-        self.assertTrue(clipboard.write(data))
-        self.assertEqual(normalize(clipboard.read() or b""), data)
-        self.assertTrue(clipboard.write(b""))
-        self.assertEqual(clipboard.read(), b"")
+        self.assertTrue(clipboard_transfer(data).verified)
+        self.assertEqual(normalize(clipboard_transfer().payload or b""), data)
+        self.assertTrue(clipboard_transfer(b"").verified)
+        self.assertEqual(clipboard_transfer().payload, b"")
         mime = QtCore.QMimeData()
         mime.setData("application/octet-stream", b"binary")
-        clipboard.qt.setMimeData(mime)
-        self.assertIsNone(clipboard.read())
+        qt = QtWidgets.QApplication.clipboard()
+        self.assertIsNotNone(qt)
+        if qt is None:
+            self.fail("Native clipboard not available")
+        qt.setMimeData(mime)
+        self.assertIsNone(clipboard_transfer().payload)
 
     # Challenge newline-only Windows clipboard equivalence and ensure that
     # unsuccessful or altered clipboard writes still report failure.
     def test_windows_clipboard_write_verification(self) -> None:
         """Allow CRLF transport but never loss, trimming or nontext data."""
-        clipboard = Clipboard()
         payload = "å\n中 ".encode()
         for platform, returned, expected in (
             ("windows", "å\r\n中 ".encode(), True),
@@ -232,12 +236,45 @@ class ClipboardTests(WidgetTestCase):
             ("windows", "å\r\n".encode(), False),
             ("windows", None, False),
         ):
+            mime = QtCore.QMimeData()
+            if returned is None:
+                mime.setData("application/octet-stream", b"binary")
+            else:
+                mime.setText(returned.decode("utf-8"))
             with (
                 self.subTest(platform=platform, returned=returned),
                 patch.object(
                     QtGui.QGuiApplication, "platformName",
                     return_value=platform,
                 ),
-                patch.object(Clipboard, "read", return_value=returned),
+                patch.object(
+                    QtGui.QClipboard, "mimeData", return_value=mime
+                ) as observed,
             ):
-                self.assertEqual(clipboard.write(payload), expected)
+                self.assertEqual(
+                    clipboard_transfer(payload).verified, expected
+                )
+                observed.assert_called_once_with()
+
+    # Inspect exactly one MIME snapshot, and never set text for inspection.
+    def test_single_clipboard_observation(self) -> None:
+        """Reads are nonmutating; a write consults MIME only once."""
+        mime = QtCore.QMimeData()
+        mime.setText("text")
+        with (
+            patch.object(QtGui.QClipboard, "mimeData", return_value=mime)
+            as observe,
+            patch.object(QtGui.QClipboard, "setText") as write,
+        ):
+            read = clipboard_transfer()
+            self.assertEqual(read.payload, b"text")
+            self.assertIsNone(read.verified)
+            observe.assert_called_once_with()
+            write.assert_not_called()
+            observe.reset_mock()
+            result = clipboard_transfer(b"text")
+            self.assertTrue(result.verified)
+            self.assertTrue(result.has_formats)
+            self.assertTrue(result.has_text)
+            observe.assert_called_once_with()
+            write.assert_called_once_with("text")

@@ -287,7 +287,7 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 126 test methods, including real Qt/Scintilla integration,
+There are 130 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -320,7 +320,7 @@ native tab shortcuts.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 126 tests also passed under the pinned Qt 6 wheel stack
+platform. All 130 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -330,8 +330,8 @@ behavior.
 - `scratchpad.py`: native Qt tabbed window and toolbar.
 - `scratchpad_transactions.py`: tab-local clipboard and selection transactions.
 - `scratchpad_editor.py`: native Scintilla editor using the QScintilla QColor overload.
-- `scratchpad_clipboard.py`: native plain-text clipboard adapter
-  (historical imports through `scratchpad` and `scratchpad_editor` remain).
+- `scratchpad_clipboard.py`: stateless native clipboard transfer and
+  immutable observation/verification record.
 - `scratchpad_core.py`: contracted byte/range transformations and TypingPlan.
 - `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
 - `scratchpad_compat.py`: feature-detected standard/official-backport override.
@@ -416,6 +416,31 @@ callers use report_value(value, int), report_value(value, ReportObject),
 report_value(value, ReportRecords) or report_value(value, str), replacing
 report_count/report_object. The private utf8 helper was also retired.
 
+Cycle 16 unifies clipboard inspection and verified writes in a single
+stateless native callable. Python integrations using the former Clipboard
+class or its read/write/qt members must migrate to:
+
+```python
+from scratchpad import clipboard_transfer
+
+incoming = clipboard_transfer().payload  # bytes or None for nontext
+verified = clipboard_transfer(b"plain text").verified  # True or False
+```
+
+The native Qt handle is acquired on each transfer, not cached as
+clipboard.qt. Injected clipboard backends are now callables accepting
+None for read or bytes for write and returning ClipboardResult (from
+scratchpad_clipboard). The result records
+MIME availability, textual status, observed bytes, write verification
+(None for a read) and Windows newline fallback. This allows contracts to
+verify the evidence without rereading mutable external clipboard state.
+The GUI and all clipboard commands retain their existing behavior.
+
+The developer-only scratchpad_quality.main() now returns a GateResult
+containing the analyzed file list, callback line and per-tool outcomes;
+use main().exit_code for the previous integer return. Running the script
+directly continues to produce the same process exit status.
+
 The original Textadept Lua configuration, GTK/Qt patch snippets and Tkinter
 prototype are preserved in Git history, but removed from the current source
 tree because they are not used by the standalone application.
@@ -429,13 +454,14 @@ Every named Python function, predicate lambda and individual Deal
 declaration has an explanatory source comment. Project-authored
 source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license and binary PNG are
-preserved. The scope regression audits **all 65 executable named
-production and development functions**: 55 have at least fifteen
-contracts; 10 remain below the requested target. There are **954
-individually commented Deal contracts**. Seven net executable functions
-were removed in cycle 15, yielding a 52.4% reduction in shortfalls.
-Fewer direct attachments reflect removal of redundant helpers, not
-reduced contract counts on surviving functions. The shortfalls are individually enumerated with
+preserved. The scope regression audits **all 63 executable named
+production and development functions**: 58 have at least fifteen
+contracts; five remain below the requested target. There are **976
+individually commented Deal contracts**. Two net executable functions
+were removed in cycle 16, yielding a 50.0% reduction in shortfalls.
+Multiple clipboard capability checks were consolidated into one actual
+transfer capability. All previously qualifying functions still meet
+the fifteen-contract target. The shortfalls are individually enumerated with
 their count and reason; no artificial padding is used to claim
 complete compliance.
 Type-only interface signatures live in stubs; tests and anonymous
@@ -451,9 +477,9 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 15 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 126 tests passed using
-native Qt5 and Qt6 offscreen widgets, including the audit of 954 Deal
+Cycle 16 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 130 tests passed using
+native Qt5 and Qt6 offscreen widgets, including the audit of 976 Deal
 contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in
@@ -463,7 +489,9 @@ the expected Prospector tools and its effective Qt allow-list, and
 continues running later tools after a subprocess failure. The gate now
 includes every root-level Python source and every Python file directly
 under tests, regardless of filename prefix.
-The owner confirmed the same raw counts and zero actionable findings
+The owner confirmed cycle 15 on computer10 (385d145): all 126 tests passed
+in 6.921 seconds with raw counts 1/0/0/0/1 and zero actionable findings.
+The owner also confirmed the same raw counts and zero actionable findings
 on computer10 at 9b7b180: the gate exited 0 and all 87 tests passed
 in 1.779 seconds. The owner subsequently confirmed the stricter cycle 8 gate at d68b43d:
 identical raw counts, zero actionable findings, gate exit 0 and all

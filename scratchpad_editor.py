@@ -1,6 +1,6 @@
-# Native memory-only Scintilla editor and clipboard compatibility import.
+# Native memory-only Scintilla editor.
 
-"""Native Qt/Scintilla editing and clipboard boundaries."""
+"""Native Qt/Scintilla editing boundaries."""
 
 import logging
 from collections.abc import Callable, Sequence
@@ -10,7 +10,6 @@ import scratchpad_contracts as deal
 import scratchpad_editor_contracts as editor_contracts
 import scratchpad_editor_invariants as inv
 import scratchpad_native_contracts as native
-from scratchpad_clipboard import Clipboard
 from scratchpad_compat import override
 from scratchpad_core import (
     Range,
@@ -37,9 +36,8 @@ from scratchpad_qt import (
     sip,
 )
 
-# Keep the historical Clipboard import alongside the native editor.
 __all__ = [
-    "WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS", "Clipboard", "Editor",
+    "WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS", "Editor",
 ]
 
 

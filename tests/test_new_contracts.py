@@ -9,7 +9,8 @@ from typing import cast
 import deal
 from deal.introspection import Ensure
 
-from scratchpad import Clipboard, Key, Mod, QtGui, S
+from scratchpad import Editor, Key, Mod, QtGui, S, Scratchpad
+from scratchpad_clipboard import ClipboardResult, clipboard_transfer
 from scratchpad_geometry import TypingPlan
 from scratchpad_geometry_contracts import (
     carets_in_document,
@@ -27,6 +28,7 @@ from scratchpad_key_helpers import (
 )
 from scratchpad_keys import ModifierFlags, accepts_text
 from scratchpad_native_contracts import within
+from scratchpad_quality import ANALYZERS, GateResult, main
 from scratchpad_report_values import (
     ReportObject,
     ReportRecords,
@@ -45,6 +47,38 @@ from tests.widget_fixture import WidgetTestCase
 
 class SpecificationTests(unittest.TestCase):
     """Run the new contracts as independent runtime boundaries."""
+
+    # Directly falsify the aggregate gate's outcome and source evidence.
+    def test_gate_result_witnesses(self) -> None:
+        """A gate cannot omit failure evidence or claim the wrong status."""
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(main)
+            if isinstance(item, Ensure)
+        }
+        result = GateResult(
+            ("scratchpad_editor.py",), 42,
+            tuple((a.name, True) for a in ANALYZERS), 0,
+        )
+        for name, incorrect in (
+            ("tool outcome names match configured order",
+             result._replace(outcomes=result.outcomes[:-1])),
+            ("all passing tools pass the gate", result._replace(exit_code=1)),
+            ("any failed tool fails the gate",
+             result._replace(
+                 outcomes=((ANALYZERS[0].name, False), *result.outcomes[1:])
+             )),
+            ("callback location is absent or one-based",
+             result._replace(callback=0)),
+            ("callback source is in analyzed inventory",
+             result._replace(files=("other.py",))),
+            ("analyzed source arguments are unique",
+             result._replace(files=result.files * 2)),
+        ):
+            with self.subTest(name=name), self.assertRaises(
+                deal.PostContractError
+            ):
+                validate_result(checks[name], (), incorrect)
 
     # Exercise the whole normalization specification, including failures.
     def test_byte_specifications(self) -> None:
@@ -342,20 +376,83 @@ class NativeSpecificationTests(WidgetTestCase):
     # inside validators; replacement characters are valid if supplied as text.
     def test_clipboard_codec_boundary(self) -> None:
         """Reject invalid UTF-8 without changing the existing clipboard."""
-        clip = Clipboard()
         data = "Åβ�".encode()
-        self.assertTrue(clip.write(data))
-        self.assertEqual(clip.read(), data)
+        self.assertTrue(clipboard_transfer(data).verified)
+        self.assertEqual(clipboard_transfer().payload, data)
         with self.assertRaises(deal.PreContractError):
-            _ = clip.write(b"\xff")
-        self.assertEqual(clip.read(), data)
+            _ = clipboard_transfer(b"\xff")
+        self.assertEqual(clipboard_transfer().payload, data)
         check = next(
-            item for item in introspection_api.get_contracts(clip.read)
+            item for item in introspection_api.get_contracts(
+                clipboard_transfer
+            )
             if isinstance(item, Ensure)
             and item.message == "textual clipboard data is valid UTF-8"
         )
         with self.assertRaises(deal.PostContractError):
-            validate_result(check, (clip,), b"\xff")
+            validate_result(
+                check, (),
+                ClipboardResult(True, True, b"\xff", None, False),
+            )
+
+    # Challenge the transfer contracts with inconsistent native evidence.
+    def test_clipboard_observation_witnesses(self) -> None:
+        """A claimed success must be consistent with the observed MIME data."""
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(clipboard_transfer)
+            if isinstance(item, Ensure)
+        }
+        for message, data, incorrect in (
+            ("empty clipboard yields empty bytes", None,
+             ClipboardResult(False, False, None, None, False)),
+            ("nontext MIME data yields sentinel", None,
+             ClipboardResult(True, False, b"", None, False)),
+            ("read has no write verification", None,
+             ClipboardResult(True, True, b"a", True, False)),
+            ("exact write verification succeeds", b"a",
+             ClipboardResult(True, True, b"a", False, False)),
+            ("reject differing non-Windows write", b"a",
+             ClipboardResult(True, True, b"b", True, False)),
+            ("Windows newline verification", b"a",
+             ClipboardResult(True, True, b"b", True, True)),
+        ):
+            with self.subTest(message=message), self.assertRaises(
+                deal.PostContractError
+            ):
+                validate_result(checks[message], (data,), incorrect)
+
+    # Reject foreign/stale pages and unsafe editor configuration.
+    def test_active_page_witnesses(self) -> None:
+        """Check native index, widget ownership and editable configuration."""
+        prop = Scratchpad.editor.fget
+        if prop is None:
+            self.fail("No active page getter")
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(prop)
+            if isinstance(item, Ensure)
+        }
+        foreign = Editor(self.window.perform, None)
+        try:
+            for message in (
+                "active page occupies the native selected index",
+                "active page belongs to the tab widget subtree",
+            ):
+                with self.subTest(message=message), self.assertRaises(
+                    deal.PostContractError
+                ):
+                    validate_result(checks[message], (self.window,), foreign)
+        finally:
+            foreign.deleteLater()
+        current_page = self.editor
+        _ = current_page.SendScintilla(S.SCI_SETREADONLY, 1)
+        try:
+            with self.assertRaises(deal.PostContractError):
+                validate_result(checks["active scratchpad page is writable"],
+                                (self.window,), current_page)
+        finally:
+            _ = current_page.SendScintilla(S.SCI_SETREADONLY, 0)
 
     # Asymmetric colours detect red/blue swaps in native QColor conversion.
     def test_native_qcolor_conversion(self) -> None:

@@ -527,3 +527,67 @@ large-document performance were not independently revalidated.
 The combined gate exits 0. Pylint's raw score is 9.99687792694349/10.
 Only the two expected, owner-approved Qt eventFilter naming diagnostics
 remain; no additional exceptions or filtering were introduced.
+
+## Cycle 16: observable clipboard and analyzer outcomes (2026-12-29)
+
+Parent: `385d145a7dc38289173f9ab6f532c79a9814f2a8f33c0a0ca348b9071c5094ea`.
+
+The owner's computer10 log confirms cycle 15: all 126 tests passed in
+6.921 seconds, raw analyzer counts 1/0/0/0/1, Pylint score
+9.99687792694349 and zero actionable findings. The continuation reduces
+remaining 15-contract shortfalls from ten to five (50.0%). The source
+inventory now records 63 executable named functions, of which 58
+(92.1%) meet 15+; all have at least five direct contracts. Total direct
+attachments rise from 954 to 976. All 55 previously qualifying functions
+still qualify. The unified clipboard interface removes duplicate
+capability checks in calling contracts; distinct read/write predicates
+are replaced by actual observation-based checks.
+
+- Replace the cached native clipboard constructor, read and write
+  implementations with a stateless clipboard_transfer function. It acquires Qt's
+  clipboard on the application thread, optionally writes text, observes
+  MIME once and retains format/text flags, byte payload, verification
+  and Windows newline fallback in a standard-library NamedTuple.
+  Contracts do not reread external clipboard contents. Valid empty
+  text, nontext-only data, UTF-8 and Windows CRLF/LF handling remain
+  distinct. This is not an atomic system clipboard transaction.
+- Migrate the injected test backend, callable capability checks and all
+  transaction callers. Preserve the test hooks for reentrant tab
+  changes and check that native verification inspects MIME exactly once.
+  The Clipboard class and its read/write/qt interface are retired in
+  favor of clipboard_transfer(data=None) and ClipboardResult. The
+  direct callable avoids an unnecessary one-method stateless class.
+- Strengthen the active-page boundary with native tab ownership,
+  thread, membership, writable/UTF-8/undo/drop checks. Add a direct
+  declared-command guard on the inner dispatcher and verify injected
+  clipboard identity at construction.
+- Return an immutable GateResult from developer main, including the
+  actual file inventory, callback line, ordered per-analyzer outcomes
+  and aggregate exit_code. Reject missing tools, false pass statuses
+  and invalid callback location in direct result checks. CLI exit
+  status and raw diagnostics remain unchanged.
+
+Cycle 16 locally passes 130 tests under Python 3.13.5 with PyQt 5.15.11 /
+Qt 5.15.15 / QScintilla 2.14.1 (9.755 s) and PyQt 6.12.2 / Qt 6.12.0 /
+QScintilla 2.14.1 (12.266 s), using real offscreen native widgets.
+The original 118 pure-policy negative witnesses remain byte-identical.
+New tests falsify selected transfer, native active-page and aggregate
+gate contracts; not all new predicates have distinct negative witnesses.
+Source comments, duplicate expressions/labels and runtime contract
+inventory are tested. A finite suite does not prove correctness or
+logical independence, or establish real-desktop and Windows behavior
+or large-document performance. No new dependency, license change or
+analyzer suppression is introduced.
+
+### Combined analyzer comparison
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+The combined gate exits 0. Pylint's raw score is 9.99692023406221/10.
+Only the two owner-approved Qt eventFilter naming diagnostics remain.

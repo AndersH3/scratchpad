@@ -31,19 +31,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # Every shortfall has a measured floor and a specific semantic limitation.
 # New functions are not permitted to join this list silently.
 REMAINING = {
-    # One native current-widget lookup; only identity, liveness and thread
-    # checks.
-    "scratchpad.Scratchpad.editor": 5,
     # External Qt event loop; arbitrary session state and return codes cannot
     # be predicted.
     "scratchpad.main": 5,
-    # One native clipboard acquisition; no clipboard payload is read.
-    "scratchpad_clipboard.Clipboard.__init__": 5,
-    # External clipboard may change; rereading it would create a race.
-    "scratchpad_clipboard.Clipboard.read": 5,
-    # External clipboard write and verification; subsequent reads may race with
-    # owners.
-    "scratchpad_clipboard.Clipboard.write": 6,
     # Native byte snapshot; arbitrary valid bytes cannot be restricted further.
     "scratchpad_editor.Editor.contents": 8,
     # Exact native enum conversion; no independent application policy.
@@ -54,9 +44,6 @@ REMAINING = {
     # Qt5/Qt6 compatibility lookup; arbitrary extra enum constraints are
     # unjustified.
     "scratchpad_qt.native_enum_member": 5,
-    # External analyzer orchestration and reporting; subprocess outcomes are
-    # not predictable.
-    "scratchpad_quality.main": 6,
 }
 
 # Named policies required to meet at least fifteen direct contracts.
@@ -71,7 +58,9 @@ FIFTEEN = frozenset(
         "scratchpad.Scratchpad._perform",
         "scratchpad.Scratchpad.perform",
         "scratchpad.Scratchpad.refresh_buttons",
+        "scratchpad.Scratchpad.editor",
         "scratchpad.Scratchpad.set_shortcuts_enabled",
+        "scratchpad_clipboard.clipboard_transfer",
         "scratchpad_core.complement",
         "scratchpad_core.merge_ranges",
         "scratchpad_core.normalize",
@@ -105,6 +94,7 @@ FIFTEEN = frozenset(
         "scratchpad_native_contracts.within",
         "scratchpad_quality.analysis_files",
         "scratchpad_quality.run_analyzer",
+        "scratchpad_quality.main",
         "scratchpad_report_values.report_value",
         "scratchpad_reports.report_counts",
         "scratchpad_reports.validate_summary",

@@ -1,32 +1,19 @@
 # Declare structural native interfaces for static type checking only.
+from collections.abc import Callable
 from typing import Protocol
 
+from scratchpad_clipboard import ClipboardResult
 from scratchpad_core import Range
-from scratchpad_qt import QtGui, QtWidgets
+from scratchpad_qt import QtWidgets
 
 __all__ = [
-    "ClipboardAccess", "ClipboardState", "EditorState",
+    "ClipboardAccess", "EditorState",
     "TransactionWindow", "WindowState",
 ]
 
 
-# Describe the clipboard boundary without a runtime implementation.
-class ClipboardAccess(Protocol):
-    """Text clipboard boundary shared with the in-memory test double."""
-
-    # Separate unavailable non-text data from an empty textual clipboard.
-    def read(self) -> bytes | None: ...
-
-    # Make success observable before callers commit destructive document edits.
-    def write(self, data: bytes) -> bool: ...
-
-
-class ClipboardState(ClipboardAccess, Protocol):
-    """Native clipboard handle exposed by the concrete adapter."""
-
-    @property
-    # Expose the native clipboard instance for read-only lifecycle checks.
-    def qt(self) -> QtGui.QClipboard: ...
+# A clipboard backend is a callable accepting None for read or bytes for write.
+ClipboardAccess = Callable[[bytes | None], ClipboardResult]
 
 
 class EditorState(Protocol):
