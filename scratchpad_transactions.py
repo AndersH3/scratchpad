@@ -13,7 +13,13 @@ import scratchpad_window_contracts as window_contracts
 import scratchpad_window_invariants as wi
 from scratchpad_core import Range, normalize, selection_bytes
 from scratchpad_editor import Editor
-from scratchpad_swap_evidence import SWAP_EVIDENCE, SwapReceipt
+from scratchpad_qt import S
+from scratchpad_swap_evidence import (
+    PASTE_EVIDENCE,
+    SWAP_EVIDENCE,
+    PasteReceipt,
+    SwapReceipt,
+)
 
 if TYPE_CHECKING:
     from scratchpad_types import TransactionWindow
@@ -88,7 +94,7 @@ def perform_selection_action(
     if action in ("cut", "copy"):
         return _copy_selection(self, editor, ranges, cut=action == "cut")
     if action == "paste":
-        return _paste(self, editor, ranges)
+        return _paste(self, editor, ranges) is not None
     if action == "swap_selected":
         return swap(
             self, editor, ranges, selection_bytes(editor.contents(), ranges)
@@ -224,10 +230,18 @@ def _copy_selection(
 @deal.ensure(
     wi.MUTATION[4], message="successful mutation keeps native undo disabled"
 )
-# Explicit Boolean command outcome.
-@deal.ensure(
-    native.OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-)
+# Successful paste caret follows the one inserted normalized payload.
+@deal.ensure(PASTE_EVIDENCE[5], message="paste caret follows inserted bytes")
+# Insertion without a selection must use the original caret.
+@deal.ensure(PASTE_EVIDENCE[4], message="paste inserts at original caret")
+# Selected paste replaces only original selected intervals.
+@deal.ensure(PASTE_EVIDENCE[3], message="paste preserves unselected bytes")
+# Original caret is a valid source offset.
+@deal.ensure(PASTE_EVIDENCE[2], message="paste original caret is in document")
+# Normalization-empty clipboard data may not delete selected text.
+@deal.ensure(PASTE_EVIDENCE[1], message="paste requires nonempty text")
+# A successful paste has actual native evidence; failure returns None.
+@deal.ensure(PASTE_EVIDENCE[0], message="paste receipt or explicit failure")
 # Replacement endpoints stay within the originating document.
 @deal.pre(
     window_contracts.WINDOW_PASTE_PREDICATES["p_02"],
@@ -260,15 +274,27 @@ def _copy_selection(
 # ranges.
 def _paste(
     self: TransactionWindow, editor: Editor, ranges: Sequence[Range]
-) -> bool:
-    """A non-text or normalization-empty clipboard must not erase text."""
+) -> PasteReceipt | None:
+    """Apply one verified native paste unless its original target changed."""
+    before = editor.contents()
+    caret = editor.SendScintilla(S.SCI_GETCURRENTPOS)
     incoming = self.clipboard(None).payload
-    if incoming is None or not (incoming := normalize(incoming)):
-        return False
-    if self.tabs.currentWidget() is not editor:
-        return False
-    editor.replace_ranges(ranges, incoming)
-    return True
+    if incoming is None or not (data := normalize(incoming)):
+        return None
+    # Native clipboard reads may process GUI events. Even on the same tab,
+    # don't replace stale selected intervals or insert at a moved caret.
+    if (
+        self.tabs.currentWidget() is not editor
+        or editor.contents() != before
+        or tuple(editor.ranges()) != tuple(ranges)
+        or editor.SendScintilla(S.SCI_GETCURRENTPOS) != caret
+    ):
+        return None
+    editor.replace_ranges(ranges, data)
+    return PasteReceipt(
+        before, incoming, editor.contents(), caret,
+        editor.SendScintilla(S.SCI_GETCURRENTPOS),
+    )
 
 
 # Origin belongs to the scratchpad tabs.

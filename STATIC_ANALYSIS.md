@@ -1561,3 +1561,40 @@ with ten separate test-only sequence attachments.
 Combined gate exit 0; Pylint raw score 9.997299486902511/10.
 Only the two previously approved mandatory Qt callback naming
 findings remain. No new suppression or actionable finding.
+
+
+## Cycle 22: startup, paste receipts and enum compatibility (2026-12-29)
+
+Parent: `7e09eaa041618cd015b3b2f4d1d5d28e3b4f4d3807235b8c30275a33a71ee60a`.
+
+Separate native startup from the library-owned event loop; keep the
+existing main() integer-return wrapper. A typed native paste receipt
+adds observable byte and caret postconditions and guards against a
+reentrant clipboard read invalidating the original edit. Strengthen
+enum conversion and member lookup using standard-library APIs. The
+full inventory includes both new regression modules. There are 1039
+direct production/development and ten separate test-only contracts.
+No new dependency or analyzer suppression is introduced.
+
+The complete serial Linux offscreen runs passed 162 tests on Qt5
+(17.834 s) and 162 on Qt6 (14.057 s). An earlier concurrent run
+failed one existing timer-sensitive arrow-repeat assertion on Qt5
+(seven repeats observed versus the upper limit of six); the serial
+rerun passed without changing the assertion. Startup tests also passed
+on both bindings after correcting an analyzer naming diagnostic and
+trailing blank lines. Python compilation and the independent source
+inventory passed. Native Windows and real-desktop Wayland behavior
+were not verified for this revision.
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+Combined gate exit 0; Pylint raw score 9.997440491425646/10.
+Only the two previously approved mandatory Qt callback naming
+findings remain. No new suppression or actionable finding; a
+percentage reduction from a zero actionable baseline is undefined.

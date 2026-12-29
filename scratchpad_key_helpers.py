@@ -7,6 +7,7 @@ import re
 import string
 from collections.abc import Callable
 from enum import Enum
+from operator import index, is_
 from typing import TypedDict, cast
 
 import scratchpad_contracts as deal
@@ -98,13 +99,15 @@ class _EnumValueChecks(TypedDict):
     p_02: Callable[[Enum | int | ModifierFlags, object], bool]
     p_03: Callable[[Enum | int | ModifierFlags, int], bool]
     p_04: Callable[[Enum | int | ModifierFlags, int], bool]
+    p_05: Callable[[Enum | int | ModifierFlags, int], bool]
 
 
 _ENUM_VALUE_CHECKS: _EnumValueChecks = {
     # Integer conversion supports enum or native flag values.
     "p_01": lambda value: isinstance(value, (Enum, int, ModifierFlags)),
-    # Converted key representation is integer-valued.
-    "p_02": lambda value, result: isinstance(result, int),
+    # A canonical lookup key is an exact built-in integer, never a bool
+    # or the original enum/int subclass.
+    "p_02": lambda value, result: is_(type(result), int),
     # Integer-valued enum preserves its supplied payload.
     "p_03": lambda value, result: (
         not isinstance(value, Enum) or result == cast(object, value.value)
@@ -115,15 +118,28 @@ _ENUM_VALUE_CHECKS: _EnumValueChecks = {
         or isinstance(value, Enum)
         or result == value
     ),
+    # Qt5 combined flags are not Python enums or int subclasses; compare
+    # independently with their native integer representation.
+    "p_05": lambda value, result: (
+        isinstance(value, (Enum, int))
+        or result == int(value)
+    ),
 }
 
 
+# Conversion does not need I/O or modification of global state.
+@deal.has()
 # Declare the expected exception types for this input domain.
 @deal.raises(TypeError, ValueError, OverflowError)
 # Integer conversion supports enum or native flag values.
 @deal.pre(
     _ENUM_VALUE_CHECKS["p_01"],
     message="integer conversion supports enum or native flag values",
+)
+# Qt5 combined flags retain the integer bit pattern exposed by Qt.
+@deal.ensure(
+    _ENUM_VALUE_CHECKS["p_05"],
+    message="native combined flags preserve their numeric value",
 )
 # Plain integer input preserves its numeric value.
 @deal.ensure(
@@ -147,9 +163,10 @@ def enum_value(value: Enum | int | ModifierFlags) -> int:
         # PyQt6 uses Python enums; Qt5 provides integer-convertible flags.
         raw = cast(object, value.value)
         if isinstance(raw, int):
-            return raw
+            return index(raw)
         raise TypeError("Qt enum value must be an integer")
-    return int(value)
+    # Use the exact integer protocol rather than a coercion via __int__.
+    return index(value)
 
 
 SHORTCUTS = {

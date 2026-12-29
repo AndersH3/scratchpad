@@ -367,7 +367,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 154 test methods, including real Qt/Scintilla integration,
+There are 162 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -411,10 +411,13 @@ Cycle 21 checks every byte span of representative documents, challenges
 the seven added range preconditions and five revised output checks,
 verifies selected-only Copy, protects Cut against same-tab reentrant
 edits, and checks the missing-QScintilla diagnostic.
+Cycle 22 tests isolated real startup and native event-loop exit,
+every new startup predicate, native paste receipts and reentrant
+changes, exact integer enum conversion and declared enum membership.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 154 tests also passed under the pinned Qt 6 wheel stack
+platform. All 162 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -465,6 +468,10 @@ behavior.
   regressions and five individual negative Deal witnesses.
 - `tests/test_native_reads.py`: bounded native byte reads, their contract
   witnesses, selected-only Copy and reentrant Cut protection.
+- `tests/test_paste_contracts.py`: exact native paste evidence and
+  same-tab clipboard-read reentrancy protection.
+- `tests/test_startup.py`: isolated native startup, individual Deal
+  witnesses and actual Qt event-loop exit.
 - `tests/test_contract_scope.py`: explicit function classification, minimum
   contract counts and source-comment coverage.
 - `requirements.txt`: pinned Deal and conditional typing-extensions backport.
@@ -541,6 +548,12 @@ MIME availability, textual status, observed bytes, write verification
 verify the evidence without rereading mutable external clipboard state.
 The explicit clear request is separate from an empty text write.
 
+For Python embedding, `start_application(arguments)` returns the actual
+Qt application and visible scratchpad window as a tuple; keep both alive
+while running `app.exec()`. Existing `scratchpad.main()` callers still
+receive the integer Qt exit code. The command-line and Windows launchers
+are unchanged.
+
 The developer-only scratchpad_quality.main() now returns a GateResult
 containing the analyzed file list, callback line and per-tool outcomes;
 use main().exit_code for the previous integer return. Running the script
@@ -560,13 +573,14 @@ declaration has an explanatory source comment. Project-authored
 source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the binary screenshot is supplied by the project owner. The scope regression
-audits **all 64 executable named production and development functions**:
-60 have at least fifteen contracts; four remain below the requested
-target. There are **1009 individually commented production/development
+audits **all 65 executable named production and development functions**:
+61 have at least fifteen contracts; four remain below the requested
+target. There are **1039 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
-Cycle 21 raises Editor.contents from eight to fifteen contracts with
-bounded native byte reads, used by ordinary Copy. All previously
+Cycle 22 isolates native startup with 19 direct Deal contracts, adds
+exact native Paste evidence and strengthens the enum adapters.
+The legacy main() retains its integer exit-code API. All previously
 qualifying functions still meet the fifteen-contract target. The shortfalls are individually enumerated with
 their count and reason; no artificial padding is used to claim
 complete compliance.
@@ -583,9 +597,9 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 21 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 154 tests passed using
-native Qt5 and Qt6 offscreen widgets, including the audit of 1009 Deal
+Cycle 22 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 162 tests passed using
+native Qt5 and Qt6 offscreen widgets, including the audit of 1039 Deal
 contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in

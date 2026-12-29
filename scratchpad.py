@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import partial
 from typing import TYPE_CHECKING, cast
 
@@ -86,6 +86,7 @@ __all__ = [
     "route_key",
     "selection_bytes",
     "sip",
+    "start_application",
     "typing_carets",
     "union_ranges",
 ]
@@ -890,6 +891,70 @@ class Scratchpad(QtWidgets.QWidget):
         return result
 
 
+# Keep the window alive alongside the Qt application for the full event loop.
+LaunchSession = tuple[QtWidgets.QApplication, Scratchpad]
+
+# Check the specific application-owned window type without a circular import.
+_launch_window: Callable[[Sequence[str], LaunchSession], bool] = (
+    # The second result component is a concrete Scratchpad, not any QWidget.
+    lambda arguments, result: isinstance(cast(object, result[1]), Scratchpad)
+)
+
+
+# Application construction and showing a native window require GUI effects.
+@deal.has("io", "global")
+# Use the actual native clipboard transfer.
+@deal.ensure(
+    wi.LAUNCH_POST[11], message="launch uses native clipboard backend"
+)
+# Initial tab identity does not come from a filename.
+@deal.ensure(wi.LAUNCH_POST[10], message="launch uses default tab name")
+# Startup always enables allowed shortcuts.
+@deal.ensure(wi.LAUNCH_POST[9], message="launch enables shortcuts")
+# Initial native text is empty.
+@deal.ensure(wi.LAUNCH_POST[8], message="launch document is empty")
+# Startup creates only one tab.
+@deal.ensure(wi.LAUNCH_POST[7], message="launch has exactly one tab")
+# File paths and other command arguments never reach Qt.
+@deal.ensure(
+    wi.LAUNCH_POST[6], message="launch passes only executable argument"
+)
+# The window and GUI application must belong to the same native thread.
+@deal.ensure(wi.LAUNCH_POST[5], message="launch window belongs to GUI thread")
+# A top-level window is registered by the native library.
+@deal.ensure(wi.LAUNCH_POST[4], message="launch window is top level")
+# The actual window is shown before running the event loop.
+@deal.ensure(wi.LAUNCH_POST[3], message="launch window is visible")
+# Return the concrete scratchpad.
+@deal.ensure(_launch_window, message="launch window is a scratchpad")
+# Return the active process Qt application.
+@deal.ensure(wi.LAUNCH_POST[2], message="launch application is Qt singleton")
+# Application must be a GUI application.
+@deal.ensure(wi.LAUNCH_POST[1], message="launch application is graphical")
+# Preserve ownership references to both application and window.
+@deal.ensure(
+    wi.LAUNCH_POST[0], message="launch retains application and window"
+)
+# The executable argument is textual.
+@deal.pre(wi.LAUNCH_PRE[4], message="launch executable argument is a string")
+# An executable argument must be present.
+@deal.pre(wi.LAUNCH_PRE[3], message="launch has an executable argument")
+# Do not treat the characters of a path as individual arguments.
+@deal.pre(wi.LAUNCH_PRE[2], message="launch receives an argument sequence")
+# Construct native GUI objects only from the Python main thread.
+@deal.pre(wi.LAUNCH_PRE[1], message="launch runs on main thread")
+# Creating a second Qt application in the process is unsafe.
+@deal.pre(wi.LAUNCH_PRE[0], message="launch starts without a Qt application")
+# Separate testable native startup from the library-owned event loop.
+def start_application(arguments: Sequence[str]) -> LaunchSession:
+    """Create a fresh visible scratchpad without running the event loop."""
+    # Ignore positional filenames and application flags: not a file editor.
+    app = QtWidgets.QApplication([arguments[0]])
+    window = Scratchpad()
+    window.show()
+    return app, window
+
+
 # Native GUI event loop mutates external application state.
 @deal.has('io', 'global')
 # Qt exit status is an integer.
@@ -908,12 +973,9 @@ class Scratchpad(QtWidgets.QWidget):
 # documents.
 def main() -> int:
     """Start a fresh memory-only tabbed window and run Qt’s event loop."""
-    # Ignore positional filenames and application flags: this is not a file
-    # editor.
-    app = QtWidgets.QApplication([sys.argv[0]])
-    window = Scratchpad()
-    window.show()
-    return app.exec()
+    # Retain the launch session (and its window) until Qt's loop exits.
+    session = start_application(sys.argv)
+    return session[0].exec()
 
 
 if __name__ == "__main__":

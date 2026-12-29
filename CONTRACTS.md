@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 21 bounded native reads, 2026-12-29)
+## Current contract policy (cycle 22 startup and clipboard paste, 2026-12-29)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 60 | 324 | 610 | 30 | 23 | 2 | 989 |
-| Unresolved shortfalls | 4 | 9 | 6 | 2 | 3 | 0 | 20 |
-| **Total** | 64 | 333 | 616 | 32 | 26 | 2 | 1009 |
+| 15+ target reached | 61 | 329 | 628 | 31 | 23 | 2 | 1013 |
+| Unresolved shortfalls | 4 | 10 | 9 | 4 | 3 | 0 | 26 |
+| **Total** | 65 | 339 | 637 | 35 | 26 | 2 | 1039 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -52,6 +52,16 @@ The existing five output checks now refer to the requested extent.
 This reduces shortfalls from five to four (20%) without adding new
 production functions. All original 118 negative controls and previous
 sequence contracts remain unchanged.
+Cycle 22 separates observable native startup from the library-owned
+event loop. The new start_application function has 19 direct contracts;
+main retains its current five-contract integer-return API pending owner
+approval to remove the compatibility wrapper. Paste gains a transient
+receipt and six direct outcome checks replacing its Boolean-result
+check (+5 net). Exact integer enum conversion gains two contracts and
+native enum lookup gains four. Total increases by 30 to 1039 direct
+production/development attachments, with 61 of 65 functions qualifying
+and four remaining shortfalls. Their aggregate gap falls from 40 to 34
+(15%). All previously qualifying functions still meet the target.
 
 ## Fifteen-contract target reached
 
@@ -69,6 +79,7 @@ sequence contracts remain unchanged.
 | `scratchpad.Scratchpad.perform` | 6 | 12 | 0 | 0 | 0 | 18 |
 | `scratchpad.Scratchpad.refresh_buttons` | 3 | 14 | 0 | 0 | 0 | 17 |
 | `scratchpad.Scratchpad.set_shortcuts_enabled` | 4 | 12 | 0 | 0 | 0 | 16 |
+| `scratchpad.start_application` | 5 | 13 | 1 | 0 | 0 | 19 |
 | `scratchpad_clipboard.clipboard_transfer` | 4 | 16 | 1 | 0 | 0 | 21 |
 | `scratchpad_core.complement` | 7 | 6 | 1 | 1 | 0 | 15 |
 | `scratchpad_core.merge_ranges` | 4 | 11 | 0 | 0 | 0 | 15 |
@@ -114,7 +125,7 @@ sequence contracts remain unchanged.
 | `scratchpad_specifications.content_lines` | 1 | 12 | 1 | 1 | 0 | 15 |
 | `scratchpad_specifications.range_check` | 3 | 11 | 1 | 0 | 0 | 15 |
 | `scratchpad_transactions._copy_selection` | 15 | 4 | 0 | 0 | 0 | 19 |
-| `scratchpad_transactions._paste` | 14 | 6 | 0 | 0 | 0 | 20 |
+| `scratchpad_transactions._paste` | 14 | 11 | 0 | 0 | 0 | 25 |
 | `scratchpad_transactions.perform_selection_action` | 11 | 4 | 0 | 0 | 0 | 15 |
 | `scratchpad_transactions.swap` | 16 | 11 | 0 | 0 | 0 | 27 |
 
@@ -126,32 +137,32 @@ Further meaningful consolidation is preferable to invented restrictions.
 
 | Function | Current | Missing to 15 | Limitation |
 |---|---:|---:|---:|
-| `scratchpad.main` | 5 | 10 | External Qt event loop; arbitrary session state and return codes cannot be predicted. |
-| `scratchpad_key_helpers.enum_value` | 5 | 10 | Exact native enum conversion; no independent application policy. |
+| `scratchpad.main` | 5 | 10 | Compatibility entry point delegates to contracted startup and the external Qt event loop; arbitrary session state and exit codes cannot be predicted. |
+| `scratchpad_key_helpers.enum_value` | 7 | 8 | Exact integer protocol, built-in result type, native flag bit pattern and effect policy; additional restrictions would not describe the library conversion. |
 | `scratchpad_keys.KeyEvent.modifier_flags` | 5 | 10 | Qt SIP stubs require a typed accessor preserving the original flags; no separate application policy. |
-| `scratchpad_qt.native_enum_member` | 5 | 10 | Qt5/Qt6 compatibility lookup; arbitrary extra enum constraints are unjustified. |
+| `scratchpad_qt.native_enum_member` | 9 | 6 | Native integer-derived and Python enum lookup, exact declared name/alias membership and effect policy; arbitrary extra constraints are unjustified. |
 
 ## Complete executable inventory
 
 | Module | Named functions | 15+ | Below 15 | Contracts |
 |---|---:|---:|---:|---:|
-| `scratchpad` | 13 | 12 | 1 | 199 |
+| `scratchpad` | 14 | 13 | 1 | 218 |
 | `scratchpad_clipboard` | 1 | 1 | 0 | 21 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
 | `scratchpad_editor` | 13 | 13 | 0 | 209 |
 | `scratchpad_geometry_contracts` | 5 | 5 | 0 | 80 |
-| `scratchpad_key_helpers` | 2 | 1 | 1 | 20 |
+| `scratchpad_key_helpers` | 2 | 1 | 1 | 22 |
 | `scratchpad_keys` | 4 | 3 | 1 | 59 |
 | `scratchpad_native_contracts` | 1 | 1 | 0 | 15 |
-| `scratchpad_qt` | 1 | 0 | 1 | 5 |
+| `scratchpad_qt` | 1 | 0 | 1 | 9 |
 | `scratchpad_quality` | 3 | 3 | 0 | 48 |
 | `scratchpad_report_values` | 1 | 1 | 0 | 15 |
 | `scratchpad_reports` | 2 | 2 | 0 | 35 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
-| `scratchpad_transactions` | 4 | 4 | 0 | 81 |
-| **Total** | 64 | 60 | 4 | 1009 |
+| `scratchpad_transactions` | 4 | 4 | 0 | 86 |
+| **Total** | 65 | 61 | 4 | 1039 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -173,7 +184,7 @@ are not Python/source-comment artifacts.
 
 | File | Named functions or declarations | Predicate lambdas | Individual Deal decorators |
 |---|---:|---:|---:|
-| `scratchpad.py` | 13 | 0 | 199 |
+| `scratchpad.py` | 14 | 1 | 218 |
 | `scratchpad_clipboard.py` | 1 | 18 | 21 |
 | `scratchpad_compat.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.py` | 0 | 0 | 0 |
@@ -185,21 +196,21 @@ are not Python/source-comment artifacts.
 | `scratchpad_editor_invariants.py` | 0 | 73 | 0 |
 | `scratchpad_geometry.py` | 0 | 0 | 0 |
 | `scratchpad_geometry_contracts.py` | 5 | 71 | 80 |
-| `scratchpad_key_helpers.py` | 2 | 18 | 20 |
+| `scratchpad_key_helpers.py` | 2 | 19 | 22 |
 | `scratchpad_keys.py` | 4 | 51 | 59 |
 | `scratchpad_native_contracts.py` | 1 | 33 | 15 |
-| `scratchpad_qt.py` | 1 | 4 | 5 |
+| `scratchpad_qt.py` | 1 | 7 | 9 |
 | `scratchpad_quality.py` | 3 | 45 | 48 |
 | `scratchpad_report_values.py` | 1 | 13 | 15 |
 | `scratchpad_reports.py` | 2 | 31 | 35 |
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
 | `scratchpad_specifications.py` | 4 | 54 | 61 |
-| `scratchpad_swap_evidence.py` | 0 | 7 | 0 |
-| `scratchpad_transactions.py` | 4 | 0 | 81 |
+| `scratchpad_swap_evidence.py` | 0 | 13 | 0 |
+| `scratchpad_transactions.py` | 4 | 0 | 86 |
 | `scratchpad_types.py` | 0 | 0 | 0 |
 | `scratchpad_types.pyi` | 5 | 0 | 0 |
 | `scratchpad_window_contracts.py` | 0 | 58 | 0 |
-| `scratchpad_window_invariants.py` | 0 | 59 | 0 |
+| `scratchpad_window_invariants.py` | 0 | 76 | 0 |
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 21 | 0 | 0 |
 | `tests/test_contract_scope.py` | 15 | 0 | 0 |
@@ -209,16 +220,18 @@ are not Python/source-comment artifacts.
 | `tests/test_mixed_swaps.py` | 3 | 5 | 5 |
 | `tests/test_native_reads.py` | 6 | 0 | 0 |
 | `tests/test_new_contracts.py` | 17 | 0 | 0 |
-| `tests/test_qt_compat.py` | 5 | 0 | 0 |
+| `tests/test_paste_contracts.py` | 6 | 0 | 0 |
+| `tests/test_qt_compat.py` | 7 | 0 | 0 |
 | `tests/test_quality.py` | 17 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
+| `tests/test_startup.py` | 6 | 0 | 0 |
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 267 | 727 | 1019 |
+| **Total** | 282 | 755 | 1049 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1009 direct contracts apply to production/development functions.
+1039 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 
@@ -428,6 +441,44 @@ when Deal is disabled. Ordinary Copy reads only selected spans. Cut
 and swap still need full-document snapshots for stale-offset
 protection; a same-tab edit during a Cut clipboard write now aborts
 the deletion, though the clipboard may already have been written.
+
+## Native startup, paste and enum contracts (cycle 22)
+
+`start_application(arguments)` initializes and shows a fresh window and
+returns a tuple of the actual QApplication and Scratchpad. Keep both
+objects alive while calling the native event loop. Five preconditions
+require a single process application, main thread, reusable argument
+sequence, nonempty arguments and a textual executable. Thirteen
+postconditions inspect actual startup state, including the Qt singleton,
+top-level visibility, thread, argument filtering, one empty tab, default
+title and shortcut mode, and native clipboard backend. The direct
+effects declaration completes the 19-contract boundary. Tests in fresh
+subprocesses challenge each predicate and exercise the real Qt loop.
+The original `main()` continues to return Qt's integer status; it
+delegates to startup without counting the callee's contracts as direct
+attachments. No filename, command option or external content is loaded.
+
+Paste now reads the original source document and caret before calling
+the potentially reentrant clipboard backend. It aborts when the source
+tab, selected union, caret or text changes. If successful, its private
+return is a transient PasteReceipt, with public button/dispatch behavior
+still Boolean. Six direct checks require the correct receipt type,
+nonempty normalized text, a valid original caret, exact selected or
+caret-only byte reconstruction, and the actual final caret following
+insertion. Both mutually exclusive byte cases have negative witnesses.
+The extra full-document snapshots are a correctness/overhead tradeoff;
+no clipboard or document history is retained after dispatch.
+
+`enum_value` uses Python's operator.index for native and integer payloads
+and produces an exact built-in int, including Boolean-valued integer
+enums. It independently checks Qt5 combined flag bit patterns.
+`native_enum_member` accepts Python Enum or integer-derived native types
+and checks actual named members; a Python enum's declared aliases may
+resolve to the same member, but a post-definition nonmember attribute
+may not impersonate a member. Both helpers declare no external effects.
+These direct checks increase their coverage to seven and nine,
+respectively. The typed modifier accessor and event-loop wrapper remain
+below the target, with no manufactured constraints or exemptions.
 
 ## Verification
 

@@ -11,17 +11,23 @@ from pathlib import Path
 from typing import cast
 from unittest.mock import patch
 
+import deal
+from deal.introspection import Ensure
+
 import scratchpad
 import scratchpad_keys
 import scratchpad_qt
+from scratchpad_key_helpers import enum_value
 from scratchpad_qt import (
     NO_FOCUS,
     NO_MODIFIER,
     STRONG_FOCUS,
     Mod,
+    ModifierFlags,
     Qt,
     native_enum_member,
 )
+from tests.test_contracts import introspection_api, validate_result
 
 
 class QtCompatibilityTests(unittest.TestCase):
@@ -87,3 +93,61 @@ class QtCompatibilityTests(unittest.TestCase):
             ),
         ):
             _ = runpy.run_path(str(path))
+
+    # Exact integer conversion canonicalizes bool payloads and retains flags.
+    def test_enum_integer_conversion_and_witnesses(self) -> None:
+        """Exercise the integer protocol and both binding representations."""
+        sample = Enum("Sample", {"ONE": True})
+        converted = enum_value(sample.ONE)
+        self.assertIs(type(converted), int)
+        self.assertEqual(converted, 1)
+        flags = cast(ModifierFlags, Mod.ControlModifier | Mod.ShiftModifier)
+        self.assertEqual(enum_value(flags), 0x06000000)
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(enum_value)
+            if isinstance(item, Ensure)
+        }
+        with self.assertRaises(deal.PostContractError):
+            validate_result(
+                checks["converted key representation is integer-valued"],
+                (sample.ONE,), True,
+            )
+        # Only Qt5 has a separate combined-flags integer wrapper.
+        if not isinstance(flags, (Enum, int)):
+            with self.assertRaises(deal.PostContractError):
+                validate_result(
+                    checks[
+                        "native combined flags preserve their numeric value"
+                    ],
+                    (flags,), 0,
+                )
+
+    # Python's Enum member table differentiates aliases and later attributes.
+    def test_native_enum_declared_member_identity(self) -> None:
+        """Accept real aliases, reject unrelated classes and fake members."""
+        sample = Enum("Sample", {"ONE": 1, "ALIAS": 1, "OTHER": 2})
+        self.assertIs(native_enum_member(sample, "ALIAS"), sample.ONE)
+        with (
+            patch.object(sample, "IMPOSTOR", sample.ONE, create=True),
+            self.assertRaisesRegex(TypeError, "not a declared member"),
+        ):
+            _ = native_enum_member(sample, "IMPOSTOR")
+        with self.assertRaisesRegex(deal.PreContractError, "lookup type"):
+            _ = native_enum_member(str, "upper")
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(native_enum_member)
+            if isinstance(item, Ensure)
+        }
+        with self.assertRaises(deal.PostContractError):
+            validate_result(
+                checks["Python enum value matches declared member"],
+                (sample, "ALIAS"), sample.OTHER,
+            )
+        if not issubclass(Qt.FocusPolicy, Enum):
+            with self.assertRaises(deal.PostContractError):
+                validate_result(
+                    checks["legacy native enum value matches requested name"],
+                    (Qt.FocusPolicy, "NoFocus"), STRONG_FOCUS,
+                )

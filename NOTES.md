@@ -759,3 +759,31 @@ negative predicate controls are preserved where applicable. The
 modifier accessor was experimentally removed but restored because
 BasedPyright reported 33 warnings from incomplete Qt5 SIP types.
 Four small-function shortfalls remain; no padding.
+
+
+## Cycle 22: native startup boundary, paste receipts and enum contracts (2026-12-29)
+
+The owner requested further refactoring and contract coverage. The
+legacy exported main() is retained while approval for replacing
+its callable API remains pending. A separate start_application
+function returns the actual Qt application and visible scratchpad
+window; 19 explained contracts validate startup without pretending
+to predict the subsequent arbitrary event loop. Tests invoke startup
+in fresh subprocesses, verify synthetic file paths and Qt options
+are ignored, challenge every predicate and run the actual native
+event loop with a timer-controlled nonzero exit. The direct main()
+contract count remains five; delegated checks are not counted twice.
+
+Paste now captures the originating document, union and caret before
+clipboard access. A reentrant change invalidates the requested edit
+rather than mutating stale offsets. Successful paste returns transient
+native before/after evidence to six direct postconditions, replacing
+the private Boolean outcome check; public command dispatch continues
+returning Boolean outcomes. This adds five net direct attachments.
+Extra full-document snapshots increase paste memory/time costs but
+avoid stale edits; no history is retained. Native enum conversion
+uses operator.index and exact built-in integer results, including
+Boolean enum payloads. Enum lookup distinguishes declared aliases
+from dynamically added lookalike attributes; both compatibility
+helpers have new read-only and value checks. Four sub-15 functions
+remain; their combined gap falls from 40 to 34.

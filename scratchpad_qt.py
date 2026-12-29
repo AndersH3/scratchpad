@@ -7,6 +7,7 @@ policy from detecting or importing different Qt versions in one process.
 """
 
 from collections.abc import Callable
+from enum import Enum
 from typing import TYPE_CHECKING, TypedDict, TypeVar, cast
 
 import scratchpad_contracts as deal
@@ -56,6 +57,9 @@ class _NativeEnumMemberChecks(TypedDict):
     p_02: Callable[[object, object], bool]
     p_03: Callable[[type[object], str], bool]
     p_04: Callable[[type[object], str, object], bool]
+    p_05: Callable[[type[object], str], bool]
+    p_06: Callable[[type[object], str, object], bool]
+    p_07: Callable[[type[object], str, object], bool]
 
 
 _NATIVE_ENUM_MEMBER_CHECKS: _NativeEnumMemberChecks = {
@@ -67,9 +71,23 @@ _NATIVE_ENUM_MEMBER_CHECKS: _NativeEnumMemberChecks = {
     "p_03": lambda enum_type, name: bool(name),
     # Resolved value belongs to the requested native type.
     "p_04": lambda enum_type, name, result: isinstance(result, enum_type),
+    # Python enums and SIP's integer-derived Qt5 enums are supported.
+    "p_05": lambda enum_type, name: issubclass(enum_type, (Enum, int)),
+    # Python enum aliases resolve through the declared member table.
+    "p_06": lambda enum_type, name, result: (
+        not issubclass(enum_type, Enum)
+        or enum_type.__members__.get(name) is result
+    ),
+    # Legacy SIP enums expose their native named value as an attribute.
+    "p_07": lambda enum_type, name, result: (
+        issubclass(enum_type, Enum)
+        or result == cast(object, getattr(enum_type, name))
+    ),
 }
 
 
+# Resolving a declared enum member has no external effects.
+@deal.has()
 # Declare the expected exception types for this input domain.
 @deal.raises(AttributeError, TypeError)
 # Native enum name is nonempty.
@@ -80,10 +98,25 @@ _NATIVE_ENUM_MEMBER_CHECKS: _NativeEnumMemberChecks = {
 @deal.pre(
     _NATIVE_ENUM_MEMBER_CHECKS["p_02"], message="native enum name is a string"
 )
+# Only Python enums and Qt5's integer-derived native enums are accepted.
+@deal.pre(
+    _NATIVE_ENUM_MEMBER_CHECKS["p_05"],
+    message="lookup type is a Python or integer-derived native enum",
+)
 # Native enum lookup receives a type.
 @deal.pre(
     _NATIVE_ENUM_MEMBER_CHECKS["p_01"],
     message="native enum lookup receives a type",
+)
+# The native Qt5 attribute must match the requested member.
+@deal.ensure(
+    _NATIVE_ENUM_MEMBER_CHECKS["p_07"],
+    message="legacy native enum value matches requested name",
+)
+# Python enum aliases retain their declared member identity.
+@deal.ensure(
+    _NATIVE_ENUM_MEMBER_CHECKS["p_06"],
+    message="Python enum value matches declared member",
 )
 # Resolved value belongs to the requested native type.
 @deal.ensure(
@@ -103,6 +136,13 @@ def native_enum_member(enum_type: type[_NativeEnum], name: str) -> _NativeEnum:
     member = cast(object, getattr(enum_type, name))
     if not isinstance(member, enum_type):
         raise TypeError(f"{enum_type.__name__}.{name} has unexpected type")
+    if (
+        issubclass(enum_type, Enum)
+        and enum_type.__members__.get(name) is not member
+    ):
+        raise TypeError(
+            f"{enum_type.__name__}.{name} is not a declared member"
+        )
     return member
 
 

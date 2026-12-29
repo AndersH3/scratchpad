@@ -5,15 +5,17 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from itertools import pairwise
+from threading import current_thread, main_thread
 from typing import TYPE_CHECKING, TypedDict, cast
 
+from scratchpad_clipboard import clipboard_transfer
 from scratchpad_geometry import Range
 from scratchpad_key_helpers import TOOLBAR_ACTIONS
 from scratchpad_keys import ARROWS
 from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
 
 if TYPE_CHECKING:
-    from scratchpad_swap_evidence import SwapReceipt
+    from scratchpad_swap_evidence import PasteReceipt, SwapReceipt
     from scratchpad_types import EditorState, WindowState
 
 COMMANDS = {name for name, *_ in TOOLBAR_ACTIONS}
@@ -204,9 +206,9 @@ ORIGIN: tuple[Callable[[Origin], bool], ...] = (
 
 
 class Mutation(Origin):
-    """Boolean outcome or transient successful swap receipt."""
+    """Boolean outcome or transient successful clipboard edit receipt."""
 
-    result: bool | SwapReceipt | None
+    result: bool | PasteReceipt | SwapReceipt | None
 
 
 MUTATION: tuple[Callable[[Mutation], bool], ...] = (
@@ -308,4 +310,67 @@ SELECTION: tuple[Callable[[SelectionAction], bool], ...] = (
         or _["action"] == "copy"
         or _["editor"].SendScintilla(S.SCI_GETSELECTIONS) == 1
     ),
+)
+
+
+class _LaunchArgs(TypedDict):
+    """Read-only startup contract inputs and observed launch result."""
+
+    arguments: Sequence[str]
+    result: tuple[QtWidgets.QApplication, WindowState]
+
+
+LAUNCH_PRE: tuple[Callable[[_LaunchArgs], bool], ...] = (
+    # Qt may only create one application object per process.
+    lambda _: QtCore.QCoreApplication.instance() is None,
+    # GUI creation must run in the Python main thread.
+    lambda _: current_thread() is main_thread(),
+    # Accept a reusable argument sequence, not a single path string.
+    lambda _: (
+        isinstance(cast(object, _["arguments"]), Sequence)
+        and not isinstance(cast(object, _["arguments"]), (str, bytes))
+    ),
+    # Qt needs an executable argument, even if all other arguments are ignored.
+    lambda _: bool(_["arguments"]),
+    # Only the executable argument is passed through to Qt.
+    lambda _: isinstance(cast(object, _["arguments"][0]), str),
+)
+
+
+LAUNCH_POST: tuple[Callable[[_LaunchArgs], bool], ...] = (
+    # Preserve both native objects so a top-level window cannot be collected.
+    lambda _: (
+        isinstance(cast(object, _["result"]), tuple)
+        and len(cast(tuple[object, ...], _["result"])) == 2
+    ),
+    # A graphical Qt application, not just a core event loop, was created.
+    lambda _: isinstance(
+        cast(object, _["result"][0]), QtWidgets.QApplication
+    ),
+    # The returned application is the native process singleton.
+    lambda _: _["result"][0] is QtCore.QCoreApplication.instance(),
+    # Startup shows the scratchpad before entering the native event loop.
+    lambda _: cast(QtWidgets.QWidget, _["result"][1]).isVisible(),
+    # The parentless scratchpad is registered in the native top-level roster.
+    lambda _: (
+        cast(QtWidgets.QWidget, _["result"][1])
+        in _["result"][0].topLevelWidgets()
+    ),
+    # Both objects belong to the native GUI thread.
+    lambda _: (
+        cast(QtWidgets.QWidget, _["result"][1]).thread()
+        == _["result"][0].thread()
+    ),
+    # No path or option supplied after argv[0] reaches Qt's argument parser.
+    lambda _: len(_["result"][0].arguments()) == 1,
+    # Start with one independent document, never restored tabs.
+    lambda _: _["result"][1].tabs.count() == 1,
+    # The initial document has no recovered, loaded or cached bytes.
+    lambda _: _["result"][1].editor.length() == 0,
+    # Every fresh launch enables the allowed keyboard shortcuts.
+    lambda _: _["result"][1].shortcut_toggle.isChecked(),
+    # The first tab uses the default name, never a remembered filename.
+    lambda _: _["result"][1].tabs.tabText(0) == "Tab 1",
+    # The launched window uses the actual native clipboard backend.
+    lambda _: _["result"][1].clipboard is clipboard_transfer,
 )
