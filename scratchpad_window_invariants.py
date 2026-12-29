@@ -8,13 +8,14 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, TypedDict, cast
 
 from scratchpad_geometry import Range
-from scratchpad_keys import ACTIONS, ARROWS
+from scratchpad_key_helpers import TOOLBAR_ACTIONS
+from scratchpad_keys import ARROWS
 from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
 
 if TYPE_CHECKING:
     from scratchpad_types import EditorState, WindowState
 
-COMMANDS = {name for name, *_ in ACTIONS} | {"create_tab", "delete_tab"}
+COMMANDS = {name for name, *_ in TOOLBAR_ACTIONS}
 DIRECTIONS = {direction.lower() for _, direction, _ in ARROWS}
 SELECTED = {"cut", "copy", "delete_selected", "swap_selected"}
 

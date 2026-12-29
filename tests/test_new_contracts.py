@@ -41,6 +41,7 @@ from scratchpad_specifications import (
     content_lines,
     range_check,
 )
+from tests.test_contract_scope import runtime_callable
 from tests.test_contracts import introspection_api, validate_result
 from tests.widget_fixture import WidgetTestCase
 
@@ -416,6 +417,8 @@ class NativeSpecificationTests(WidgetTestCase):
              ClipboardResult(True, True, b"b", True, False)),
             ("Windows newline verification", b"a",
              ClipboardResult(True, True, b"b", True, True)),
+            ("clear removes all MIME formats", b"",
+             ClipboardResult(True, True, b"", True, False)),
         ):
             with self.subTest(message=message), self.assertRaises(
                 deal.PostContractError
@@ -453,6 +456,33 @@ class NativeSpecificationTests(WidgetTestCase):
                                 (self.window,), current_page)
         finally:
             _ = current_page.SendScintilla(S.SCI_SETREADONLY, 0)
+
+    # Independently challenge actual title-result predicates.
+    def test_rename_native_title_contracts(self) -> None:
+        """An accepted name cannot be blank or expose a Qt mnemonic."""
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(
+                runtime_callable("scratchpad.Scratchpad._rename_tab")
+            )
+            if isinstance(item, Ensure)
+        }
+        tabs = self.window.tabs
+        original = tabs.tabText(0)
+        try:
+            for invalid, message in (
+                ("", "renamed title is nonblank"),
+                (" title ", "renamed title has trimmed boundaries"),
+                ("bad\nname", "renamed title excludes control characters"),
+                ("&Notes", "renamed title has no mnemonic"),
+            ):
+                tabs.setTabText(0, invalid)
+                with self.subTest(title=invalid), self.assertRaises(
+                    deal.PostContractError
+                ):
+                    validate_result(checks[message], (self.window,), True)
+        finally:
+            tabs.setTabText(0, original)
 
     # Asymmetric colours detect red/blue swaps in native QColor conversion.
     def test_native_qcolor_conversion(self) -> None:

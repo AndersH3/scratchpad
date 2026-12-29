@@ -28,7 +28,11 @@ from scratchpad_editor import (
     WINDOWS_KEYPAD_ARROW_VIRTUAL_KEYS,
     Editor,
 )
-from scratchpad_key_helpers import ARROW_ACTIONS
+from scratchpad_key_helpers import (
+    ARROW_ACTIONS,
+    INSERTABLE_TEXT,
+    TOOLBAR_ACTIONS,
+)
 from scratchpad_keys import (
     ACTIONS,
     ARROWS,
@@ -315,17 +319,11 @@ class Scratchpad(QtWidgets.QWidget):
     # Create controls from the shared command table without adding
     # accelerators.
     def _build_toolbar(self, layout: QtWidgets.QVBoxLayout) -> None:
-        """Put the two tab commands first, then the existing editing tools."""
-        # Keep tab management out of the keyboard policy: both new commands
-        # are mouse-only. The existing ten editing commands are unchanged.
-        commands = (
-            ("create_tab", "Create Tab", "Create an empty scratchpad tab"),
-            ("delete_tab", "Delete Tab", "Discard the active tab"),
-            *((name, label, hint) for name, label, _, _, hint in ACTIONS),
-        )
+        """Put tab commands first; keep the navigation controls compact."""
         toolbar = QtWidgets.QHBoxLayout()
         second_row = QtWidgets.QHBoxLayout()
-        for index, (name, label, shortcut) in enumerate(commands):
+        navigation_row = QtWidgets.QHBoxLayout()
+        for index, (name, label, shortcut) in enumerate(TOOLBAR_ACTIONS):
             button = QtWidgets.QPushButton(label)
             button.setFocusPolicy(NO_FOCUS)
             button.setToolTip(shortcut)
@@ -347,7 +345,7 @@ class Scratchpad(QtWidgets.QWidget):
             "Toggle keyboard shortcuts, Backspace and physical arrow keys"
         )
         _ = self.shortcut_toggle.toggled.connect(self.set_shortcuts_enabled)
-        second_row.addWidget(self.shortcut_toggle)
+        navigation_row.addWidget(self.shortcut_toggle)
         # No keyboard accelerators: native arrow keys already navigate.
         # NoFocus ensures pressing a button never steals the editor's focus.
         for label, direction, _key in ARROWS:
@@ -364,11 +362,13 @@ class Scratchpad(QtWidgets.QWidget):
                 )
             )
             self.arrow_buttons[direction.lower()] = button
-            second_row.addWidget(button)
+            navigation_row.addWidget(button)
         toolbar.addStretch()
         second_row.addStretch()
         layout.addLayout(toolbar)
         layout.addLayout(second_row)
+        navigation_row.addStretch()
+        layout.addLayout(navigation_row)
 
     # Tab container remains owned by window.
     @deal.ensure(wi.STATE[0], message='tab container remains owned by window')
@@ -422,6 +422,10 @@ class Scratchpad(QtWidgets.QWidget):
         # Even a hidden document's update signal recomputes button state
         # from the active page, never from the signal-emitting editor.
         _ = editor.SCN_UPDATEUI.connect(self.refresh_buttons)
+        # A user may have renamed another tab to a future default name.
+        names = {self.tabs.tabText(i) for i in range(self.tabs.count())}
+        while f"Tab {self._next_tab_number}" in names:
+            self._next_tab_number += 1
         index = self.tabs.addTab(editor, f"Tab {self._next_tab_number}")
         self._next_tab_number += 1
         self.tabs.setCurrentIndex(index)
@@ -479,6 +483,90 @@ class Scratchpad(QtWidgets.QWidget):
         # removeTab alone does not destroy a Qt page. Defer destruction
         # safely until pending native events have finished.
         page.deleteLater()
+        return True
+
+    # Ensure the renamed active page is live.
+    @deal.ensure(
+        window_contracts.RENAME[0], message="renamed active page is live"
+    )
+    # Ensure the renamed title is nonblank.
+    @deal.ensure(
+        window_contracts.RENAME[1], message="renamed title is nonblank"
+    )
+    # Ensure the renamed title has trimmed boundaries.
+    @deal.ensure(
+        window_contracts.RENAME[2],
+        message="renamed title has trimmed boundaries",
+    )
+    # Ensure the renamed title excludes control characters.
+    @deal.ensure(
+        window_contracts.RENAME[3],
+        message="renamed title excludes control characters",
+    )
+    # Ensure the renamed title has no mnemonic.
+    @deal.ensure(
+        window_contracts.RENAME[4], message="renamed title has no mnemonic"
+    )
+    # All tabs share the selected shortcut mode.
+    @deal.ensure(
+        wi.STATE[16], message="all tabs share the selected shortcut mode"
+    )
+    # Tab membership has distinct widget identities.
+    @deal.ensure(
+        wi.STATE[15], message="tab membership has distinct widget identities"
+    )
+    # Tab titles identify separate documents.
+    @deal.ensure(
+        wi.STATE[14], message="tab titles identify separate documents"
+    )
+    # Native index and current widget agree.
+    @deal.ensure(wi.STATE[12], message="native index and current widget agree")
+    # Active tab index is within membership.
+    @deal.ensure(wi.STATE[11], message="active tab index is within membership")
+    # A rename has an explicit success or cancellation/refusal result.
+    @deal.ensure(native.OUTCOME_POST["p_01"], message="rename outcome")
+    # The tab container belongs to the window.
+    @deal.pre(wi.STATE[0], message="rename container belongs to window")
+    # Native access must be on the tab container's thread.
+    @deal.pre(wi.STATE[2], message="rename container belongs to thread")
+    # Reject a destroyed container before accessing it.
+    @deal.pre(wi.STATE[1], message="rename container is live")
+    # Prevent accesses from the wrong Qt thread.
+    @deal.pre(native.WIDGET_PRE["p_02"], message="rename on widget thread")
+    # Reject a destroyed window before opening the dialog.
+    @deal.pre(native.WIDGET_PRE["p_01"], message="rename window is live")
+    # Native dialogs require a QApplication.
+    @deal.pre(native.APP_PRE["p_01"], message="Qt application exists")
+    # Ask Qt for plain text and recheck page identity after the nested loop.
+    def _rename_tab(self) -> bool:
+        """Rename only the active tab, preserving native editor state."""
+        editor = self.editor
+        original = self.tabs.tabText(self.tabs.currentIndex())
+        title, accepted = QtWidgets.QInputDialog.getText(
+            self, "Rename Tab", "New unique tab name:",
+            text=original.replace("&&", "&"),
+        )
+        if (
+            not accepted or sip.isdeleted(editor)
+            or self.tabs.currentWidget() is not editor
+            or self.tabs.tabText(self.tabs.currentIndex()) != original
+        ):
+            return False
+        title = title.strip()
+        # QTabBar interprets '&' as an accelerator. Double it for literal
+        # display, keeping all tab selection exclusively mouse-operated.
+        escaped = title.replace("&", "&&")
+        index = self.tabs.indexOf(editor)
+        if not INSERTABLE_TEXT.fullmatch(title) or any(
+            self.tabs.tabText(i) == escaped
+            for i in range(self.tabs.count()) if i != index
+        ):
+            _ = QtWidgets.QMessageBox.warning(
+                self, "Rename Tab",
+                "Enter a nonblank, unique name without control characters.",
+            )
+            return False
+        self.tabs.setTabText(index, escaped)
         return True
 
     # Tab container remains owned by window.
@@ -717,6 +805,11 @@ class Scratchpad(QtWidgets.QWidget):
         finally:
             self.refresh_buttons()
 
+    # A successful clear-tab leaves only an empty byte document.
+    @deal.ensure(window_contracts.CLEAR_TAB[0], message="cleared tab is empty")
+    # A successful clear-tab collapses every selection at position zero.
+    @deal.ensure(window_contracts.CLEAR_TAB[1],
+                 message="cleared tab has one caret at zero")
     # Active tab index is within membership.
     @deal.ensure(wi.STATE[11], message='active tab index is within membership')
     # Native index and current widget agree.
@@ -763,33 +856,38 @@ class Scratchpad(QtWidgets.QWidget):
     # ranges.
     def _perform(self, action: str) -> bool:
         """Route commands; keep selection requirements in one place."""
-        if action in ("create_tab", "delete_tab"):
-            return (
-                self._create_tab()
-                if action == "create_tab"
-                else self._delete_tab()
-            )
+        tabs = {
+            "create_tab": self._create_tab,
+            "delete_tab": self._delete_tab,
+            "rename_tab": self._rename_tab,
+        }
+        if action in tabs:
+            return tabs[action]()
+        if action == "clear_clipboard":
+            # The native transfer verifies that no MIME formats remain.
+            return self.clipboard(b"").verified is True
         editor = self.editor
         if action in ARROW_ACTIONS:
             editor.move_cursor(ARROW_ACTIONS[action])
-            return True
-        if action in ("backspace", "delete_forward"):
-            return editor.delete_character(action == "backspace")
-        if action in ("select_all", "invert_selection"):
-            if action == "select_all":
+            result = True
+        elif action in ("backspace", "delete_forward"):
+            result = editor.delete_character(action == "backspace")
+        elif action in ("select_all", "invert_selection", "clear_tab"):
+            if action == "clear_tab":
+                editor.replace_ranges([(0, editor.length())], b"")
+            elif action == "select_all":
                 _ = editor.SendScintilla(S.SCI_SELECTALL)
             else:
-                editor.set_ranges(
-                    complement(editor.ranges(), editor.length())
-                )
-            return True
-
-        if action == "swap_clipboard":
+                editor.set_ranges(complement(editor.ranges(), editor.length()))
+            result = self.tabs.currentWidget() is editor
+        elif action == "swap_clipboard":
             # A whole-document swap must not consult the selected ranges.
-            return swap(
+            result = swap(
                 self, editor, [(0, editor.length())], editor.contents()
             )
-        return perform_selection_action(self, editor, action)
+        else:
+            result = perform_selection_action(self, editor, action)
+        return result
 
 
 # Native GUI event loop mutates external application state.

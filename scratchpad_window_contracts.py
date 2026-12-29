@@ -8,15 +8,14 @@ from operator import is_
 from typing import TYPE_CHECKING, TypedDict, cast
 
 from scratchpad_core import Range
-from scratchpad_key_helpers import ARROW_ACTIONS
-from scratchpad_keys import ACTIONS, ARROWS
+from scratchpad_key_helpers import ARROW_ACTIONS, INSERTABLE_TEXT
+from scratchpad_keys import ARROWS
 from scratchpad_native_contracts import within
 from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
+from scratchpad_window_invariants import COMMANDS
 
 if TYPE_CHECKING:
     from scratchpad_types import ClipboardAccess, WindowState
-
-_COMMANDS = {name for name, *_ in ACTIONS} | {"create_tab", "delete_tab"}
 
 
 class _WindowInitArgs(TypedDict):
@@ -103,6 +102,60 @@ ACTIVE_PAGE: tuple[Callable[[_WindowEditorArgs], bool], ...] = (
 )
 
 
+class _RenameArgs(TypedDict):
+    """Rename command and its success status."""
+
+    self: WindowState
+    result: bool
+
+
+RENAME: tuple[Callable[[_RenameArgs], bool], ...] = (
+    # A successful rename still refers to a live active native page.
+    lambda _: not _["result"] or (
+        isinstance(page := _["self"].tabs.currentWidget(), S)
+        and not sip.isdeleted(page)
+    ),
+    # An accepted title is not blank.
+    lambda _: not _["result"] or bool(
+        _["self"].tabs.tabText(_["self"].tabs.currentIndex()).strip()
+    ),
+    # Leading/trailing whitespace is not retained in an accepted title.
+    lambda _: not _["result"] or (
+        (title := _["self"].tabs.tabText(_["self"].tabs.currentIndex()))
+        == title.strip()
+    ),
+    # Accepted names exclude controls and surrogate code points.
+    lambda _: not _["result"] or bool(
+        INSERTABLE_TEXT.fullmatch(
+            _["self"].tabs.tabText(_["self"].tabs.currentIndex())
+        )
+    ),
+    # A literal ampersand is escaped rather than becoming a Qt mnemonic.
+    lambda _: not _["result"] or "&" not in (
+        _["self"].tabs.tabText(_["self"].tabs.currentIndex())
+        .replace("&&", "")
+    ),
+)
+
+
+class _ClearArgs(TypedDict):
+    """Inner dispatch arguments for clear-tab postconditions."""
+
+    self: WindowState
+    action: str
+    result: bool
+
+
+CLEAR_TAB: tuple[Callable[[_ClearArgs], bool], ...] = (
+    # Clearing retains an empty native document on the originating page.
+    lambda _: _["action"] != "clear_tab" or not _["result"]
+    or _["self"].editor.length() == 0,
+    # Clearing collapses all selections to one zero-byte caret.
+    lambda _: _["action"] != "clear_tab" or not _["result"]
+    or _["self"].editor.raw_ranges() == [(0, 0)],
+)
+
+
 class _WindowConfigureArgs(TypedDict):
     """Arguments used by window configure validators."""
 
@@ -152,7 +205,7 @@ WINDOW_TOOLBAR_PREDICATES: _WindowToolbarPredicates = {
         cast(object, _["layout"]), QtWidgets.QVBoxLayout
     ),
     # Toolbar contains only the declared command names.
-    "p_02": lambda _: set(_["self"].buttons) == _COMMANDS,
+    "p_02": lambda _: set(_["self"].buttons) == COMMANDS,
     # Arrow controls cover all four directions.
     "p_03": lambda _: (
         set(_["self"].arrow_buttons)
@@ -351,7 +404,7 @@ WINDOW_PERFORM_PREDICATES: _WindowPerformPredicates = {
     # Only Qt's Boolean clicked payload may reach the shared adapter.
     "p_02": lambda _: isinstance(cast(object, _["_checked"]), bool),
     # Arrow commands are only added to mouse dispatch, not to keyboard routing.
-    "p_03": lambda _: _["action"] in _COMMANDS or _["action"] in ARROW_ACTIONS,
+    "p_03": lambda _: _["action"] in COMMANDS or _["action"] in ARROW_ACTIONS,
 }
 
 

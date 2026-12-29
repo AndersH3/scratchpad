@@ -24,6 +24,7 @@ __all__ = [
     "NATIVE_COMMANDS",
     "NAVIGATION",
     "SHORTCUTS",
+    "TOOLBAR_ACTIONS",
     "_ALTGR",
     "_EMULATED_ALTGR",
     "_PLAIN",
@@ -74,6 +75,19 @@ ACTIONS = (
         cast(ModifierFlags, Mod.ControlModifier | Mod.ShiftModifier),
         "Ctrl+Shift+I",
     ),
+)
+
+
+# Mouse-only maintenance commands precede the existing editing controls.
+# They have no entries in SHORTCUTS, so disabled keyboard mode never
+# interferes with their use and no destructive accelerator is introduced.
+TOOLBAR_ACTIONS = (
+    ("create_tab", "Create Tab", "Create an empty scratchpad tab"),
+    ("delete_tab", "Delete Tab", "Discard the active tab"),
+    ("clear_tab", "Clear Tab", "Erase the active tab without closing it"),
+    ("rename_tab", "Rename Tab", "Rename the active tab"),
+    ("clear_clipboard", "Clear Clipboard", "Clear the system clipboard"),
+    *((name, label, hint) for name, label, _, _, hint in ACTIONS),
 )
 
 

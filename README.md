@@ -5,13 +5,14 @@
 A minimal, memory-only graphical clipboard scratchpad using the native Scintilla
 editing widget through QScintilla. It is not a general-purpose text editor.
 
-The window has native tabs and exactly seventeen buttons (two tab commands,
-ten editing commands, four arrow buttons and a shortcut toggle). Each tab is
+The window has native tabs and exactly twenty buttons (four tab commands,
+a clear-clipboard command, ten editing commands, four arrow buttons and
+a shortcut toggle). Each tab is
 an independent memory-only text area supporting true disconnected selections.
 The application does not open or save documents, restore sessions, offer menus,
 or maintain undo history. Closing the window discards all tabs without a prompt.
 
-![Scratchpad application window showing its two rows of editing controls and an empty tab](assets/scratchpad.png)
+![Scratchpad window showing three toolbar rows, the new clear and rename controls, and two tabs](assets/scratchpad.png)
 
 ## Run on Windows 11 (x64)
 
@@ -41,7 +42,7 @@ cloning it again. If setup detects the wrong architecture or interpreter,
 remove and recreate only the generated Windows virtual environment.
 
 The launcher starts the actual Windows Qt platform and keeps contracts
-enabled. The same seventeen buttons, tabs, shortcuts, Unicode and clipboard
+enabled. The same twenty buttons, tabs, shortcuts, Unicode and clipboard
 operations are available. The application neither opens nor saves files.
 All editor contents remain volatile.
 
@@ -167,6 +168,9 @@ display is not cured by reinstalling the editor.
 |---|---|---|
 | Create Tab | Mouse only | Append and activate an empty tab. |
 | Delete Tab | Mouse only | Discard the current tab; disabled when only one remains. |
+| Clear Tab | Mouse only | Erase the active tab while keeping it open, with its name unchanged. |
+| Rename Tab | Mouse only | Enter a unique nonblank name for the active tab. |
+| Clear Clipboard | Mouse only | Clear every MIME format from the system clipboard without editing any tab. |
 | Cut | Ctrl+X | Copy selected text and remove the selected ranges. |
 | Copy | Ctrl+C | Copy selected text in document order. |
 | Paste | Ctrl+V | Insert clipboard text, replacing selected ranges if present. |
@@ -189,17 +193,30 @@ display is not cured by reinstalling the editor.
   are **Create Tab** and **Delete Tab**, in that order.
 - Create Tab appends a new empty, active tab. Click the native tab label to
   switch documents; each retains its text, caret positions and selections.
-  Tab numbers are stable within the window and new numbers are not reused.
+  Default tab numbers increase within the window and skip names already
+  occupied by a renamed tab.
 - Delete Tab immediately discards the active tab and switches to its right
   neighbor (or its left neighbor if there is no right neighbor). It is
   disabled when only one tab remains, so the window always has a text area.
   There is no deletion confirmation, file saving, session restoration, or
   secure erasure guarantee.
+- Clear Tab immediately erases the entire active document and resets its
+  selections/caret at byte zero. It retains the tab, its name, the clipboard
+  and all other tabs. Like Delete Tab, it has no confirmation or undo.
+- Rename Tab opens a native text-input dialog containing the current name.
+  Cancel leaves it unchanged. Names are trimmed, must be nonblank and unique
+  (case-sensitive), and cannot contain control characters. Unicode and
+  literal ampersands are allowed; ampersands do not create accelerators.
+  Standard text-editing keys in this temporary dialog do not change the
+  editor's shortcut policy.
+- Clear Clipboard clears the standard system clipboard, including nontext
+  MIME formats, not the X11 primary selection. It does not edit any tab.
 - The ten editing commands and arrow buttons apply only to the active tab.
   All tabs share the system clipboard and the one window-wide shortcut
-  toggle. New tabs inherit its current setting. The new tab buttons have
-  no keyboard shortcuts; native Ctrl+Tab, Ctrl+T/W and mnemonic tab
-  switching are not added to the existing allowlist.
+  toggle. All five maintenance controls are mouse-only and remain usable
+  when shortcuts are disabled. New tabs inherit the toggle setting.
+  Native Ctrl+Tab, Ctrl+T/W and mnemonic tab switching are not added
+  to the existing allowlist.
 
 Cut, Copy, Delete Selected and Swap Selected are disabled when no text is
 selected. Delete does nothing if no selected text exists.
@@ -225,7 +242,7 @@ the document, selection, caret or clipboard, including Shift+arrow selection,
 keypad arrows and held-key auto-repeat. The four keypad arrow positions
 (2, 4, 6, 8) are blocked even in Num Lock digit mode; keypad Home, End,
 Page Up and Page Down in navigation mode are also blocked. Ordinary number-row
-digits still type. Click again to re-enable them. All ten editing buttons remain
+digits still type. Click again to re-enable them. All editing and maintenance buttons remain
 usable with the mouse according to their usual selection requirements. The
 toggle applies to every existing and new tab in the window, has no keyboard
 shortcut, and its state is not saved to disk.
@@ -251,7 +268,12 @@ System input methods are available for entering text.
 
 ## Clipboard rules
 
-Clipboard operations use plain UTF-8 text. CRLF and CR become LF; spaces and
+Clear Clipboard uses the native Qt clear operation and verifies that no
+MIME formats remain. Writing empty bytes during other clipboard commands
+also uses native clear. Clipboard managers may retain historical copies;
+this is not secure erasure.
+
+Other clipboard operations use plain UTF-8 text. CRLF and CR become LF; spaces and
 tabs before line endings are removed; leading and trailing spaces, tabs and
 newlines are trimmed. Internal indentation and blank lines are otherwise
 preserved, and non-ASCII whitespace is not automatically stripped.
@@ -287,7 +309,7 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 130 test methods, including real Qt/Scintilla integration,
+There are 140 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -313,14 +335,17 @@ editor/viewport event filtering is checked for middle press/release/double
 click, context menus and rejected drag/drop events. The typing planner
 and native edit adapter also test empty/boundary edits, a reported native
 insertion failure, and a mismatch between predicted and observed length.
-Eleven tab tests cover activation, focus, independent selections, last-tab
+Seventeen tab tests cover activation, focus, independent selections, last-tab
 protection, native page destruction, shared clipboard operations, tab
 changes during clipboard reads/writes, shortcut inheritance and blocked
-native tab shortcuts.
+native tab shortcuts. The additional tests cover clear-tab isolation,
+native rename dialog acceptance, invalid and canceled names, default-name
+collisions, reentrant tab switches, escaped ampersands and native clipboard
+clearing including binary data and failed verification.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 130 tests also passed under the pinned Qt 6 wheel stack
+platform. All 140 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -453,15 +478,14 @@ licenses. The program does not fork or redistribute their library sources.
 Every named Python function, predicate lambda and individual Deal
 declaration has an explanatory source comment. Project-authored
 source, stubs, tests, configuration and documentation begin with a
-purpose comment. The standard AGPL-3.0 license and binary PNG are
-preserved. The scope regression audits **all 63 executable named
-production and development functions**: 58 have at least fifteen
-contracts; five remain below the requested target. There are **976
-individually commented Deal contracts**. Two net executable functions
-were removed in cycle 16, yielding a 50.0% reduction in shortfalls.
-Multiple clipboard capability checks were consolidated into one actual
-transfer capability. All previously qualifying functions still meet
-the fifteen-contract target. The shortfalls are individually enumerated with
+purpose comment. The standard AGPL-3.0 license remains unchanged;
+the binary screenshot is an actual native Qt capture. The scope regression
+audits **all 64 executable named production and development functions**:
+59 have at least fifteen contracts; five remain below the requested
+target. There are **996 individually commented Deal contracts**.
+The feature revision adds a fully contracted rename function and three
+new direct postconditions to existing functions. All previously
+qualifying functions still meet the fifteen-contract target. The shortfalls are individually enumerated with
 their count and reason; no artificial padding is used to claim
 complete compliance.
 Type-only interface signatures live in stubs; tests and anonymous
@@ -477,9 +501,9 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 16 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 130 tests passed using
-native Qt5 and Qt6 offscreen widgets, including the audit of 976 Deal
+Cycle 17 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 140 tests passed using
+native Qt5 and Qt6 offscreen widgets, including the audit of 996 Deal
 contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in
@@ -489,6 +513,8 @@ the expected Prospector tools and its effective Qt allow-list, and
 continues running later tools after a subprocess failure. The gate now
 includes every root-level Python source and every Python file directly
 under tests, regardless of filename prefix.
+The owner confirmed cycle 16 on computer10 (6bdfade): all 130 tests passed
+in 7.631 seconds with raw counts 1/0/0/0/1 and zero actionable findings.
 The owner confirmed cycle 15 on computer10 (385d145): all 126 tests passed
 in 6.921 seconds with raw counts 1/0/0/0/1 and zero actionable findings.
 The owner also confirmed the same raw counts and zero actionable findings

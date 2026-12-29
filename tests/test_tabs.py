@@ -5,7 +5,17 @@
 from typing import cast
 from unittest.mock import patch
 
-from scratchpad import Event, Key, Mod, Qt, QtCore, S, Scratchpad, sip
+from scratchpad import (
+    Event,
+    Key,
+    Mod,
+    Qt,
+    QtCore,
+    QtWidgets,
+    S,
+    Scratchpad,
+    sip,
+)
 from scratchpad_keys import ModifierFlags
 from scratchpad_qt import NO_FOCUS, NO_MODIFIER
 from tests.widget_fixture import (
@@ -77,6 +87,136 @@ class TabTests(WidgetTestCase):
         for button in (create, delete):
             self.assertEqual(button.focusPolicy(), NO_FOCUS)
             self.assertFalse(button.autoRepeat())
+
+    # Clear only the active document; retain both tabs and the clipboard.
+    def test_clear_tab_preserves_other_page_and_clipboard(self) -> None:
+        """Clear Unicode and NUL bytes without closing or renaming a tab."""
+        self.document(b"first", [(0, 2)])
+        first = self.editor
+        self._create_tab()
+        self.document("å中🙂".encode() + b"\x00tail", [(0, 2)])
+        second = self.editor
+        self.clipboard.data = b"keep"
+        self.window.shortcut_toggle.click()
+        for _attempt in range(2):
+            MOUSE_CLICK(
+                self.window.buttons["clear_tab"], Qt.MouseButton.LeftButton
+            )
+            self.assertIs(self.editor, second)
+            self.assertEqual(second.contents(), b"")
+            self.assertEqual(second.raw_ranges(), [(0, 0)])
+            self.assertFalse(second.SendScintilla(S.SCI_CANUNDO))
+            self.assertEqual(self.window.tabs.count(), 2)
+            self.assertEqual(self.window.tabs.tabText(1), "Tab 2")
+            self.assertEqual(first.contents(), b"first")
+            self.assertEqual(first.ranges(), [(0, 2)])
+            self.assertEqual(self.clipboard.data, b"keep")
+            self.assertFalse(second.shortcuts_enabled)
+
+    # Native dialog runs its own event loop; schedule acceptance like a user.
+    def test_rename_button_opens_native_dialog(self) -> None:
+        """Rename through the real Qt dialog with shortcuts disabled."""
+        self.document(b"keep", [(1, 3)])
+        original = self.editor
+        self.clipboard.data = b"clipboard"
+        self.window.shortcut_toggle.click()
+        dialogs: list[QtWidgets.QInputDialog] = []
+
+        # Complete the real modal dialog instead of replacing it with a mock.
+        def accept_dialog() -> None:
+            """Enter a literal Unicode name and accept the dialog."""
+            dialog = cast(object, self.app.activeModalWidget())
+            if isinstance(dialog, QtWidgets.QInputDialog):
+                dialogs.append(dialog)
+                dialog.setTextValue("  Notes & å中  ")
+                dialog.accept()
+
+        QtCore.QTimer.singleShot(0, accept_dialog)
+        MOUSE_CLICK(
+            self.window.buttons["rename_tab"], Qt.MouseButton.LeftButton
+        )
+        self.assertEqual(len(dialogs), 1)
+        self.assertEqual(self.window.tabs.tabText(0), "Notes && å中")
+        self.assertIs(self.editor, original)
+        self.assertEqual(original.contents(), b"keep")
+        self.assertEqual(original.ranges(), [(1, 3)])
+        self.assertEqual(self.clipboard.data, b"clipboard")
+        self.assertFalse(original.shortcuts_enabled)
+
+    # Invalid or canceled names must not change membership or titles.
+    def test_rename_rejects_blank_duplicate_control_and_cancel(self) -> None:
+        """Reject invalid proposed titles; cancellation does not warn."""
+        self._create_tab()
+        original = self.editor
+        for title, accepted, warn in (
+            ("  ", True, True), ("Tab 1", True, True),
+            ("bad\nname", True, True), ("new", False, False),
+        ):
+            with (
+                self.subTest(title=title, accepted=accepted),
+                patch.object(
+                    QtWidgets.QInputDialog, "getText",
+                    return_value=(title, accepted),
+                ),
+                patch.object(QtWidgets.QMessageBox, "warning") as warning,
+            ):
+                self.assertFalse(self.action("rename_tab"))
+                self.assertEqual(warning.called, warn)
+                self.assertIs(self.editor, original)
+                self.assertEqual(self.window.tabs.tabText(1), "Tab 2")
+                self.assertEqual(self.window.tabs.tabText(0), "Tab 1")
+
+    # A user-defined future default name must not collide at creation.
+    def test_create_tab_skips_renamed_default_name(self) -> None:
+        """Skip occupied generated names; preserve monotonic tab numbering."""
+        with patch.object(
+            QtWidgets.QInputDialog, "getText", return_value=("Tab 2", True)
+        ):
+            self.assertTrue(self.action("rename_tab"))
+        self._create_tab()
+        self.assertEqual(self.window.tabs.tabText(0), "Tab 2")
+        self.assertEqual(self.window.tabs.tabText(1), "Tab 3")
+        self._create_tab()
+        self.assertEqual(self.window.tabs.tabText(2), "Tab 4")
+
+    # A nested dialog callback must not redirect the rename to another tab.
+    def test_rename_aborts_if_dialog_switches_origin(self) -> None:
+        """Do not apply a stale title to any page after a tab switch."""
+        self._create_tab()
+
+        # Simulate a native event selecting another tab while the dialog runs.
+        def switch_tab(*_args: object, **_kwargs: object) -> tuple[str, bool]:
+            """Return a title after switching away from the original page."""
+            self.window.tabs.setCurrentIndex(0)
+            return "wrong tab", True
+
+        with patch.object(
+            QtWidgets.QInputDialog, "getText", side_effect=switch_tab
+        ):
+            self.assertFalse(self.action("rename_tab"))
+        self.assertEqual(self.window.tabs.currentIndex(), 0)
+        self.assertEqual(self.window.tabs.tabText(0), "Tab 1")
+        self.assertEqual(self.window.tabs.tabText(1), "Tab 2")
+
+    # Renaming to text containing '&' must not enable Alt-key tab activation.
+    def test_renamed_ampersand_is_not_a_tab_mnemonic(self) -> None:
+        """Qt displays an escaped ampersand literally, without a shortcut."""
+        with patch.object(
+            QtWidgets.QInputDialog, "getText", return_value=("&Notes", True)
+        ):
+            self.assertTrue(self.action("rename_tab"))
+        self.assertEqual(self.window.tabs.tabText(0), "&&Notes")
+        # Reopening the dialog shows the literal name, not Qt's escape.
+        with patch.object(
+            QtWidgets.QInputDialog, "getText", return_value=("", False)
+        ) as prompt:
+            self.assertFalse(self.action("rename_tab"))
+            self.assertEqual(prompt.call_args.kwargs["text"], "&Notes")
+        self._create_tab()
+        for _enabled in range(2):
+            self.key(Key.Key_N, Mod.AltModifier)
+            self.assertEqual(self.window.tabs.currentIndex(), 1)
+            self.window.shortcut_toggle.click()
 
     # Switch among actual pages and check each native selection and document
     # snapshot.

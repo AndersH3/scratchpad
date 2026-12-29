@@ -104,7 +104,8 @@ class MemoryClipboard:
         verified = None if data is None else self.write(data)
         payload = self.read() if data is None else self.data
         return ClipboardResult(
-            True, payload is not None, payload, verified, False
+            payload != b"", payload not in (None, b""),
+            payload, verified, False
         )
 
 

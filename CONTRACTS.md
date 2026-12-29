@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 16, 2026-12-29)
+## Current contract policy (cycle 17 feature revision, 2026-12-29)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,17 +22,18 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 58 | 307 | 586 | 30 | 23 | 2 | 948 |
+| 15+ target reached | 59 | 313 | 600 | 30 | 23 | 2 | 968 |
 | Unresolved shortfalls | 5 | 12 | 11 | 2 | 3 | 0 | 28 |
-| **Total** | 63 | 319 | 597 | 32 | 26 | 2 | 976 |
+| **Total** | 64 | 325 | 611 | 32 | 26 | 2 | 996 |
 
-Relative to cycle 15 (65 functions, 55 at 15+, 954 direct contracts),
-two net executable functions were eliminated, and coverage increased
-from 84.6% to 92.1%. The below-target count fell from ten to five
-(50.0%), meeting the cycle's reduction goal. The direct attachment count
-increased by 22 to 976. All 55 previously qualifying functions still
-qualify; duplicate read/write capability checks became a single transfer
-capability where appropriate. No executable function is silently excluded.
+This feature revision adds three owner-requested toolbar controls: Clear
+Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
+58 at 15+, 976 direct contracts), one fully contracted rename function
+was added and the existing clear paths strengthened. Coverage is
+59 of 64 (92.2%) with 996 direct attachments (+20). Every formerly
+qualifying function still qualifies and no surviving direct attachment
+was deleted. The five prior shortfalls remain; this is a feature cycle,
+not a claimed further reduction in the below-target count.
 
 ## Fifteen-contract target reached
 
@@ -44,12 +45,13 @@ capability where appropriate. No executable function is silently excluded.
 | `scratchpad.Scratchpad._configure_tabs` | 3 | 12 | 0 | 0 | 0 | 15 |
 | `scratchpad.Scratchpad._create_tab` | 3 | 12 | 0 | 0 | 0 | 15 |
 | `scratchpad.Scratchpad._delete_tab` | 3 | 12 | 0 | 0 | 0 | 15 |
-| `scratchpad.Scratchpad._perform` | 5 | 10 | 0 | 0 | 0 | 15 |
+| `scratchpad.Scratchpad._perform` | 5 | 12 | 0 | 0 | 0 | 17 |
+| `scratchpad.Scratchpad._rename_tab` | 6 | 11 | 0 | 0 | 0 | 17 |
 | `scratchpad.Scratchpad.editor` | 6 | 9 | 0 | 0 | 0 | 15 |
 | `scratchpad.Scratchpad.perform` | 6 | 12 | 0 | 0 | 0 | 18 |
 | `scratchpad.Scratchpad.refresh_buttons` | 3 | 14 | 0 | 0 | 0 | 17 |
 | `scratchpad.Scratchpad.set_shortcuts_enabled` | 4 | 12 | 0 | 0 | 0 | 16 |
-| `scratchpad_clipboard.clipboard_transfer` | 4 | 15 | 1 | 0 | 0 | 20 |
+| `scratchpad_clipboard.clipboard_transfer` | 4 | 16 | 1 | 0 | 0 | 21 |
 | `scratchpad_core.complement` | 7 | 6 | 1 | 1 | 0 | 15 |
 | `scratchpad_core.merge_ranges` | 4 | 11 | 0 | 0 | 0 | 15 |
 | `scratchpad_core.normalize` | 1 | 12 | 1 | 1 | 0 | 15 |
@@ -115,8 +117,8 @@ Further meaningful consolidation is preferable to invented restrictions.
 
 | Module | Named functions | 15+ | Below 15 | Contracts |
 |---|---:|---:|---:|---:|
-| `scratchpad` | 12 | 11 | 1 | 180 |
-| `scratchpad_clipboard` | 1 | 1 | 0 | 20 |
+| `scratchpad` | 13 | 12 | 1 | 199 |
+| `scratchpad_clipboard` | 1 | 1 | 0 | 21 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
 | `scratchpad_editor` | 13 | 12 | 1 | 202 |
@@ -131,7 +133,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
 | `scratchpad_transactions` | 4 | 4 | 0 | 75 |
-| **Total** | 63 | 58 | 5 | 976 |
+| **Total** | 64 | 59 | 5 | 996 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -139,8 +141,8 @@ in .pyi stubs. Tests and anonymous predicate specifications remain
 outside the executable function count as explicitly specified by the
 owner, but retain source explanations. All named production and
 development functions are checked directly through Deal runtime
-introspection. Library-generated NamedTuple methods are not application-authored
-function definitions.
+introspection. Library-generated NamedTuple methods are not
+application-authored function definitions.
 
 ## Source explanation coverage
 
@@ -153,8 +155,8 @@ are not Python/source-comment artifacts.
 
 | File | Named functions or declarations | Predicate lambdas | Individual Deal decorators |
 |---|---:|---:|---:|
-| `scratchpad.py` | 12 | 0 | 180 |
-| `scratchpad_clipboard.py` | 1 | 17 | 20 |
+| `scratchpad.py` | 13 | 0 | 199 |
+| `scratchpad_clipboard.py` | 1 | 18 | 21 |
 | `scratchpad_compat.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.pyi` | 3 | 0 | 0 |
@@ -177,21 +179,21 @@ are not Python/source-comment artifacts.
 | `scratchpad_transactions.py` | 4 | 0 | 75 |
 | `scratchpad_types.py` | 0 | 0 | 0 |
 | `scratchpad_types.pyi` | 5 | 0 | 0 |
-| `scratchpad_window_contracts.py` | 0 | 51 | 0 |
+| `scratchpad_window_contracts.py` | 0 | 58 | 0 |
 | `scratchpad_window_invariants.py` | 0 | 59 | 0 |
 | `tests/__init__.py` | 0 | 0 | 0 |
-| `tests/test_clipboard.py` | 16 | 0 | 0 |
+| `tests/test_clipboard.py` | 19 | 0 | 0 |
 | `tests/test_contract_scope.py` | 15 | 0 | 0 |
 | `tests/test_contracts.py` | 18 | 0 | 0 |
 | `tests/test_deletion.py` | 17 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
-| `tests/test_new_contracts.py` | 16 | 0 | 0 |
+| `tests/test_new_contracts.py` | 17 | 0 | 0 |
 | `tests/test_qt_compat.py` | 3 | 0 | 0 |
 | `tests/test_quality.py` | 17 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
-| `tests/test_tabs.py` | 16 | 0 | 0 |
+| `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 233 | 695 | 976 |
+| **Total** | 246 | 703 | 996 |
 
 ## Why the predicates matter
 
@@ -248,6 +250,18 @@ are not Python/source-comment artifacts.
 - Aggregate analyzer gate: retain source paths, the callback location,
   ordered per-tool Boolean outcomes and the process status. Validate that
   no failed or missing tool can yield a successful declared result.
+- Clear clipboard: native QClipboard.clear removes every advertised
+  MIME format; an empty string with remaining formats does not establish
+  successful clearing. Empty outgoing writes follow the same native rule.
+- Clear tab: a successful command leaves an empty native document and
+  a single collapsed caret at zero. It reuses the contracted replacement
+  routine and does not close the tab or write to the clipboard.
+- Rename tab: preserve the active-page identity across the native modal
+  dialog, require a nonblank unique title, trim surrounding whitespace
+  and escape literal ampersands to prevent Qt tab mnemonics. Native
+  membership, thread, liveness, shortcut mode and accepted title state
+  are checked at the concrete boundary. Invalid/cancelled names do not
+  change the tab; tests also cover a reentrant active-page switch.
 - Analyzer exceptions: reject ambiguous AST callback locations and require
   canonical positive Flake8 line/column numbers and exact diagnostic text.
 
@@ -409,3 +423,12 @@ observation per transfer and protect edits from tab switches during
 transfers. All 55 previously qualifying functions remain above the floor;
 duplicate capability predicates are consolidated rather than counted twice.
 The tests do not establish mathematical independence or formal correctness.
+
+Cycle 17 adds the contracted rename boundary and three new direct
+postconditions on existing command/clipboard paths. New tests exercise
+real dialog acceptance, rejected/cancelled titles, reentrant page
+changes, collision-free default names, literal ampersands, native
+clipboard clear verification and isolated clear-tab behavior. Direct
+negative witnesses challenge accepted title and clear-verification
+postconditions. These finite exercises do not establish logical
+independence or correctness of every predicate.

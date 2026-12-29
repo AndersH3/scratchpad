@@ -56,6 +56,7 @@ FIFTEEN = frozenset(
         "scratchpad.Scratchpad._create_tab",
         "scratchpad.Scratchpad._delete_tab",
         "scratchpad.Scratchpad._perform",
+        "scratchpad.Scratchpad._rename_tab",
         "scratchpad.Scratchpad.perform",
         "scratchpad.Scratchpad.refresh_buttons",
         "scratchpad.Scratchpad.editor",

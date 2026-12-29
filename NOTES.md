@@ -591,3 +591,76 @@ analyzer suppression is introduced.
 
 The combined gate exits 0. Pylint's raw score is 9.99692023406221/10.
 Only the two owner-approved Qt eventFilter naming diagnostics remain.
+
+## Cycle 17: Clear Clipboard, Clear Tab and Rename Tab (2026-12-29)
+
+Parent: `6bdfade3f920f2cc7dbe8ba78376b2fe282e1d5885266de7ea780fd87a3271b0`.
+
+The owner requested three new buttons. The toolbar now contains twenty
+buttons, with Create Tab and Delete Tab still first. Clear Tab,
+Rename Tab and Clear Clipboard follow; the existing editing commands and
+shortcut bindings are unchanged. The shortcut toggle and arrow controls
+occupy a compact third row. All three additional commands are mouse-only
+and usable with keyboard shortcuts off.
+
+- Clear Clipboard calls native QClipboard.clear(), removing text and
+  other MIME formats from the standard clipboard. It verifies one
+  observation contains no formats, not merely an empty textual value.
+  Empty-byte writes (including swaps with empty outgoing text) now use
+  the same native clear path. Clipboard ownership can change later;
+  this does not clear clipboard-manager histories or the X11 primary
+  selection and is not secure erasure.
+- Clear Tab reuses contracted native replacement, discarding the entire
+  active document without closing or renaming it, changing the clipboard
+  or editing other pages. The caret and all selections collapse to byte
+  zero. Like Delete Tab, clearing does not prompt for confirmation.
+- Rename Tab uses Qt QInputDialog and QMessageBox. It trims the proposed
+  title, rejects blank, duplicate or control-character-containing names,
+  and doubles literal ampersands in the native label to avoid keyboard
+  mnemonics. Names are unique case-sensitively. The originating page and
+  original title are rechecked after the dialog's nested event loop;
+  a canceled or stale rename does not modify a page. The dialog has its
+  own normal text-entry keys; scratchpad editing shortcuts are unchanged.
+  New generated tab names skip occupied names.
+- The screenshot at assets/scratchpad.png was regenerated from the actual
+  Qt5 application using QWidget.grab() on Linux/offscreen at Qt scale 2,
+  with a blank demonstration page renamed Notes and another tab for
+  illustration (2080 × 960 PNG). The previous owner-supplied screenshot
+  remains in Git history. The application still launches with one blank
+  Tab 1; no example contents are saved or loaded.
+
+The owner's attached computer10 log verifies cycle 16: 130 tests passed
+in 7.631 seconds and raw 1/0/0/0/1 with zero actionable findings (Pylint
+9.99692023406221). This feature revision has 64 executable named
+functions, 59 at 15+ and five remaining shortfalls. There are 996 direct
+Deal attachments (+20): the new rename function has 17; existing
+clipboard and dispatch functions gain three. All surviving direct
+contract counts are preserved or increased; the five previous small
+adapter shortfalls are unchanged. The 118 original pure-policy
+negative witnesses remain byte-identical.
+
+Local verification uses real native widgets offscreen, Python 3.13.5:
+PyQt 5.15.11 / Qt 5.15.15 / QScintilla 2.14.1: 140 tests passed
+(21.324 s); PyQt 6.12.2 / Qt 6.12.0 / QScintilla 2.14.1: 140 tests
+passed (19.463 s). Compilation and direct contract inventory,
+duplicate-expression/label and source-explanation tests pass. Tests
+include real native rename dialog acceptance, invalid and canceled
+names, reentrant tab switching, default name collisions, disabled
+shortcuts, literal ampersands and MIME clearing with failed verification.
+Selected new contract predicates have direct negative witnesses. These
+checks do not prove mathematical independence, correctness, or actual
+native Windows and real desktop clipboard behavior. No new dependency,
+license change or analyzer suppression was introduced.
+
+### Combined analyzer comparison
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+The combined gate exits 0. Pylint raw score: 9.997072599531617/10.
+Only the previously approved mandatory Qt callback naming findings remain.

@@ -278,3 +278,55 @@ class ClipboardTests(WidgetTestCase):
             self.assertTrue(result.has_text)
             observe.assert_called_once_with()
             write.assert_called_once_with("text")
+
+    # Clear clipboard is mouse-operated and independent of the active tab.
+    def test_clear_clipboard_button_and_failed_clear(self) -> None:
+        """Clear even with shortcuts off; never mutate selected text."""
+        self.document(b"keep", [(1, 3)])
+        self.clipboard.data = b"secret"
+        self.window.shortcut_toggle.click()
+        self.window.buttons["clear_clipboard"].click()
+        self.assertEqual(self.clipboard.data, b"")
+        self.assertEqual(self.editor.contents(), b"keep")
+        self.assertEqual(self.editor.ranges(), [(1, 3)])
+        self.clipboard.data = b"retain"
+        self.clipboard.fail_write = True
+        self.assertFalse(self.action("clear_clipboard"))
+        self.assertEqual(self.clipboard.data, b"retain")
+        self.assertEqual(self.editor.contents(), b"keep")
+
+    # The real native clear removes every MIME format, not merely text.
+    def test_clear_native_clipboard_removes_binary_formats(self) -> None:
+        """Clear a clipboard with text plus a separate binary format."""
+        qt = QtWidgets.QApplication.clipboard()
+        if qt is None:
+            self.fail("No native clipboard")
+        mime = QtCore.QMimeData()
+        mime.setText("secret")
+        mime.setData("application/octet-stream", b"binary")
+        qt.setMimeData(mime)
+        self.window.clipboard = clipboard_transfer
+        self.document(b"keep", [(0, 2)])
+        self.window.buttons["clear_clipboard"].click()
+        observed = clipboard_transfer()
+        self.assertFalse(observed.has_formats)
+        self.assertEqual(observed.payload, b"")
+        self.assertEqual(self.editor.contents(), b"keep")
+        self.assertEqual(self.editor.ranges(), [(0, 2)])
+
+    # A MIME snapshot with empty text plus other formats is not a clear.
+    def test_clear_verifies_absence_of_mime_formats(self) -> None:
+        """Do not claim success if the native clear left any MIME data."""
+        mime = QtCore.QMimeData()
+        mime.setText("")
+        mime.setData("application/octet-stream", b"binary")
+        with (
+            patch.object(QtGui.QClipboard, "clear") as clear,
+            patch.object(QtGui.QClipboard, "mimeData", return_value=mime)
+            as observe,
+        ):
+            result = clipboard_transfer(b"")
+            self.assertFalse(result.verified)
+            self.assertTrue(result.has_formats)
+            clear.assert_called_once_with()
+            observe.assert_called_once_with()
