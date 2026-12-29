@@ -10,7 +10,11 @@ import deal
 from deal.introspection import Ensure
 
 from scratchpad import Editor, Key, Mod, QtGui, S, Scratchpad
-from scratchpad_clipboard import ClipboardResult, clipboard_transfer
+from scratchpad_clipboard import (
+    ClipboardRequest,
+    ClipboardResult,
+    clipboard_transfer,
+)
 from scratchpad_geometry import TypingPlan
 from scratchpad_geometry_contracts import (
     carets_in_document,
@@ -382,6 +386,10 @@ class NativeSpecificationTests(WidgetTestCase):
         self.assertEqual(clipboard_transfer().payload, data)
         with self.assertRaises(deal.PreContractError):
             _ = clipboard_transfer(b"\xff")
+        # Deliberately cross the typed boundary for a negative runtime check.
+        invalid = cast(ClipboardRequest, cast(object, "unsupported"))
+        with self.assertRaises(deal.PreContractError):
+            _ = clipboard_transfer(invalid)
         self.assertEqual(clipboard_transfer().payload, data)
         check = next(
             item for item in introspection_api.get_contracts(
@@ -417,7 +425,9 @@ class NativeSpecificationTests(WidgetTestCase):
              ClipboardResult(True, True, b"b", True, False)),
             ("Windows newline verification", b"a",
              ClipboardResult(True, True, b"b", True, True)),
-            ("clear removes all MIME formats", b"",
+            ("exact write verification succeeds", b"",
+             ClipboardResult(True, True, b"", False, False)),
+            ("clear removes all MIME formats", "clear",
              ClipboardResult(True, True, b"", True, False)),
         ):
             with self.subTest(message=message), self.assertRaises(

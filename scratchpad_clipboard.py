@@ -3,11 +3,15 @@
 """Acquire the native clipboard and verify a single observation."""
 
 from collections.abc import Callable
-from typing import NamedTuple, TypedDict, cast
+from typing import Literal, NamedTuple, TypedDict, cast
 
 import scratchpad_contracts as deal
 import scratchpad_native_contracts as native
 from scratchpad_qt import QtCore, QtGui, QtWidgets, sip
+
+# Use a separate request for native clearing: an empty bytes payload is
+# ordinary text and must not relinquish clipboard ownership during a swap.
+ClipboardRequest = bytes | Literal["clear"] | None
 
 
 class ClipboardResult(NamedTuple):
@@ -23,19 +27,20 @@ class ClipboardResult(NamedTuple):
 class _TransferArgs(TypedDict):
     """Input and observed result; never reread mutable clipboard state."""
 
-    data: bytes | None
+    data: ClipboardRequest
     result: ClipboardResult
 
 
 _TRANSFER: tuple[Callable[[_TransferArgs], bool], ...] = (
-    # None requests inspection; otherwise only bytes may be submitted.
+    # Only inspection, text writes and explicit native clear are valid.
     lambda _: (
-        _["data"] is None or isinstance(cast(object, _["data"]), bytes)
+        _["data"] is None or _["data"] == "clear"
+        or isinstance(cast(object, _["data"]), bytes)
     ),
     # Submitted bytes must decode without substituting invalid sequences.
     lambda _: (
-        _["data"] is None
-        or _["data"].decode("utf-8", "replace").encode("utf-8") == _["data"]
+        not isinstance(data := _["data"], bytes)
+        or data.decode("utf-8", "replace").encode("utf-8") == data
     ),
     # Keep the MIME evidence and verification together, not only a Boolean.
     lambda _: isinstance(cast(object, _["result"]), ClipboardResult),
@@ -67,9 +72,10 @@ _TRANSFER: tuple[Callable[[_TransferArgs], bool], ...] = (
     lambda _: _["data"] is not None or _["result"].verified is None,
     # A requested write always yields an explicit Boolean verification.
     lambda _: _["data"] is None or isinstance(_["result"].verified, bool),
-    # Exact nonempty write read-back succeeds on every platform.
+    # Exact text write read-back, including empty text, succeeds.
     lambda _: (
-        not _["data"] or _["result"].payload != _["data"]
+        not isinstance(_["data"], bytes)
+        or _["result"].payload != _["data"]
         or _["result"].verified is True
     ),
     # A non-text-only observation cannot verify a requested write.
@@ -80,25 +86,27 @@ _TRANSFER: tuple[Callable[[_TransferArgs], bool], ...] = (
     # Windows newline handling is considered only for a differing write.
     lambda _: (
         not _["result"].windows_newlines
-        or bool(_["data"]) and _["result"].payload != _["data"]
+        or isinstance(_["data"], bytes)
+        and _["result"].payload != _["data"]
     ),
     # A differing non-Windows result must fail verification.
     lambda _: (
-        _["data"] is None or _["result"].windows_newlines
+        not isinstance(_["data"], bytes) or _["result"].windows_newlines
         or _["result"].payload == _["data"] or _["result"].verified is False
     ),
     # Windows allows only CRLF/LF representation differences, not other edits.
     lambda _: (
-        _["data"] is None or not _["result"].windows_newlines
+        not isinstance(data := _["data"], bytes)
+        or not _["result"].windows_newlines
         or (payload := _["result"].payload) is None
         or _["result"].verified == (
             payload.replace(b"\r\n", b"\n")
-            == _["data"].replace(b"\r\n", b"\n")
+            == data.replace(b"\r\n", b"\n")
         )
     ),
     # Clearing requires absence of all advertised MIME formats, not merely
     # an empty textual representation in a still-populated clipboard.
-    lambda _: _["data"] != b"" or _["result"].verified == (
+    lambda _: _["data"] != "clear" or _["result"].verified == (
         not _["result"].has_formats
     ),
 )
@@ -116,7 +124,7 @@ _TRANSFER: tuple[Callable[[_TransferArgs], bool], ...] = (
 @deal.ensure(_TRANSFER[14], message="Windows fallback only on mismatch")
 # Nontext cannot verify a write.
 @deal.ensure(_TRANSFER[13], message="nontext write verification fails")
-# An exact nonempty read-back verifies the write.
+# An exact text read-back, including empty text, verifies the write.
 @deal.ensure(_TRANSFER[12], message="exact write verification succeeds")
 # A write has an explicit Boolean result.
 @deal.ensure(_TRANSFER[11], message="explicit Boolean write verification")
@@ -142,8 +150,8 @@ _TRANSFER: tuple[Callable[[_TransferArgs], bool], ...] = (
 @deal.pre(
     _TRANSFER[1], message="clipboard payload can be decoded without loss"
 )
-# A write uses bytes; None identifies a read.
-@deal.pre(_TRANSFER[0], message="clipboard write uses a byte payload")
+# Reject unsupported requests before accessing mutable native state.
+@deal.pre(_TRANSFER[0], message="clipboard request is read, bytes or clear")
 # Native access must occur on the application thread.
 @deal.pre(
     native.APP_PRE["p_02"],
@@ -153,18 +161,20 @@ _TRANSFER: tuple[Callable[[_TransferArgs], bool], ...] = (
 @deal.pre(native.APP_PRE["p_01"], message="Qt application exists")
 # Acquire the native clipboard once, optionally write, inspect MIME once
 # and return the evidence consumed by the command transaction.
-def clipboard_transfer(data: bytes | None = None) -> ClipboardResult:
-    """Read or write and immediately verify the one MIME observation."""
+def clipboard_transfer(data: ClipboardRequest = None) -> ClipboardResult:
+    """Read, write text or explicitly clear; verify one MIME observation."""
     qt = QtWidgets.QApplication.clipboard()
     if (
         qt is None or sip.isdeleted(qt)
         or qt.thread() != QtCore.QThread.currentThread()
     ):
         raise RuntimeError("Qt application clipboard is unavailable")
-    if data == b"":
-        # Native clear removes binary/image formats too, not just text.
+    if data == "clear":
+        # Only the explicit clear button requests removal of all formats.
         qt.clear()
-    elif data is not None:
+    elif isinstance(data, bytes):
+        # Even an empty outgoing text value is written as text, so an
+        # exchange does not depend on the platform's native clear behavior.
         qt.setText(data.decode("utf-8"))
     mime = qt.mimeData()
     has_formats = mime is not None and bool(mime.formats())
@@ -174,13 +184,13 @@ def clipboard_transfer(data: bytes | None = None) -> ClipboardResult:
         else None if has_formats else b""
     )
     windows = (
-        bool(data) and payload != data
+        isinstance(data, bytes) and payload != data
         and QtGui.QGuiApplication.platformName().lower() == "windows"
     )
     # Native ownership can change asynchronously; this only verifies the
     # observed read-back, not the future state of the system clipboard.
     verified = None if data is None else (
-        not has_formats if data == b"" else payload == data or (
+        not has_formats if data == "clear" else payload == data or (
             windows and payload is not None
             and payload.replace(b"\r\n", b"\n")
             == data.replace(b"\r\n", b"\n")

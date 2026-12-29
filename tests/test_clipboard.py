@@ -325,8 +325,54 @@ class ClipboardTests(WidgetTestCase):
             patch.object(QtGui.QClipboard, "mimeData", return_value=mime)
             as observe,
         ):
-            result = clipboard_transfer(b"")
+            result = clipboard_transfer("clear")
             self.assertFalse(result.verified)
             self.assertTrue(result.has_formats)
             clear.assert_called_once_with()
             observe.assert_called_once_with()
+
+
+class ClipboardRoundTripTests(WidgetTestCase):
+    """Cover empty text exchanges separately from native clear."""
+
+    # Exercise the exact reported empty-clipboard round trip through the
+    # real native toolbar, even if a platform clear would not take effect.
+    def test_swap_twice_with_empty_clipboard_no_native_clear(self) -> None:
+        """Restore the tab without relinquishing clipboard ownership."""
+        qt = QtWidgets.QApplication.clipboard()
+        if qt is None:
+            self.fail("No native clipboard")
+        self.window.clipboard = clipboard_transfer
+        for data in (b"test", "å中🙂".encode()):
+            for shortcuts in (True, False):
+                with self.subTest(data=data, shortcuts=shortcuts):
+                    self.window.shortcut_toggle.setChecked(shortcuts)
+                    self.assertEqual(self.editor.shortcuts_enabled, shortcuts)
+                    qt.clear()
+                    self.document(data)
+                    # Model a clear request whose native result is delayed,
+                    # while leaving Qt's real setText and mimeData intact.
+                    with patch.object(QtGui.QClipboard, "clear") as clear:
+                        self.window.buttons["swap_clipboard"].click()
+                        self.app.processEvents()
+                        self.assertEqual(self.editor.contents(), b"")
+                        self.assertEqual(clipboard_transfer().payload, data)
+                        self.window.buttons["swap_clipboard"].click()
+                        self.app.processEvents()
+                        self.assertEqual(self.editor.contents(), data)
+                        self.assertEqual(clipboard_transfer().payload, b"")
+                        clear.assert_not_called()
+
+    # A normal empty write is text, not a request to remove every MIME format.
+    def test_empty_text_write_preserves_transfer_semantics(self) -> None:
+        """Accept an advertised empty text MIME snapshot after setText."""
+        mime = QtCore.QMimeData()
+        mime.setText("")
+        with (
+            patch.object(QtGui.QClipboard, "mimeData", return_value=mime),
+            patch.object(QtGui.QClipboard, "setText") as write,
+            patch.object(QtGui.QClipboard, "clear") as clear,
+        ):
+            self.assertTrue(clipboard_transfer(b"").verified)
+            write.assert_called_once_with("")
+            clear.assert_not_called()

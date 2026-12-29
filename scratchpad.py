@@ -865,7 +865,7 @@ class Scratchpad(QtWidgets.QWidget):
             return tabs[action]()
         if action == "clear_clipboard":
             # The native transfer verifies that no MIME formats remain.
-            return self.clipboard(b"").verified is True
+            return self.clipboard("clear").verified is True
         editor = self.editor
         if action in ARROW_ACTIONS:
             editor.move_cursor(ARROW_ACTIONS[action])

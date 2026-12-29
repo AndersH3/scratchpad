@@ -18,7 +18,7 @@ from scratchpad import (
     QtWidgets,
     Scratchpad,
 )
-from scratchpad_clipboard import ClipboardResult
+from scratchpad_clipboard import ClipboardRequest, ClipboardResult
 from scratchpad_compat import override
 from scratchpad_core import Range
 from scratchpad_keys import ModifierFlags
@@ -99,9 +99,11 @@ class MemoryClipboard:
         return True
 
     # Adapt the controllable test-double hooks to the one-observation API.
-    def transfer(self, data: bytes | None = None) -> ClipboardResult:
+    def transfer(self, data: ClipboardRequest = None) -> ClipboardResult:
         """Return the simulated observation with the requested write status."""
-        verified = None if data is None else self.write(data)
+        verified = None if data is None else self.write(
+            b"" if data == "clear" else data
+        )
         payload = self.read() if data is None else self.data
         return ClipboardResult(
             payload != b"", payload not in (None, b""),

@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 17 feature revision, 2026-12-29)
+## Current contract policy (cycle 18 clipboard correction, 2026-12-29)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -26,7 +26,7 @@ Distinct expressions and labels do not prove semantic independence.
 | Unresolved shortfalls | 5 | 12 | 11 | 2 | 3 | 0 | 28 |
 | **Total** | 64 | 325 | 611 | 32 | 26 | 2 | 996 |
 
-This feature revision adds three owner-requested toolbar controls: Clear
+Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
 58 at 15+, 976 direct contracts), one fully contracted rename function
 was added and the existing clear paths strengthened. Coverage is
@@ -34,6 +34,8 @@ was added and the existing clear paths strengthened. Coverage is
 qualifying function still qualifies and no surviving direct attachment
 was deleted. The five prior shortfalls remain; this is a feature cycle,
 not a claimed further reduction in the below-target count.
+Cycle 18 separates an explicit native clear request from empty text writes;
+all 996 direct contract attachments and the five shortfalls are retained.
 
 ## Fifteen-contract target reached
 
@@ -182,7 +184,7 @@ are not Python/source-comment artifacts.
 | `scratchpad_window_contracts.py` | 0 | 58 | 0 |
 | `scratchpad_window_invariants.py` | 0 | 59 | 0 |
 | `tests/__init__.py` | 0 | 0 | 0 |
-| `tests/test_clipboard.py` | 19 | 0 | 0 |
+| `tests/test_clipboard.py` | 21 | 0 | 0 |
 | `tests/test_contract_scope.py` | 15 | 0 | 0 |
 | `tests/test_contracts.py` | 18 | 0 | 0 |
 | `tests/test_deletion.py` | 17 | 0 | 0 |
@@ -193,7 +195,7 @@ are not Python/source-comment artifacts.
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 246 | 703 | 996 |
+| **Total** | 248 | 703 | 996 |
 
 ## Why the predicates matter
 
@@ -252,7 +254,9 @@ are not Python/source-comment artifacts.
   no failed or missing tool can yield a successful declared result.
 - Clear clipboard: native QClipboard.clear removes every advertised
   MIME format; an empty string with remaining formats does not establish
-  successful clearing. Empty outgoing writes follow the same native rule.
+  successful clearing. Empty outgoing text uses setText instead; exact
+  empty text read-back verifies the write without requiring absent MIME
+  formats. The distinct clear request still verifies absence of formats.
 - Clear tab: a successful command leaves an empty native document and
   a single collapsed caret at zero. It reuses the contracted replacement
   routine and does not close the tab or write to the clipboard.
@@ -303,7 +307,9 @@ report-value helpers use report_value with a type selector, and redundant
 private helpers were removed. Cycle 16 replaces the native Clipboard
 constructor/read/write wrappers with one stateless clipboard_transfer
 callable returning ClipboardResult, and the development gate main returns
-GateResult with an exit_code field. The CLI exit status is unchanged.
+GateResult with an exit_code field. Cycle 18 extends ClipboardRequest to
+include the literal "clear"; bytes retain plain-text write semantics,
+including empty bytes. The CLI exit status is unchanged.
 These are intentional Python API changes; see README.md for migration.
 
 ## Verification

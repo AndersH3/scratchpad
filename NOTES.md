@@ -664,3 +664,25 @@ license change or analyzer suppression was introduced.
 
 The combined gate exits 0. Pylint raw score: 9.997072599531617/10.
 Only the previously approved mandatory Qt callback naming findings remain.
+
+## Cycle 18: restore two-click clipboard swap (2026-12-29)
+
+The owner reported that entering `test` and clicking Swap Clipboard
+twice left the tab blank. Cycle 17 inadvertently routed both explicit
+Clear Clipboard and ordinary empty text writes through QClipboard.clear().
+A clear can be delayed or leave advertised empty-text MIME formats;
+the stricter clear verification then rejects the second swap. The old
+code fails both new regressions with a simulated delayed native clear
+and an empty-text MIME snapshot. This reproduces the symptom, not the
+specific compositor behavior on the owner's desktop.
+
+Separate the two requests: None reads, bytes (including b"") write
+plain text via QClipboard.setText(), and the literal "clear" invokes
+QClipboard.clear() with strict absence-of-MIME verification.
+The injected ClipboardAccess type and test backend follow this boundary.
+The swap transaction still reads before writing, verifies the outgoing
+text, rechecks the originating tab and only then replaces the document.
+Clear Clipboard still removes binary MIME formats. No extra buffer,
+retry loop, new dependency or shortcut change is introduced.
+All 996 direct Deal attachments remain, including 21 on clipboard_transfer;
+five contract-count shortfalls remain unchanged.

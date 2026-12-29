@@ -1428,3 +1428,32 @@ license change or analyzer suppression was introduced.
 
 The combined gate exits 0. Pylint raw score: 9.997072599531617/10.
 Only the previously approved mandatory Qt callback naming findings remain.
+
+## Cycle 18: clipboard swap regression correction (2026-12-29)
+
+Parent: `bb4693675bdee04d30b2acc686768cb5db4c637f15aef870894d87f10f18fcc8`.
+
+Separate explicit native clearing from ordinary empty text writes.
+The owner reported the second Swap Clipboard click did not restore
+"test". The new tests reproduce the symptom with delayed native clear
+and challenge a read-back advertising an empty text MIME format.
+Both fail against the previous implementation and pass after the
+correction. The complete real native offscreen test suites pass on
+Qt5 (142 tests in 11.392 s) and Qt6 (142 tests in 10.431 s), with
+compilation and all existing 118 negative policy controls preserved.
+The 996 direct Deal attachments and five previously identified contract
+shortfalls are unchanged. No new analyzer suppression or dependency
+was introduced. The actual desktop compositor and native Windows
+clipboard have not been retested.
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+Combined gate exit 0; Pylint raw score 9.997101449275362/10.
+The only raw findings are the existing approved Qt callback naming
+exceptions. No actionable findings remain.

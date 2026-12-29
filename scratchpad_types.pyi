@@ -2,7 +2,7 @@
 from collections.abc import Callable
 from typing import Protocol
 
-from scratchpad_clipboard import ClipboardResult
+from scratchpad_clipboard import ClipboardRequest, ClipboardResult
 from scratchpad_core import Range
 from scratchpad_qt import QtWidgets
 
@@ -12,8 +12,8 @@ __all__ = [
 ]
 
 
-# A clipboard backend is a callable accepting None for read or bytes for write.
-ClipboardAccess = Callable[[bytes | None], ClipboardResult]
+# A clipboard backend distinguishes read, text write, and explicit clear.
+ClipboardAccess = Callable[[ClipboardRequest], ClipboardResult]
 
 
 class EditorState(Protocol):

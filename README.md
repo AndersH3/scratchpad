@@ -269,8 +269,10 @@ System input methods are available for entering text.
 ## Clipboard rules
 
 Clear Clipboard uses the native Qt clear operation and verifies that no
-MIME formats remain. Writing empty bytes during other clipboard commands
-also uses native clear. Clipboard managers may retain historical copies;
+MIME formats remain. A swap with an empty outgoing document instead
+writes empty plain text using Qt's setText, rather than calling native
+clear. This keeps the two-click round trip independent of the platform's
+clear behavior. Clipboard managers may retain historical copies;
 this is not secure erasure.
 
 Other clipboard operations use plain UTF-8 text. CRLF and CR become LF; spaces and
@@ -309,7 +311,7 @@ retain clipboard data; this is not a secure text-destruction guarantee.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 140 test methods, including real Qt/Scintilla integration,
+There are 142 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -341,11 +343,13 @@ changes during clipboard reads/writes, shortcut inheritance and blocked
 native tab shortcuts. The additional tests cover clear-tab isolation,
 native rename dialog acceptance, invalid and canceled names, default-name
 collisions, reentrant tab switches, escaped ampersands and native clipboard
-clearing including binary data and failed verification.
+clearing including binary data and failed verification. Two additional
+regressions check the exact two-click empty-clipboard round trip with
+shortcuts on and off and verify that empty text is not native clear.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 140 tests also passed under the pinned Qt 6 wheel stack
+platform. All 142 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -450,16 +454,18 @@ from scratchpad import clipboard_transfer
 
 incoming = clipboard_transfer().payload  # bytes or None for nontext
 verified = clipboard_transfer(b"plain text").verified  # True or False
+cleared = clipboard_transfer("clear").verified  # Explicit native clear
 ```
 
 The native Qt handle is acquired on each transfer, not cached as
 clipboard.qt. Injected clipboard backends are now callables accepting
-None for read or bytes for write and returning ClipboardResult (from
+None for read, bytes (including b"") for text writes, or the literal
+"clear" for explicit native clearing, and returning ClipboardResult (from
 scratchpad_clipboard). The result records
 MIME availability, textual status, observed bytes, write verification
 (None for a read) and Windows newline fallback. This allows contracts to
 verify the evidence without rereading mutable external clipboard state.
-The GUI and all clipboard commands retain their existing behavior.
+The explicit clear request is separate from an empty text write.
 
 The developer-only scratchpad_quality.main() now returns a GateResult
 containing the analyzed file list, callback line and per-tool outcomes;
@@ -501,8 +507,8 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 17 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 140 tests passed using
+Cycle 18 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 142 tests passed using
 native Qt5 and Qt6 offscreen widgets, including the audit of 996 Deal
 contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
