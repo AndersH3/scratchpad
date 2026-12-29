@@ -884,7 +884,7 @@ class Scratchpad(QtWidgets.QWidget):
             # A whole-document swap must not consult the selected ranges.
             result = swap(
                 self, editor, [(0, editor.length())], editor.contents()
-            )
+            ) is not None
         else:
             result = perform_selection_action(self, editor, action)
         return result

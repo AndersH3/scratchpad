@@ -686,3 +686,31 @@ Clear Clipboard still removes binary MIME formats. No extra buffer,
 retry loop, new dependency or shortcut change is introduced.
 All 996 direct Deal attachments remain, including 21 on clipboard_transfer;
 five contract-count shortfalls remain unchanged.
+
+
+## Cycle 19: contracts for two successive clipboard swaps (2026-12-29)
+
+The owner requested explicit Deal contracts covering two swaps. With
+initial tab D and textual clipboard C, the first successful whole-tab
+swap produces N(C), N(D) and the second produces N(D), N(C), where N
+is the existing normalization. CRLF transport equivalence is allowed.
+The property assumes the same unchanged tab and no intervening clipboard
+change. It does not recover whitespace discarded by N.
+
+The native transaction now returns an immutable SwapReceipt or None.
+The dispatcher converts receipt presence to the existing Boolean
+command outcome. Actual document bytes before/after and the one
+verified clipboard write observation are used by the runtime
+postconditions, including exact unselected-byte preservation for
+Swap Selected. A stale outgoing snapshot or a reentrant same-tab edit
+aborts the original replacement. The clipboard write may already have
+occurred. No receipt is cached between user clicks; this avoids hidden
+text history. The extra byte snapshots/checks add some runtime overhead.
+
+Five Deal postconditions on the test-only observe_round_trip callable
+check both real command outcomes, each first-exchange direction, and
+each second-exchange restoration. Negative witnesses challenge all five
+and every new production predicate. The new regression also exercises
+reentrant changes within one tab. There are now 27 direct contracts on
+swap and 1002 production/development contracts (64 functions, 59 at
+15+; five shortfalls remain), plus the five test-only pair contracts.

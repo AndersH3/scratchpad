@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 18 clipboard correction, 2026-12-29)
+## Current contract policy (cycle 19 clipboard round-trip contracts, 2026-12-29)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 59 | 313 | 600 | 30 | 23 | 2 | 968 |
+| 15+ target reached | 59 | 314 | 605 | 30 | 23 | 2 | 974 |
 | Unresolved shortfalls | 5 | 12 | 11 | 2 | 3 | 0 | 28 |
-| **Total** | 64 | 325 | 611 | 32 | 26 | 2 | 996 |
+| **Total** | 64 | 326 | 616 | 32 | 26 | 2 | 1002 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -36,6 +36,12 @@ was deleted. The five prior shortfalls remain; this is a feature cycle,
 not a claimed further reduction in the below-target count.
 Cycle 18 separates an explicit native clear request from empty text writes;
 all 996 direct contract attachments and the five shortfalls are retained.
+Cycle 19 strengthens the native swap transaction to 27 direct contracts
+(+6 net), bringing the production/development total to 1002. The prior
+Boolean swap result contract is replaced by a typed transient receipt
+or None; GUI command dispatch still returns Boolean outcomes. The
+five remaining shortfalls are unchanged. Five additional, separately
+counted Deal postconditions validate two real successive swaps in tests.
 
 ## Fifteen-contract target reached
 
@@ -99,7 +105,7 @@ all 996 direct contract attachments and the five shortfalls are retained.
 | `scratchpad_transactions._copy_selection` | 15 | 4 | 0 | 0 | 0 | 19 |
 | `scratchpad_transactions._paste` | 14 | 6 | 0 | 0 | 0 | 20 |
 | `scratchpad_transactions.perform_selection_action` | 11 | 4 | 0 | 0 | 0 | 15 |
-| `scratchpad_transactions.swap` | 15 | 6 | 0 | 0 | 0 | 21 |
+| `scratchpad_transactions.swap` | 16 | 11 | 0 | 0 | 0 | 27 |
 
 ## Remaining shortfalls (15+ target not reached)
 
@@ -134,8 +140,8 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_reports` | 2 | 2 | 0 | 35 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
-| `scratchpad_transactions` | 4 | 4 | 0 | 75 |
-| **Total** | 64 | 59 | 5 | 996 |
+| `scratchpad_transactions` | 4 | 4 | 0 | 81 |
+| **Total** | 64 | 59 | 5 | 1002 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -143,7 +149,7 @@ in .pyi stubs. Tests and anonymous predicate specifications remain
 outside the executable function count as explicitly specified by the
 owner, but retain source explanations. All named production and
 development functions are checked directly through Deal runtime
-introspection. Library-generated NamedTuple methods are not
+introspection. Library-generated NamedTuple and dataclass methods are not
 application-authored function definitions.
 
 ## Source explanation coverage
@@ -178,7 +184,8 @@ are not Python/source-comment artifacts.
 | `scratchpad_reports.py` | 2 | 31 | 35 |
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
 | `scratchpad_specifications.py` | 4 | 54 | 61 |
-| `scratchpad_transactions.py` | 4 | 0 | 75 |
+| `scratchpad_swap_evidence.py` | 0 | 7 | 0 |
+| `scratchpad_transactions.py` | 4 | 0 | 81 |
 | `scratchpad_types.py` | 0 | 0 | 0 |
 | `scratchpad_types.pyi` | 5 | 0 | 0 |
 | `scratchpad_window_contracts.py` | 0 | 58 | 0 |
@@ -193,9 +200,13 @@ are not Python/source-comment artifacts.
 | `tests/test_qt_compat.py` | 3 | 0 | 0 |
 | `tests/test_quality.py` | 17 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
+| `tests/test_swap_contracts.py` | 8 | 5 | 5 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 248 | 703 | 996 |
+| **Total** | 256 | 715 | 1007 |
+
+The source-comment inventory includes five test-only Deal decorators;
+1002 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 
@@ -311,6 +322,50 @@ GateResult with an exit_code field. Cycle 18 extends ClipboardRequest to
 include the literal "clear"; bytes retain plain-text write semantics,
 including empty bytes. The CLI exit status is unchanged.
 These are intentional Python API changes; see README.md for migration.
+
+## Two successive whole-tab swaps
+
+Let D and C be the original tab and clipboard bytes and N the existing
+normalization. For two successful Swap Clipboard commands on the same
+unchanged tab, with no other clipboard change between them:
+
+| State | Tab | Clipboard (normalized transport) |
+|---|---|---|
+| Before | D | C |
+| First | N(C) | N(D) |
+| Second | N(D) | N(C) |
+
+The six success-receipt postconditions in `scratchpad_transactions.swap`
+check an explicit outcome, verified textual write evidence, original
+selected bytes, the exact outgoing normalized clipboard value (allowing
+only Windows LF/CRLF transport equivalence), and the exact resulting
+document including all unselected bytes. An additional precondition
+requires a replacement range; even the empty whole tab uses (0, 0).
+The old Boolean result contract is replaced with the receipt type
+contract, so the net increase is six production contracts.
+
+In `tests/test_swap_contracts.py`, `observe_round_trip` executes the
+actual GUI dispatcher twice with no intervening mutation and records
+the three observed native states. Its five Deal postconditions require
+both commands to succeed, verify the two directions of the first
+exchange, and verify restoration of both original normalized values
+on the second exchange. All five are challenged independently through
+Deal's real introspection interface, including a claimed successful
+second exchange with a missing original document or clipboard.
+A deliberately faulty dispatcher also reports success without executing
+the second swap; the decorated pair observer rejects it at runtime. Each
+new production predicate has a corresponding negative witness. Tests
+cover both empty states, ASCII, Unicode, NUL, normalization and both
+shortcut modes. Same-tab reentrant edits cause the original replacement
+to abort; the outgoing clipboard write may already have occurred.
+
+The runtime receipt only lives for one command and is not retained by
+the window. Production contracts therefore verify each real exchange
+locally; the explicit two-command contracts run in the regression suite,
+not as an automatic second click or retained cross-click text history.
+The property is conditional on successful exchanges, no intervening
+change and the documented normalization; it is not a guarantee of OS
+clipboard atomicity or exact recovery of trimmed whitespace.
 
 ## Verification
 

@@ -13,6 +13,7 @@ import scratchpad_window_contracts as window_contracts
 import scratchpad_window_invariants as wi
 from scratchpad_core import Range, normalize, selection_bytes
 from scratchpad_editor import Editor
+from scratchpad_swap_evidence import SWAP_EVIDENCE, SwapReceipt
 
 if TYPE_CHECKING:
     from scratchpad_types import TransactionWindow
@@ -91,7 +92,7 @@ def perform_selection_action(
     if action == "swap_selected":
         return swap(
             self, editor, ranges, selection_bytes(editor.contents(), ranges)
-        )
+        ) is not None
     raise ValueError("Unknown scratchpad action: " + action)
 
 
@@ -299,10 +300,26 @@ def _paste(
 @deal.ensure(
     wi.MUTATION[4], message="successful mutation keeps native undo disabled"
 )
-# Explicit Boolean command outcome.
+# A successful swap returns evidence; failure has no receipt.
+@deal.ensure(SWAP_EVIDENCE[1], message="swap receipt or explicit failure")
+# Successful writes are verified before the document is replaced.
+@deal.ensure(SWAP_EVIDENCE[2], message="swap clipboard write verified")
+# A text exchange cannot succeed with a nontext write observation.
+@deal.ensure(SWAP_EVIDENCE[3], message="swap clipboard retains text")
+# The requested outgoing bytes must belong to the original selection.
 @deal.ensure(
-    native.OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
+    SWAP_EVIDENCE[4], message="swap outgoing matches original selection"
 )
+# After a successful exchange clipboard text equals the old normalized text.
+@deal.ensure(
+    SWAP_EVIDENCE[5], message="swap restores outgoing text to clipboard"
+)
+# Confirm exact document bytes, not only the new length or caret.
+@deal.ensure(
+    SWAP_EVIDENCE[6], message="swap replaces with incoming text once"
+)
+# A valid whole or selected swap has a replacement interval.
+@deal.pre(SWAP_EVIDENCE[0], message="swap has an explicit replacement range")
 # Outgoing swap payload is bytes.
 @deal.pre(
     window_contracts.WINDOW_SWAP_PREDICATES["p_03"],
@@ -343,14 +360,24 @@ def swap(
     editor: Editor,
     ranges: Sequence[Range],
     outgoing: bytes,
-) -> bool:
-    """Read old clipboard first; replace only after verified write."""
+) -> SwapReceipt | None:
+    """Exchange text and return the observed before/after byte evidence."""
+    document_before = editor.contents()
+    if outgoing != b"".join(document_before[a:b] for a, b in ranges):
+        return None
     incoming = self.clipboard(None).payload
-    if incoming is None or self.tabs.currentWidget() is not editor:
-        return False
-    if not self.clipboard(normalize(outgoing)).verified:
-        return False
-    if self.tabs.currentWidget() is not editor:
-        return False
+    if (
+        incoming is None or self.tabs.currentWidget() is not editor
+        or editor.contents() != document_before
+    ):
+        return None
+    written = self.clipboard(normalize(outgoing))
+    if written.verified is not True or written.payload is None:
+        return None
+    if (
+        self.tabs.currentWidget() is not editor
+        or editor.contents() != document_before
+    ):
+        return None
     editor.replace_ranges(ranges, normalize(incoming))
-    return True
+    return SwapReceipt(document_before, incoming, editor.contents(), written)

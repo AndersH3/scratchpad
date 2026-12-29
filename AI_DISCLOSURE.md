@@ -1219,6 +1219,74 @@ Pylint, Prospector, BasedPyright, Ruff and Flake8 were 1/0/0/0/1;
 only the pre-approved Qt callback naming findings remain. Pylint
 score: 9.997101449275362/10. No suppression was introduced.
 
+## Cycle 19: two successive clipboard swap contracts (2026-12-29)
+
+Parent: `f9513af4775f017413f655d00127c429cf7afdea885b1b18644fe7de2307a099`.
+
+Anders Hellström supplied a successful fast-forward and launch log on
+computer10 for cycle 18 and requested one or more Deal contracts
+covering two successive clipboard swaps. The launch log is not a
+separate user-side assertion that the earlier defect was fixed.
+
+OpenAI ChatGPT (GPT-6.2) added an immutable SwapReceipt to the
+existing production transaction. The receipt records actual document
+bytes before and after, original clipboard bytes, and the single
+native outgoing clipboard write observation. The new evidence module
+separates the byte-level specifications from the native dispatcher.
+The previous Boolean return contract is replaced by a receipt-or-None
+contract, and the GUI dispatcher maps receipt presence back to the
+existing Boolean API. There is no change to buttons, shortcuts or
+clipboard normalization. Stale outgoing snapshots and reentrant edits
+to the original tab during clipboard access now cause the replacement
+to abort. A clipboard write may already have occurred on failure.
+
+Six success-receipt postconditions verify result shape, successful
+write verification, textual MIME evidence, original selected bytes,
+the exact normalized outgoing clipboard content (Windows CRLF
+transport equivalence only), and exact document content with all
+unselected bytes retained. One precondition requires an explicit
+replacement interval, including (0, 0) for an empty whole tab. The
+replaced Boolean postcondition accounts for the net addition of six:
+swap has 27 direct contracts (16 preconditions, 11 postconditions).
+The project has 1002 production/development attachments on 64 named
+functions; 59 reach 15+, and five shortfalls remain.
+
+The regression helper observe_round_trip performs two actual GUI
+dispatches and captures initial, first and second document/clipboard
+states. Five explicit Deal postconditions require successful commands,
+correct first-exchange directions, and restoration of both original
+normalized values on the second exchange. Each is challenged with an
+individual negative witness, including false success with lost text.
+A deliberately faulty dispatcher executes only the first command and
+claims success on the second; the decorated observer rejects the result.
+All new production predicates have negative witnesses. Tests cover
+empty values in both directions, ASCII, Unicode, embedded NUL,
+whitespace normalization, both shortcut modes and same-tab reentrant
+clipboard callbacks. The five test-only decorators are counted
+separately from the 1002 production/development contracts, giving
+1007 source-level Deal decorators in total. The original 118
+negative predicate controls remain byte-identical.
+
+The local Linux offscreen Qt5 suite passed 146 tests (9.824 s); Qt6
+passed 146 tests (9.305 s), on the prior Python 3.13.5/QScintilla
+stacks. Compilation and the scope/comment audits passed. No new
+dependency, analyzer suppression or screenshot change was introduced.
+The extra snapshots and verification add runtime overhead on large
+documents. The receipts are temporary within each command; no hidden
+text or cross-click history is retained. The explicit two-command
+contracts run in the regression suite, while production validates
+each individual exchange. The two-swap property assumes successful
+commands on the same unchanged tab, no intervening clipboard change,
+and the normalization policy (not restoration of trimmed whitespace).
+Offscreen tests cannot establish atomic external clipboard ownership
+or native Windows/Wayland behavior; no formal proof or independent
+human code audit is claimed.
+
+The final combined five-analyzer gate exits 0; raw counts remain
+1/0/0/0/1 (Pylint, Prospector, BasedPyright, Ruff, Flake8), with only
+the previously approved Qt callback naming exceptions and zero
+actionable findings. Pylint raw score: 9.997192588433464/10.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -1299,12 +1367,12 @@ included for context.
 |---|---:|---|---|
 | `.github/workflows/windows.yml` | 3046 | `1a4833b7b8cc50a03242c6ea1d384050b409f5798fc65ab009bef43178d07f2f` | `a4954d97f32b45217d180ce827981ab5` |
 | `.gitignore` | 193 | `708ba7520b3a32e3bd16196fa543be6bd610a81e7b18a615b19650c04a5f903d` | `5e7656ea36f0710a2dfa6b105beefd7e` |
-| `CONTRACTS.md` | 25911 | `d3d004b63a98838694797d86487176ffaec74bde0675cbabdd75726a75e024c0` | `b5ab1851db4523ce8a715ccce9ddf9be` |
+| `CONTRACTS.md` | 28952 | `5aa765d8f0dcc43bac0745efd74ec0dd228357ba844cec77379cc8b6e2fe2bbf` | `b7033bc77d9f426156f5e8db537570fd` |
 | `CREDITS.md` | 6861 | `92600622b764ac8c25e18781d8601e9391563b34816b08628d1293494e0e66c6` | `ec6db918bae954704bcd5a266ce487f6` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 38684 | `b6de4c8ca6902da302e2135c24807a4e98429d22bd6523d7031bd319136a82a2` | `a090641dfd2b11b02ed60b6ed37e6bab` |
-| `README.md` | 29347 | `edd51bc4407a084807c288f171ac90fbdfdadaff37055fa437b526c1d4dc8d9c` | `3eec195dd7d186bb5da477f8952dcdc5` |
-| `STATIC_ANALYSIS.md` | 79552 | `ebbe1f3df94f646287e054e492dfcf35fd89416fe13ba085757bd054d445d670` | `b02c58bb73a89bb2fe843b9dcb17d0e4` |
+| `NOTES.md` | 40264 | `95084b111127c73c1c1014eb41471149ac20a94d28d648ecf888726437f852ee` | `c379c934385fb543f45cc6a3363fff25` |
+| `README.md` | 30213 | `de40d7ebbfd58cda820a48720c315e0afa57015e75b1f3bb1f345beb3e7d3ead` | `5ad79d64f3ba850eca50cf1e68a873c5` |
+| `STATIC_ANALYSIS.md` | 81529 | `703b2e856dbce56e394a759a3367fffdfd9179645d77ea98fff344293c8b8fb7` | `4e22ef5472399f9cfeb6ce1c7c16c8ab` |
 | `assets/scratchpad.png` | 96113 | `acbcc351849a0adbe834f832be446e1cad24020885645c4688c2f1e8b66ee518` | `72d47f595b3c83f2e7a87183b0b0ad9e` |
 | `build-windows.cmd` | 1209 | `087563211cf02c220d261d2fe698e9b644c18a550acf71db3cd11b62b7943a42` | `fd1f413a3714ed8ba07a0128e56f3c0d` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
@@ -1314,7 +1382,7 @@ included for context.
 | `requirements-windows.txt` | 169 | `c3c9cfc3a8e9b4fcb657a5d2df1b0435cebb79c2cb85eeec60138e778c899336` | `131f193f5c8ead36f3da4e72efae9be4` |
 | `requirements.txt` | 202 | `e80ab581c54b5dc7386afc9ee65beda23b6ef798e65b84d001987fa471bb481c` | `c47e677b9ada20b74f761da59a244a63` |
 | `run-windows.cmd` | 497 | `3c44de33ed02a6aacb5400ec91529c97f8c844249c4a05adf57796161fbe9f39` | `c787b3e708e373f67331c46ee50b10f4` |
-| `scratchpad.py` | 43745 | `8f5aeeb9217b6059b23ac9f11d23e41afd9b265546fbdb1218d419f83bf74453` | `d2210540bfe81de4767282bd786c3c94` |
+| `scratchpad.py` | 43757 | `5cc1a03bdfeb0a60f521a3fc53032f7ed4c01c0bdb8ccb65a0798b2850d00829` | `6df8ebf7a96ab0dfcf7f0625fdaf4d92` |
 | `scratchpad_clipboard.py` | 8798 | `182a6d331affee4c54d7855d334638eab085528a1c6e49ba2da6c726a09ab1ee` | `cecefe9bb94d26125702fefc15018351` |
 | `scratchpad_compat.py` | 476 | `8e51b4a0072fce1868bad96cbe55ad7f845806aaf9fcbe8db9b4f6e6321e73b8` | `ba40e570561b8e38bcef39f701bae2a3` |
 | `scratchpad_contracts.py` | 387 | `23eece1839b71a1cbcd79df4bc850c6c2dee681a9c2d980693784d23cb998452` | `2d808f2b3a36f641db896f3201763984` |
@@ -1335,11 +1403,12 @@ included for context.
 | `scratchpad_reports.py` | 15328 | `ad83e201303fda47ee9f6ac36f4e24f4736994b09254a1a9cb26a7e72da8afe2` | `773b1bd3f4a0da0824e9dcb45f6eb1a7` |
 | `scratchpad_route_contracts.py` | 8378 | `ec67c73dc0279d0ea9f66b7ba910b77607181ba9d0a09f21be6a6c2c00f83d3f` | `4a06cea1b9a6c0f6910ebb600d98f467` |
 | `scratchpad_specifications.py` | 22282 | `33df7e4b638f007e93cec20e3d0c4dd05af50ebebceb46f82c60a847b32979ec` | `0813076b924c5d90c1d7fc558d6434e8` |
-| `scratchpad_transactions.py` | 13759 | `984b1a18c56bcf1487379629f938e67daa0aa3f2d6cc930f2125353c3d2389b9` | `694afa4e46428f1782adb4c1e4fcd2d9` |
+| `scratchpad_swap_evidence.py` | 2915 | `56f37376b8e945ed16bb61420b590cc462f0cf033921622ea8db11960ffdf12a` | `0b3275731e67b9c7bd9a301f28f04dc3` |
+| `scratchpad_transactions.py` | 15128 | `5b97af84b73006b18d15deea65f304274c8e5b6294a68354ba8970a287329730` | `2970b27f39e2e3427359c89bfb439e53` |
 | `scratchpad_types.py` | 146 | `ddf6c145d96a48cf1e42f084cec7560d0f394e531785ce6cfaf435b68034c856` | `2df14ce0d2011a8ee6e98635fedca10b` |
 | `scratchpad_types.pyi` | 1643 | `84d911239d21b9a1ee2a63bc00570ff03f2b7507d7deea61a8664e0e905462af` | `917561d7f90d6eb7a924ef384545ac9f` |
 | `scratchpad_window_contracts.py` | 16331 | `dd050ed3ba7ec461ed6b1e0b73f61b2c34a55475b384c694b18823b5d4d69d68` | `e219cc1b1a19dcb727f16fdcf1fca534` |
-| `scratchpad_window_invariants.py` | 10763 | `cdd7b236af7a97236344febc448d4b5131e472054860fa30c5195fff1cf1822a` | `c84b9fa34e48360d7b32c197d6055c12` |
+| `scratchpad_window_invariants.py` | 10831 | `290316851b5fb96564904f19f7ca9a3bbd9baae8f53f89bdf36c2e30b60a4a22` | `1ca650eace7f2eec0b7b9fe3729e793a` |
 | `setup-windows.cmd` | 1589 | `492cd6860114069461a2eb44e66b4f6d61d38c7c9c6294b51a0809e702ee37a9` | `d427b0c9b40b6535f8bf7b2a746612e1` |
 | `tests/__init__.py` | 132 | `95fda5cafebd56f3ce8dda0093c8039d75408801511202416da1736843d865f9` | `ea079ec7dd835b414bcc1bac3de2e37f` |
 | `tests/test_clipboard.py` | 17407 | `124a12e00561d04833b04dd0e83b6ed5dd40df4f5667b6698ed5d7af717e4352` | `a543b499ead181e2a18192b896dba997` |
@@ -1351,5 +1420,6 @@ included for context.
 | `tests/test_qt_compat.py` | 2356 | `cf723b22f8a41b84cf0b0727c1b05c0cc37fb7d8079cd2347902714504aad145` | `26a600f04656f33669b9216bad01804c` |
 | `tests/test_quality.py` | 17684 | `ae0890aa8a38a11be0eab69d33c8420760d63c1ae9206d4148a7d7d05e44d817` | `cd9b38e9023cf41bded7f1b2c1bf0c8c` |
 | `tests/test_scratchpad.py` | 25166 | `bbe7d6c21a88b097116a55aed322fdb07e5cd367c45bad67acdabee08bc09f02` | `7c158af2945664860348c0bd55f9d735` |
+| `tests/test_swap_contracts.py` | 11352 | `49e7fe8774e7999458979f43616fa7366f3d2ce752550f728906afb77f92e851` | `3e17c6142734b74396bade2321692c75` |
 | `tests/test_tabs.py` | 21475 | `cc8b94131022cd130ada2e06f6c013ee64b967079cf26579f5702f6b2c36af5b` | `766d9865e1653a996c939757d0861f60` |
 | `tests/widget_fixture.py` | 7328 | `d5abd0651e9425bc786fbb6ef074c9a65c1fa514f23c093caac285dad5f9f115` | `74cceb4e074a8a8378b9249faaa6da70` |

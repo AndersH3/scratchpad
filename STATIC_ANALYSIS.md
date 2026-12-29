@@ -1457,3 +1457,42 @@ clipboard have not been retested.
 Combined gate exit 0; Pylint raw score 9.997101449275362/10.
 The only raw findings are the existing approved Qt callback naming
 exceptions. No actionable findings remain.
+
+## Cycle 19: two successive clipboard swap contracts (2026-12-29)
+
+Parent: `f9513af4775f017413f655d00127c429cf7afdea885b1b18644fe7de2307a099`.
+
+The owner requested explicit Deal contracts for two successive clipboard
+swaps. Production swaps now return transient native exchange receipts
+or None, with exact before/after byte and native write verification.
+The typed receipt and independent predicate specifications are factored
+into scratchpad_swap_evidence.py; the dispatcher still returns Boolean
+outcomes and retains no receipt across user clicks. Five test-only
+Deal postconditions observe two real dispatches and verify both
+directions of each exchange, including restoration of the original
+normalized values. Negative witnesses challenge each new predicate;
+the test also deliberately skips the second command while claiming
+success and confirms that the two-swap contract rejects it.
+
+The two complete real native offscreen test suites pass: Qt5 146
+tests in 9.824 s, Qt6 146 tests in 9.305 s. Python compilation,
+runtime/source contract and comment audits passed. All 118 original
+negative predicate controls are byte-identical. The new receipt checks
+raise the production/development contract count to 1002 (27 on swap);
+five separately counted explicit pair contracts make 1007 source
+decorators in all. The five contract-count shortfalls are unchanged.
+No new dependency or analyzer suppression was introduced; the two
+new files are included in the all-source analyzer inventory. Native
+Windows and real Wayland clipboard ownership are not verified here.
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+Combined gate exit 0; Pylint raw score 9.997192588433464/10.
+Only the previously approved mandatory Qt callback naming findings
+remain. No actionable analyzer findings remain.
