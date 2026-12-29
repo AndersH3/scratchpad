@@ -1287,6 +1287,55 @@ The final combined five-analyzer gate exits 0; raw counts remain
 the previously approved Qt callback naming exceptions and zero
 actionable findings. Pylint raw score: 9.997192588433464/10.
 
+## Cycle 20: mixed swap sequence contracts (2026-12-29)
+
+Parent: `857742e767ce9641d41adf4bba807eabd5eb5de13026a7654bc57226c15a7487`.
+
+Anders Hellström initially reported that Swap Selected followed by Swap
+Clipboard left "test" in his tab after both operations when using
+"testtset" with the final four characters selected. The expected
+successive states with an initially empty clipboard are (test, tset)
+and (tset, test) for tab and clipboard. OpenAI ChatGPT (GPT-6.2)
+exercised the exact sequence against the unchanged cycle-19 code
+using native Qt5 and Qt6 offscreen widgets; both produced the expected
+states. The owner then confirmed it worked on his actual desktop,
+that the clipboard contained "tset" after the first swap, and requested
+a Deal contract nevertheless.
+
+The AI added tests/test_mixed_swaps.py, which observes both real toolbar
+buttons through Qt mouse events and processes GUI events before
+recording the document and clipboard after each click. Five test-only
+Deal postconditions verify the selection and text domain, exact first
+selected replacement preserving unselected bytes, first clipboard
+matching the original selected text, second tab matching that selected
+text, and second clipboard matching the normalized intermediate
+document. All five have individual negative witnesses, including an
+incorrect final "test" document. Cases include empty/nonempty
+clipboard, disconnected selections, Unicode and both shortcut modes.
+
+A manual Wayland diagnostic probe considered during the investigation
+was discarded before the commit after the owner's confirmation.
+No production fix is necessary or claimed. Production continues to
+validate each individual exchange without retaining cross-click text
+history; the explicit two-command postconditions run in the test
+suite. All production files and existing 1002 direct production/
+development Deal attachments remain byte-identical. There are ten
+test-only postconditions (five previous whole-swap and five new mixed
+swap), 1012 source-level Deal decorators in all. The existing 64
+production/development functions, 59 meeting the 15+ target and five
+shortfalls are unchanged. The original 118 negative predicate controls
+and screenshot are byte-identical. No dependency, license, shortcut,
+UI, or analyzer suppression change is introduced.
+
+The final complete suites passed in Qt5 (148 tests, 17.278 s) and
+Qt6 (148 tests, 18.461 s) using real QScintilla widgets on the Linux
+offscreen platform. Python compilation and the existing contract audit
+passed. Native Windows and real Wayland clipboard ownership were not
+independently tested by the AI in this cycle. The complete five-analyzer
+gate exited 0; raw counts were 1/0/0/0/1 in configured analyzer order,
+with only the approved Qt callback naming diagnostics and zero
+actionable findings. Pylint raw score: 9.997232216994188/10.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -1367,12 +1416,12 @@ included for context.
 |---|---:|---|---|
 | `.github/workflows/windows.yml` | 3046 | `1a4833b7b8cc50a03242c6ea1d384050b409f5798fc65ab009bef43178d07f2f` | `a4954d97f32b45217d180ce827981ab5` |
 | `.gitignore` | 193 | `708ba7520b3a32e3bd16196fa543be6bd610a81e7b18a615b19650c04a5f903d` | `5e7656ea36f0710a2dfa6b105beefd7e` |
-| `CONTRACTS.md` | 28952 | `5aa765d8f0dcc43bac0745efd74ec0dd228357ba844cec77379cc8b6e2fe2bbf` | `b7033bc77d9f426156f5e8db537570fd` |
+| `CONTRACTS.md` | 30495 | `791e9bf916a972bf9c7e239d8857fc79fcde379ec9937fd3d3f9a136bf1dc192` | `a671bbbbd472f2166b9c1c4b1d309fe6` |
 | `CREDITS.md` | 6861 | `92600622b764ac8c25e18781d8601e9391563b34816b08628d1293494e0e66c6` | `ec6db918bae954704bcd5a266ce487f6` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 40264 | `95084b111127c73c1c1014eb41471149ac20a94d28d648ecf888726437f852ee` | `c379c934385fb543f45cc6a3363fff25` |
-| `README.md` | 30213 | `de40d7ebbfd58cda820a48720c315e0afa57015e75b1f3bb1f345beb3e7d3ead` | `5ad79d64f3ba850eca50cf1e68a873c5` |
-| `STATIC_ANALYSIS.md` | 81529 | `703b2e856dbce56e394a759a3367fffdfd9179645d77ea98fff344293c8b8fb7` | `4e22ef5472399f9cfeb6ce1c7c16c8ab` |
+| `NOTES.md` | 41247 | `bea3cd36a11b1477590eb3dcbd2031f7edcdb3780c6fd74bda437793c0f644ab` | `b8e8a1156cec0fd7357e0d7834d85330` |
+| `README.md` | 31216 | `a909c067bb3a59c4510afb8c1090f197ee6a586edb5bd44ada408d16af4119b1` | `3aecf0ebb4cb125cc69a7a538da8b514` |
+| `STATIC_ANALYSIS.md` | 82749 | `9402d33d9f35727e62bb29118b9d5cf3bf98f7e3a1e8df10fe1ea544564945f9` | `8eba38ee8f6396c4f433218cced32e85` |
 | `assets/scratchpad.png` | 96113 | `acbcc351849a0adbe834f832be446e1cad24020885645c4688c2f1e8b66ee518` | `72d47f595b3c83f2e7a87183b0b0ad9e` |
 | `build-windows.cmd` | 1209 | `087563211cf02c220d261d2fe698e9b644c18a550acf71db3cd11b62b7943a42` | `fd1f413a3714ed8ba07a0128e56f3c0d` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
@@ -1416,6 +1465,7 @@ included for context.
 | `tests/test_contracts.py` | 32659 | `9f1f3c973cc9a3d99b10745b567155905c051194d21de21841804792044a8bc1` | `814dbd4458468868b56e4aef19407979` |
 | `tests/test_deletion.py` | 14493 | `5ce4204323c70ac2a9c91ad847b23e543f740848742ea46df946526a262a7de8` | `081befaa3d0ecd0205602e9c09bac010` |
 | `tests/test_editor_input.py` | 10776 | `1d5a194f6a745b7c8e0d87a340f003e19d827bc267b446b2c498249654f8462e` | `1d7300fad99c5466ac2a6a970d492a6f` |
+| `tests/test_mixed_swaps.py` | 7290 | `4d0c13cbc66c93b33a8523154d0d400488b6941642f462964b6833a15663759c` | `aedd7092e5a67e348894e9e406ce684e` |
 | `tests/test_new_contracts.py` | 22317 | `55d010b63ac55673d27422650eea75e787bfd5a0c07104d07906fb64501934df` | `43b95733c5040e85ff2a599d601761c0` |
 | `tests/test_qt_compat.py` | 2356 | `cf723b22f8a41b84cf0b0727c1b05c0cc37fb7d8079cd2347902714504aad145` | `26a600f04656f33669b9216bad01804c` |
 | `tests/test_quality.py` | 17684 | `ae0890aa8a38a11be0eab69d33c8420760d63c1ae9206d4148a7d7d05e44d817` | `cd9b38e9023cf41bded7f1b2c1bf0c8c` |

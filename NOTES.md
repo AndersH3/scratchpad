@@ -714,3 +714,22 @@ and every new production predicate. The new regression also exercises
 reentrant changes within one tab. There are now 27 direct contracts on
 swap and 1002 production/development contracts (64 functions, 59 at
 15+; five shortfalls remain), plus the five test-only pair contracts.
+
+
+## Cycle 20: mixed swap sequence contracts (2026-12-29)
+
+The owner initially reported that `testtset` with the final four
+characters selected became `test` after Swap Selected and remained
+`test` after Swap Clipboard. Assuming a cleared clipboard and final
+`tset` selection, the second operation should leave `tset` and the
+clipboard should contain `test`. The parent produced the expected
+values locally with native Qt5/Qt6 offscreen widgets. The owner then
+confirmed that the actual desktop sequence worked and requested the
+Deal contracts regardless.
+
+The mixed-swap tests use actual toolbar clicks and event processing,
+five explicit Deal postconditions (with individual negative witnesses),
+and cases for empty/nonempty incoming clipboard, disconnected selections,
+Unicode and both shortcut modes. The manual diagnostic probe considered
+during investigation was removed before commit because it was no longer
+necessary. No production application logic or contract is changed.

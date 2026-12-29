@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 19 clipboard round-trip contracts, 2026-12-29)
+## Current contract policy (cycle 20 mixed-swap regression, 2026-12-29)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -42,6 +42,8 @@ Boolean swap result contract is replaced by a typed transient receipt
 or None; GUI command dispatch still returns Boolean outcomes. The
 five remaining shortfalls are unchanged. Five additional, separately
 counted Deal postconditions validate two real successive swaps in tests.
+Cycle 20 adds five explicit test-only mixed-swap postconditions. The
+production inventory and all five remaining shortfalls are unchanged.
 
 ## Fifteen-contract target reached
 
@@ -196,6 +198,7 @@ are not Python/source-comment artifacts.
 | `tests/test_contracts.py` | 18 | 0 | 0 |
 | `tests/test_deletion.py` | 17 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
+| `tests/test_mixed_swaps.py` | 3 | 5 | 5 |
 | `tests/test_new_contracts.py` | 17 | 0 | 0 |
 | `tests/test_qt_compat.py` | 3 | 0 | 0 |
 | `tests/test_quality.py` | 17 | 0 | 0 |
@@ -203,9 +206,9 @@ are not Python/source-comment artifacts.
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 256 | 715 | 1007 |
+| **Total** | 259 | 720 | 1012 |
 
-The source-comment inventory includes five test-only Deal decorators;
+The source-comment inventory includes ten test-only Deal decorators;
 1002 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
@@ -366,6 +369,31 @@ not as an automatic second click or retained cross-click text history.
 The property is conditional on successful exchanges, no intervening
 change and the documented normalization; it is not a guarantee of OS
 clipboard atomicity or exact recovery of trimmed whitespace.
+
+## Swap Selected followed by Swap Clipboard
+
+This mixed operation is not a two-whole-swap involution. With tab
+`testtset`, final `tset` selected and an empty clipboard, the first
+operation leaves `test` in the tab and `tset` in the clipboard;
+the second leaves `tset` in the tab and `test` in the clipboard.
+
+The test-only `observe_mixed_swap` callable clicks the two real toolbar
+buttons and processes pending GUI events before recording the actual
+document and clipboard after each. Five Deal postconditions require an
+initial selection and text, exact selected replacement preserving
+unselected bytes, first clipboard contents matching the original
+selected union, second document matching that normalized union, and
+second clipboard matching the normalized intermediate tab. Each
+predicate has its own negative witness. The case where the tab remains
+`test` after the second button is explicitly rejected.
+
+Offscreen testing of this exact sequence on the original cycle-19 code
+passed for both bindings. The owner subsequently confirmed that the
+real-desktop sequence worked and requested the explicit Deal contracts
+regardless. No production exchange behavior or runtime contract count
+was changed. The two-command postconditions run in the regression
+suite; the application verifies each individual exchange instead of
+retaining a previous-command text snapshot.
 
 ## Verification
 

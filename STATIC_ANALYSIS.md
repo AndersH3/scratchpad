@@ -1496,3 +1496,31 @@ Windows and real Wayland clipboard ownership are not verified here.
 Combined gate exit 0; Pylint raw score 9.997192588433464/10.
 Only the previously approved mandatory Qt callback naming findings
 remain. No actionable analyzer findings remain.
+
+
+## Cycle 20: mixed swap sequence contracts (2026-12-29)
+
+Parent: `857742e767ce9641d41adf4bba807eabd5eb5de13026a7654bc57226c15a7487`.
+
+The owner confirmed the selected-then-whole swap worked and requested
+explicit Deal coverage. One new test file observes both native toolbar
+clicks with five individually challenged postconditions. No production
+code, existing contract or negative control changes. The full Qt5 suite
+passed 148 tests in 17.278 s and Qt6 passed 148 tests in 18.461 s, both
+offscreen on Linux. Python compilation and the production contract audit
+passed. The whole-source inventory includes the new file; 1002 direct
+production/development contracts and ten test-only sequence contracts
+remain distinct (1012 source decorators). Five pre-existing count
+shortfalls remain.
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+Combined gate exit 0; Pylint raw score 9.997232216994188/10.
+Only the two previously approved mandatory Qt callback naming findings
+remain. No new suppression or actionable finding was introduced.

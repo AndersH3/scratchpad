@@ -310,13 +310,31 @@ This is not a transactional clipboard exchange.
 Clipboard managers, operating system memory/swap and other applications can
 retain clipboard data; this is not a secure text-destruction guarantee.
 
+### Swap Selected followed by Swap Clipboard
+
+With an empty clipboard, type `testtset` and select the final four
+bytes, `tset`.
+
+| Operation | Tab | Clipboard |
+|---|---|---|
+| Before | testtset | empty |
+| Swap Selected | test | tset |
+| Swap Clipboard | tset | test |
+
+This mixed sequence is not a two-whole-tab-swap round trip. Five
+additional Deal postconditions observe the two real toolbar actions
+in the regression suite and verify each intermediate and final state.
+Both local Qt bindings passed the sequence; the owner also confirmed
+the real desktop result. Production continues to validate each swap
+separately without retaining cross-click document or clipboard history.
+
 ## Tests
 
 ```bash
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 146 test methods, including real Qt/Scintilla integration,
+There are 148 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -353,11 +371,13 @@ regressions check the exact two-click empty-clipboard round trip with
 shortcuts on and off and verify that empty text is not native clear.
 Cycle 19 adds an explicit contracted round-trip observation, individual
 negative witnesses for the pair and production receipt validators, and
-same-tab reentrant-edit safeguards.
+same-tab reentrant-edit safeguards. Cycle 20 adds five test-only
+Deal contracts for Swap Selected followed by Swap Clipboard, with
+individual negative witnesses.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 146 tests also passed under the pinned Qt 6 wheel stack
+platform. All 148 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -404,6 +424,8 @@ behavior.
 - `tests/test_contracts.py`: Deal introspection and negative controls.
 - `tests/test_swap_contracts.py`: real two-swap Deal postconditions and
   individual negative witnesses.
+- `tests/test_mixed_swaps.py`: mixed selected/whole native-toolbar swap
+  regressions and five individual negative Deal witnesses.
 - `tests/test_contract_scope.py`: explicit function classification, minimum
   contract counts and source-comment coverage.
 - `requirements.txt`: pinned Deal and conditional typing-extensions backport.
@@ -502,7 +524,8 @@ the binary screenshot is supplied by the project owner. The scope regression
 audits **all 64 executable named production and development functions**:
 59 have at least fifteen contracts; five remain below the requested
 target. There are **1002 individually commented production/development
-Deal contracts**, plus five explicit test-only round-trip postconditions.
+Deal contracts**, plus ten explicit test-only postconditions (five for
+two whole swaps and five for the mixed selected/whole sequence).
 The feature revision adds a fully contracted rename function and three
 new direct postconditions to existing functions. All previously
 qualifying functions still meet the fifteen-contract target. The shortfalls are individually enumerated with
@@ -521,8 +544,8 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 19 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 146 tests passed using
+Cycle 20 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 148 tests passed using
 native Qt5 and Qt6 offscreen widgets, including the audit of 1002 Deal
 contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
