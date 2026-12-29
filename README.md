@@ -123,6 +123,39 @@ Deal must be installed before starting the program. Normal, non-optimized
 Python execution checks contracts; do not use `python -O` if checking is
 required.
 
+## Run on Fedora / SecureBlue (Qt 6)
+
+PyQt6 alone is insufficient: the matching QScintilla Python extension
+must also be installed for the system Python version. On Fedora Atomic
+or SecureBlue, including the owner's Fedora 45/Python 3.15 computer5:
+
+```bash
+rpm-ostree install python3-qscintilla-qt6
+```
+
+If an automatic staging transaction is in progress, inspect
+`rpm-ostree status` and wait until it finishes before retrying. Reboot
+after a successful installation. On conventional Fedora (non-Atomic),
+use `sudo dnf install python3-qscintilla-qt6` instead.
+
+```bash
+cd ~/src/scratchpad
+/usr/bin/python3 -m venv --system-site-packages .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -c 'from PyQt6 import Qsci; print(Qsci.QSCINTILLA_VERSION_STR)'
+.venv/bin/python scratchpad.py
+```
+
+Fedora's package names are not Debian package names: do not add
+`python3-pyqt5.qsci`, `python3-venv` or `qtwayland5` to the RPM
+transaction. The system Python already has venv on computer5. No
+Homebrew formula is needed for this native Qt6 route. Consult
+[Fedora's QScintilla Qt6 package](https://packages.fedoraproject.org/pkgs/qscintilla/python3-qscintilla-qt6/)
+and [SecureBlue's package-layering FAQ](https://secureblue.dev/faq).
+The application reports both import failures if neither complete
+binding is available. The actual Fedora host installation has not
+been independently verified by the AI.
+
 ### Check the selected binding
 
 ```bash
@@ -334,7 +367,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 148 test methods, including real Qt/Scintilla integration,
+There are 154 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -374,10 +407,14 @@ negative witnesses for the pair and production receipt validators, and
 same-tab reentrant-edit safeguards. Cycle 20 adds five test-only
 Deal contracts for Swap Selected followed by Swap Clipboard, with
 individual negative witnesses.
+Cycle 21 checks every byte span of representative documents, challenges
+the seven added range preconditions and five revised output checks,
+verifies selected-only Copy, protects Cut against same-tab reentrant
+edits, and checks the missing-QScintilla diagnostic.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 148 tests also passed under the pinned Qt 6 wheel stack
+platform. All 154 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -426,6 +463,8 @@ behavior.
   individual negative witnesses.
 - `tests/test_mixed_swaps.py`: mixed selected/whole native-toolbar swap
   regressions and five individual negative Deal witnesses.
+- `tests/test_native_reads.py`: bounded native byte reads, their contract
+  witnesses, selected-only Copy and reentrant Cut protection.
 - `tests/test_contract_scope.py`: explicit function classification, minimum
   contract counts and source-comment coverage.
 - `requirements.txt`: pinned Deal and conditional typing-extensions backport.
@@ -522,12 +561,12 @@ source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the binary screenshot is supplied by the project owner. The scope regression
 audits **all 64 executable named production and development functions**:
-59 have at least fifteen contracts; five remain below the requested
-target. There are **1002 individually commented production/development
+60 have at least fifteen contracts; four remain below the requested
+target. There are **1009 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
-The feature revision adds a fully contracted rename function and three
-new direct postconditions to existing functions. All previously
+Cycle 21 raises Editor.contents from eight to fifteen contracts with
+bounded native byte reads, used by ordinary Copy. All previously
 qualifying functions still meet the fifteen-contract target. The shortfalls are individually enumerated with
 their count and reason; no artificial padding is used to claim
 complete compliance.
@@ -544,9 +583,9 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 20 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 148 tests passed using
-native Qt5 and Qt6 offscreen widgets, including the audit of 1002 Deal
+Cycle 21 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 154 tests passed using
+native Qt5 and Qt6 offscreen widgets, including the audit of 1009 Deal
 contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in

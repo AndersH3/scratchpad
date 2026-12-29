@@ -2,9 +2,14 @@
 
 """Native enum and public-binding re-export regressions."""
 
+import builtins
+import runpy
 import unittest
+from collections.abc import Callable
 from enum import Enum
+from pathlib import Path
 from typing import cast
+from unittest.mock import patch
 
 import scratchpad
 import scratchpad_keys
@@ -57,3 +62,28 @@ class QtCompatibilityTests(unittest.TestCase):
                 legacy = cast(object, getattr(scratchpad_keys, name))
                 self.assertIs(legacy, native)
                 self.assertIs(cast(object, getattr(scratchpad, name)), native)
+
+    # Both import failures must remain visible with platform-specific guidance.
+    def test_missing_both_bindings_explains_qscintilla(self) -> None:
+        """A missing QScintilla module is not reported only as missing Qt5."""
+        original = cast(Callable[..., object], builtins.__import__)
+
+        # Intercept only module-level binding imports in an isolated execution.
+        def missing(name: str, *args: object, **kwargs: object) -> object:
+            """Model Qt6 without Qsci and a missing Qt5 installation."""
+            if name == "PyQt6":
+                raise ImportError("cannot import Qsci")
+            if name == "PyQt5":
+                raise ModuleNotFoundError("No module named PyQt5")
+            return original(name, *args, **kwargs)
+
+        path = Path(scratchpad_qt.__file__)
+        with (
+            patch("builtins.__import__", side_effect=missing),
+            self.assertRaisesRegex(
+                ImportError,
+                r"python3-qscintilla-qt6.*cannot import Qsci"
+                + r".*No module named PyQt5",
+            ),
+        ):
+            _ = runpy.run_path(str(path))

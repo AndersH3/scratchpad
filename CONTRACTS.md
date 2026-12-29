@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 20 mixed-swap regression, 2026-12-29)
+## Current contract policy (cycle 21 bounded native reads, 2026-12-29)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 59 | 314 | 605 | 30 | 23 | 2 | 974 |
-| Unresolved shortfalls | 5 | 12 | 11 | 2 | 3 | 0 | 28 |
-| **Total** | 64 | 326 | 616 | 32 | 26 | 2 | 1002 |
+| 15+ target reached | 60 | 324 | 610 | 30 | 23 | 2 | 989 |
+| Unresolved shortfalls | 4 | 9 | 6 | 2 | 3 | 0 | 20 |
+| **Total** | 64 | 333 | 616 | 32 | 26 | 2 | 1009 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -44,6 +44,14 @@ five remaining shortfalls are unchanged. Five additional, separately
 counted Deal postconditions validate two real successive swaps in tests.
 Cycle 20 adds five explicit test-only mixed-swap postconditions. The
 production inventory and all five remaining shortfalls are unchanged.
+Cycle 21 promotes Editor.contents from eight to fifteen direct contracts
+by making bounded native byte reads available to ordinary Copy. The
+seven new domain checks cover tuple shape, both exact integer endpoints,
+nonnegative start, native upper bound and forward/empty orientation.
+The existing five output checks now refer to the requested extent.
+This reduces shortfalls from five to four (20%) without adding new
+production functions. All original 118 negative controls and previous
+sequence contracts remain unchanged.
 
 ## Fifteen-contract target reached
 
@@ -75,6 +83,7 @@ production inventory and all five remaining shortfalls are unchanged.
 | `scratchpad_editor.Editor._route_key_event` | 4 | 13 | 0 | 0 | 0 | 17 |
 | `scratchpad_editor.Editor.apply_palette` | 3 | 12 | 0 | 0 | 0 | 15 |
 | `scratchpad_editor.Editor.delete_character` | 4 | 14 | 0 | 0 | 0 | 18 |
+| `scratchpad_editor.Editor.contents` | 10 | 5 | 0 | 0 | 0 | 15 |
 | `scratchpad_editor.Editor.eventFilter` | 2 | 13 | 0 | 0 | 0 | 15 |
 | `scratchpad_editor.Editor.length` | 3 | 12 | 0 | 0 | 0 | 15 |
 | `scratchpad_editor.Editor.move_cursor` | 5 | 12 | 0 | 0 | 0 | 17 |
@@ -118,7 +127,6 @@ Further meaningful consolidation is preferable to invented restrictions.
 | Function | Current | Missing to 15 | Limitation |
 |---|---:|---:|---:|
 | `scratchpad.main` | 5 | 10 | External Qt event loop; arbitrary session state and return codes cannot be predicted. |
-| `scratchpad_editor.Editor.contents` | 8 | 7 | Native byte snapshot; arbitrary valid bytes cannot be restricted further. |
 | `scratchpad_key_helpers.enum_value` | 5 | 10 | Exact native enum conversion; no independent application policy. |
 | `scratchpad_keys.KeyEvent.modifier_flags` | 5 | 10 | Qt SIP stubs require a typed accessor preserving the original flags; no separate application policy. |
 | `scratchpad_qt.native_enum_member` | 5 | 10 | Qt5/Qt6 compatibility lookup; arbitrary extra enum constraints are unjustified. |
@@ -131,7 +139,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_clipboard` | 1 | 1 | 0 | 21 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
-| `scratchpad_editor` | 13 | 12 | 1 | 202 |
+| `scratchpad_editor` | 13 | 13 | 0 | 209 |
 | `scratchpad_geometry_contracts` | 5 | 5 | 0 | 80 |
 | `scratchpad_key_helpers` | 2 | 1 | 1 | 20 |
 | `scratchpad_keys` | 4 | 3 | 1 | 59 |
@@ -143,7 +151,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
 | `scratchpad_transactions` | 4 | 4 | 0 | 81 |
-| **Total** | 64 | 59 | 5 | 1002 |
+| **Total** | 64 | 60 | 4 | 1009 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -172,8 +180,8 @@ are not Python/source-comment artifacts.
 | `scratchpad_contracts.pyi` | 3 | 0 | 0 |
 | `scratchpad_core.py` | 6 | 85 | 95 |
 | `scratchpad_diagnostics.py` | 3 | 40 | 46 |
-| `scratchpad_editor.py` | 13 | 0 | 202 |
-| `scratchpad_editor_contracts.py` | 0 | 32 | 0 |
+| `scratchpad_editor.py` | 13 | 0 | 209 |
+| `scratchpad_editor_contracts.py` | 0 | 39 | 0 |
 | `scratchpad_editor_invariants.py` | 0 | 73 | 0 |
 | `scratchpad_geometry.py` | 0 | 0 | 0 |
 | `scratchpad_geometry_contracts.py` | 5 | 71 | 80 |
@@ -199,17 +207,18 @@ are not Python/source-comment artifacts.
 | `tests/test_deletion.py` | 17 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
 | `tests/test_mixed_swaps.py` | 3 | 5 | 5 |
+| `tests/test_native_reads.py` | 6 | 0 | 0 |
 | `tests/test_new_contracts.py` | 17 | 0 | 0 |
-| `tests/test_qt_compat.py` | 3 | 0 | 0 |
+| `tests/test_qt_compat.py` | 5 | 0 | 0 |
 | `tests/test_quality.py` | 17 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 259 | 720 | 1012 |
+| **Total** | 267 | 727 | 1019 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1002 direct contracts apply to production/development functions.
+1009 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 
@@ -394,6 +403,31 @@ regardless. No production exchange behavior or runtime contract count
 was changed. The two-command postconditions run in the regression
 suite; the application verifies each individual exchange instead of
 retaining a previous-command text snapshot.
+
+## Bounded native byte reads (cycle 21)
+
+`Editor.contents()` retains its entire-document semantics; a supplied
+`(start, end)` tuple reads the half-open native byte span. The range
+operates on bytes, not Unicode character indices, so even a split UTF-8
+sequence is returned exactly rather than decoded or normalized. Seven
+additional, individually challenged preconditions protect the native
+read domain. The extent-specific output predicates check immutable
+bytes, exact length, first/last bytes and intersected line endings.
+These are not an exhaustive per-byte proof; the integration regression
+compares every possible span of representative NUL, CRLF, Unicode and
+empty documents with Python slicing and checks unchanged selection
+and modification state.
+
+The raw base widget invokes Scintilla's SCI_GETTEXTRANGE via the
+QScintilla overload with a writable bytearray. The bound callback
+annotation describes the verified native argument type, not a type
+checker suppression. A buffer includes one extra synthetic terminator,
+which is excluded without stripping document NUL bytes. The native
+returned byte count is checked; bounds are also enforced in the body
+when Deal is disabled. Ordinary Copy reads only selected spans. Cut
+and swap still need full-document snapshots for stale-offset
+protection; a same-tab edit during a Cut clipboard write now aborts
+the deletion, though the clipboard may already have been written.
 
 ## Verification
 

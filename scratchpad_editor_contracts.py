@@ -37,6 +37,7 @@ class _EditorContentsArgs(TypedDict):
     """Arguments used by editor contents validators."""
 
     self: S
+    span: Range | None
     result: object
 
 
@@ -50,12 +51,45 @@ class _EditorContentsPredicates(TypedDict):
 EDITOR_CONTENTS_PREDICATES: _EditorContentsPredicates = {
     # Document snapshot is immutable bytes.
     "p_01": lambda _: isinstance(_["result"], bytes),
-    # Snapshot preserves the complete native byte length.
+    # Whole and bounded snapshots preserve the requested byte length.
     "p_02": lambda _: (
         isinstance(_["result"], bytes)
-        and len(_["result"]) == _["self"].SendScintilla(S.SCI_GETLENGTH)
+        and len(_["result"]) == (
+            _["self"].SendScintilla(S.SCI_GETLENGTH)
+            if _["span"] is None else _["span"][1] - _["span"][0]
+        )
     ),
 }
+
+
+class _ContentsInput(TypedDict):
+    """Native document and optional half-open byte range."""
+
+    self: S
+    span: Range | None
+
+
+CONTENTS_PRE: tuple[Callable[[_ContentsInput], bool], ...] = (
+    # Only an explicit byte pair or None selects the read extent.
+    lambda _: _["span"] is None or isinstance(cast(object, _["span"]), tuple),
+    # A supplied pair must contain exactly two endpoints.
+    lambda _: (
+        _["span"] is None or len(cast(tuple[object, ...], _["span"])) == 2
+    ),
+    # Start is an exact integer rather than a Boolean or fractional offset.
+    lambda _: _["span"] is None or is_(type(_["span"][0]), int),
+    # End is independently an exact integer.
+    lambda _: _["span"] is None or is_(type(_["span"][1]), int),
+    # Native reads cannot begin before the document.
+    lambda _: _["span"] is None or _["span"][0] >= 0,
+    # The read must not cross the native document's exclusive end.
+    lambda _: (
+        _["span"] is None
+        or _["span"][1] <= _["self"].SendScintilla(S.SCI_GETLENGTH)
+    ),
+    # Half-open intervals are forward or empty, never reversed.
+    lambda _: _["span"] is None or _["span"][0] <= _["span"][1],
+)
 
 
 class _EditorRawRangesArgs(TypedDict):

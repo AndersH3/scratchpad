@@ -266,20 +266,41 @@ class Editor(S):
         """Return the native document byte length."""
         return self.SendScintilla(S.SCI_GETLENGTH)
 
-    # First byte matches the native document.
+    # First byte matches the native start of the requested extent.
     @deal.ensure(inv.BYTES[0],
                  message='first byte matches the native document')
-    # Last byte matches the native document.
+    # Last byte matches the native end of the requested extent.
     @deal.ensure(inv.BYTES[1], message='last byte matches the native document')
-    # Document snapshot includes each native line ending.
+    # Document snapshot includes each intersected native line ending.
     @deal.ensure(inv.BYTES[2],
                  message='document snapshot includes each native line ending')
-    # Snapshot preserves the complete native byte length.
+    # Snapshot preserves the exact requested byte length.
     @deal.ensure(editor_contracts.EDITOR_CONTENTS_PREDICATES['p_02'],
                  message='snapshot preserves the complete native byte length')
     # Document snapshot is immutable bytes.
     @deal.ensure(editor_contracts.EDITOR_CONTENTS_PREDICATES['p_01'],
                  message='document snapshot is immutable bytes')
+    # A forward or empty range is required for the native reader.
+    @deal.pre(editor_contracts.CONTENTS_PRE[6],
+              message='read range is forward or empty')
+    # The upper bound does not exceed the native document.
+    @deal.pre(editor_contracts.CONTENTS_PRE[5],
+              message='read end is within native document')
+    # The lower bound is nonnegative.
+    @deal.pre(editor_contracts.CONTENTS_PRE[4],
+              message='read start is nonnegative')
+    # The end is an actual integer byte offset.
+    @deal.pre(editor_contracts.CONTENTS_PRE[3],
+              message='read end is an integer')
+    # The start is an actual integer byte offset.
+    @deal.pre(editor_contracts.CONTENTS_PRE[2],
+              message='read start is an integer')
+    # Explicit ranges contain exactly two endpoints.
+    @deal.pre(editor_contracts.CONTENTS_PRE[1],
+              message='read range has two endpoints')
+    # None means the whole document; otherwise require a tuple.
+    @deal.pre(editor_contracts.CONTENTS_PRE[0],
+              message='read range is a tuple or None')
     # Prevent accesses from the wrong Qt thread.
     @deal.pre(native.WIDGET_PRE['p_02'],
               message='native widget belongs to the calling Qt thread')
@@ -288,15 +309,26 @@ class Editor(S):
               message='native widget is still alive')
     # Native widget calls require a GUI application.
     @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
-    # Copy through a native buffer so embedded NULs are not treated as
-    # terminators.
-    def contents(self) -> bytes:
-        """Read the complete native byte document, including embedded NULs."""
-        # Use a writable buffer and byte lengths rather than QString indices.
+    # Ask Scintilla for exactly the requested bytes, including embedded NULs.
+    def contents(self, span: Range | None = None) -> bytes:
+        """Read a half-open native byte span or the whole document."""
         size = self.length()
-        data = bytearray(size + 1)
-        _ = self.SendScintilla(S.SCI_GETTEXT, size + 1, sip.voidptr(data))
-        return bytes(data[:size])
+        start, end = (0, size) if span is None else span
+        # Guard buffer allocation even if Deal is disabled.
+        if not 0 <= start <= end <= size:
+            raise ValueError("Read range exceeds the document")
+        if start == end:
+            return b""
+        # The native overload accepts a writable bytearray and appends one
+        # terminator; the Qt5 stub lists only bytes for this argument.
+        read = cast(
+            Callable[[int, int, int, bytearray], int], self.SendScintilla
+        )
+        data = bytearray(end - start + 1)
+        if read(S.SCI_GETTEXTRANGE, start, end, data) != end - start:
+            raise RuntimeError("Incomplete native byte read")
+        # Strip exactly the synthetic terminator, not genuine document NULs.
+        return bytes(memoryview(data)[:-1])
 
     # Native range starts reflect anchor and caret.
     @deal.ensure(inv.RAW[0],

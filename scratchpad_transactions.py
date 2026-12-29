@@ -163,13 +163,23 @@ def _copy_selection(
     self: TransactionWindow, editor: Editor, ranges: list[Range], cut: bool
 ) -> bool:
     """Verify clipboard write and active page before destructive cut."""
-    outgoing = normalize(selection_bytes(editor.contents(), ranges))
+    # Copy needs only the selected native spans; cut still snapshots the
+    # complete document so a reentrant clipboard backend cannot delete
+    # stale offsets after a same-tab edit.
+    before = editor.contents() if cut else None
+    outgoing = normalize(
+        selection_bytes(before, ranges) if before is not None
+        else b"".join(editor.contents(span) for span in ranges)
+    )
     if not self.clipboard(outgoing).verified:
         return False
     if cut:
         # A clipboard backend may process events while it owns the
         # clipboard. Never redirect an edit to a newly selected tab.
-        if self.tabs.currentWidget() is not editor:
+        if (
+            self.tabs.currentWidget() is not editor
+            or editor.contents() != before
+        ):
             return False
         editor.replace_ranges(ranges, b"")
     return True

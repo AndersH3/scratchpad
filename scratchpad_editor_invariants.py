@@ -169,33 +169,47 @@ LENGTH: tuple[Callable[[LengthResult], bool], ...] = (
 
 
 class BytesResult(EditorState):
-    """A document snapshot and its native source."""
+    """A bounded or complete byte snapshot and its native source."""
 
+    span: Range | None
     result: bytes
 
 
 BYTES: tuple[Callable[[BytesResult], bool], ...] = (
-    # First byte matches the native document.
+    # First byte matches the native start of the requested extent.
     lambda _: (
         not _["result"]
         or _["result"][0]
-        == (_["self"].SendScintilla(S.SCI_GETCHARAT, 0) & 255)
+        == (_["self"].SendScintilla(
+            S.SCI_GETCHARAT, _["span"][0] if _["span"] else 0
+        ) & 255)
     ),
-    # Last byte matches the native document.
+    # Last byte matches the native end of the requested extent.
     lambda _: (
         not _["result"]
         or _["result"][-1]
-        == (
-            _["self"].SendScintilla(S.SCI_GETCHARAT, len(_["result"]) - 1)
-            & 255
-        )
+        == (_["self"].SendScintilla(
+            S.SCI_GETCHARAT,
+            (_["span"][1] if _["span"] else len(_["result"])) - 1,
+        ) & 255)
     ),
-    # Document snapshot includes each native line ending.
+    # Every native line-end position inside the requested extent corresponds
+    # to an actual CR/LF byte, using only the intersected native lines.
     lambda _: all(
-        _["result"][pos: pos + 1] in (b"\r", b"\n")
-        for line in range(_["self"].SendScintilla(S.SCI_GETLINECOUNT) - 1)
-        if (pos := _["self"].SendScintilla(S.SCI_GETLINEENDPOSITION, line))
-        < len(_["result"])
+        _["result"][pos - start:pos - start + 1] in (b"\r", b"\n")
+        for start, stop in (
+            _["span"] if _["span"] is not None else (0, len(_["result"])),
+        )
+        for line in range(
+            _["self"].SendScintilla(S.SCI_LINEFROMPOSITION, start),
+            min(
+                _["self"].SendScintilla(S.SCI_LINEFROMPOSITION, stop) + 1,
+                _["self"].SendScintilla(S.SCI_GETLINECOUNT) - 1,
+            ),
+        )
+        if start <= (
+            pos := _["self"].SendScintilla(S.SCI_GETLINEENDPOSITION, line)
+        ) < stop
     ),
 )
 

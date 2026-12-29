@@ -1524,3 +1524,40 @@ shortfalls remain.
 Combined gate exit 0; Pylint raw score 9.997232216994188/10.
 Only the two previously approved mandatory Qt callback naming findings
 remain. No new suppression or actionable finding was introduced.
+
+
+## Cycle 21: bounded native reads and Fedora setup (2026-12-29)
+
+Parent: `f738aa29eaf8f954810bcb6a3e4f98127fadb200f4809a73a30b0c7a4823ee4c`.
+
+Replace whole-document Copy snapshots with bounded native Scintilla
+reads, keeping the raw base widget, and guard Cut against reentrant
+same-tab changes. Seven meaningful range preconditions promote
+Editor.contents from eight to 15 direct Deal attachments; its five
+output checks now match the requested extent. Two attempted direct
+modifier-field refactors produced 33 BasedPyright warnings apiece
+and were discarded without changing the original source. The
+remaining four sub-15 functions are documented. Improve missing
+QScintilla diagnostics and document Fedora/SecureBlue setup after
+the owner reported a failed computer5 import. No dependency or
+analyzer suppression is introduced.
+
+Final local native offscreen runs: Qt5 154 tests in 16.295 s, Qt6 154
+tests in 10.622 s. Python compilation and source/runtime coverage
+checks passed; the 118 original negative controls and both existing
+sequence-witness test files are byte-identical. The newly added
+native-read regression file is included in the complete analyzer
+inventory. Total production/development contract attachments 1009,
+with ten separate test-only sequence attachments.
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+Combined gate exit 0; Pylint raw score 9.997299486902511/10.
+Only the two previously approved mandatory Qt callback naming
+findings remain. No new suppression or actionable finding.

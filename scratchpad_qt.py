@@ -20,8 +20,18 @@ if TYPE_CHECKING:
 else:
     try:
         from PyQt6 import Qsci, QtCore, QtGui, QtWidgets, sip
-    except ImportError:
-        from PyQt5 import Qsci, QtCore, QtGui, QtWidgets, sip
+    except ImportError as qt6_error:
+        try:
+            from PyQt5 import Qsci, QtCore, QtGui, QtWidgets, sip
+        except ImportError as qt5_error:
+            # Both bindings must include the matching QScintilla extension.
+            # Keep both failures visible rather than diagnosing only PyQt5.
+            raise ImportError(
+                "Scratchpad needs PyQt6 + QScintilla or PyQt5 + QScintilla. "
+                + "On Fedora/SecureBlue install python3-qscintilla-qt6; "
+                + "on Debian install python3-pyqt5.qsci. "
+                + f"Qt6 import: {qt6_error}; Qt5 import: {qt5_error}"
+            ) from qt5_error
 
 
 __all__ = [

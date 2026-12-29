@@ -34,8 +34,6 @@ REMAINING = {
     # External Qt event loop; arbitrary session state and return codes cannot
     # be predicted.
     "scratchpad.main": 5,
-    # Native byte snapshot; arbitrary valid bytes cannot be restricted further.
-    "scratchpad_editor.Editor.contents": 8,
     # Exact native enum conversion; no independent application policy.
     "scratchpad_key_helpers.enum_value": 5,
     # Qt SIP stubs require a typed accessor preserving the original flags; no
@@ -72,6 +70,7 @@ FIFTEEN = frozenset(
         "scratchpad_diagnostics.approved_pylint",
         "scratchpad_diagnostics.callback_line",
         "scratchpad_editor.Editor.__init__",
+        "scratchpad_editor.Editor.contents",
         "scratchpad_editor.Editor._route_key_event",
         "scratchpad_editor.Editor.apply_palette",
         "scratchpad_editor.Editor.delete_character",

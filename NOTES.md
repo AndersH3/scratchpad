@@ -733,3 +733,29 @@ and cases for empty/nonempty incoming clipboard, disconnected selections,
 Unicode and both shortcut modes. The manual diagnostic probe considered
 during investigation was removed before commit because it was no longer
 necessary. No production application logic or contract is changed.
+
+
+## Cycle 21: bounded native reads and missing dependency diagnosis (2026-12-29)
+
+The owner asked to continue refactoring and contract coverage, then
+reported a missing PyQt6.Qsci import on computer5 (Fedora 45/SecureBlue,
+Python 3.15), with PyQt5 absent. A second RPM transaction attempted to
+install Debian-only package names and failed. Fedora's matching package
+is python3-qscintilla-qt6; the README now includes the appropriate
+rpm-ostree install/reboot and native import verification. The binding
+fallback reports both initial import errors and the relevant package
+names, without mixing Qt versions. The host package installation
+itself has not yet been verified.
+
+Editor.contents now accepts an optional half-open span. Plain Copy
+requests only selected byte ranges; Cut still captures the complete
+native document and checks it after clipboard write to avoid deleting
+from a reentrantly changed same tab. The raw Scintilla range message
+uses the installed QScintilla writable-buffer overload; the high-level
+QScintilla widget was deliberately not substituted. Seven distinct
+input contracts bring the reader to 15; the five existing output checks
+track the requested extent. The full native buffer and all 118 original
+negative predicate controls are preserved where applicable. The
+modifier accessor was experimentally removed but restored because
+BasedPyright reported 33 warnings from incomplete Qt5 SIP types.
+Four small-function shortfalls remain; no padding.
