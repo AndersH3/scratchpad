@@ -8,6 +8,7 @@ policy from detecting or importing different Qt versions in one process.
 
 from collections.abc import Callable
 from enum import Enum
+from operator import index, is_
 from typing import TYPE_CHECKING, TypedDict, TypeVar, cast
 
 import scratchpad_contracts as deal
@@ -50,112 +51,173 @@ S = Qsci.QsciScintillaBase
 _NativeEnum = TypeVar("_NativeEnum")
 
 
-class _NativeEnumMemberChecks(TypedDict):
-    """Typed checks for native_enum_member."""
+class _NativeEnumArgs(TypedDict):
+    """Lookup inputs, optional semantic integer and actual native result."""
 
-    p_01: Callable[[object, object], bool]
-    p_02: Callable[[object, object], bool]
-    p_03: Callable[[type[object], str], bool]
-    p_04: Callable[[type[object], str, object], bool]
-    p_05: Callable[[type[object], str], bool]
-    p_06: Callable[[type[object], str, object], bool]
-    p_07: Callable[[type[object], str, object], bool]
-    p_08: Callable[[type[object], str], bool]
-    p_09: Callable[[type[object], str], bool]
+    enum_type: type[object]
+    name: str
+    expected_value: int | None
+    result: object
 
 
-_NATIVE_ENUM_MEMBER_CHECKS: _NativeEnumMemberChecks = {
+_NATIVE_ENUM_MEMBER_CHECKS: tuple[Callable[[_NativeEnumArgs], bool], ...] = (
     # Native enum lookup receives a type.
-    "p_01": lambda enum_type, name: isinstance(enum_type, type),
+    lambda _: isinstance(cast(object, _["enum_type"]), type),
     # Native enum name is a string.
-    "p_02": lambda enum_type, name: isinstance(name, str),
+    lambda _: isinstance(cast(object, _["name"]), str),
     # Native enum name is nonempty.
-    "p_03": lambda enum_type, name: bool(name),
+    lambda _: bool(_["name"]),
     # Resolved value belongs to the requested native type.
-    "p_04": lambda enum_type, name, result: isinstance(result, enum_type),
+    lambda _: isinstance(_["result"], _["enum_type"]),
     # Python enums and SIP's integer-derived Qt5 enums are supported.
-    "p_05": lambda enum_type, name: issubclass(enum_type, (Enum, int)),
+    lambda _: issubclass(_["enum_type"], (Enum, int)),
     # Python enum aliases resolve through the declared member table.
-    "p_06": lambda enum_type, name, result: (
-        not issubclass(enum_type, Enum)
-        or enum_type.__members__.get(name) is result
+    lambda _: (
+        not issubclass(enum_type := _["enum_type"], Enum)
+        or enum_type.__members__.get(_["name"]) is _["result"]
     ),
-    # Legacy SIP enums expose their native named value as an attribute.
-    "p_07": lambda enum_type, name, result: (
-        issubclass(enum_type, Enum)
-        or result == cast(object, getattr(enum_type, name))
+    # The legacy named member may be freshly allocated by SIP. Compare its
+    # exact underlying integer, not a potentially overloaded equality method.
+    lambda _: (
+        issubclass(_["enum_type"], Enum)
+        or int.__int__(cast(int, _["result"])) == int.__int__(
+            cast(int, getattr(_["enum_type"], _["name"])),
+        )
     ),
     # A missing name cannot be reported for an existing declared member.
-    "p_08": lambda enum_type, name: not hasattr(enum_type, name),
-    # An existing attribute is either the wrong native type or an
-    # undeclared name on a Python Enum class.
-    "p_09": lambda enum_type, name: (
-        hasattr(enum_type, name)
+    lambda _: not hasattr(_["enum_type"], _["name"]),
+    # An existing attribute is the wrong type or an undeclared Enum name.
+    lambda _: (
+        hasattr(enum_type := _["enum_type"], name := _["name"])
         and (
             not isinstance(getattr(enum_type, name), enum_type)
             or issubclass(enum_type, Enum)
             and name not in enum_type.__members__
         )
     ),
-}
+    # A legacy SIP lookup must return the actual named attribute's precise
+    # type; an equal-valued subclass is not a substitute.
+    lambda _: (
+        issubclass(_["enum_type"], Enum)
+        or is_(
+            type(_["result"]),
+            type(cast(object, getattr(_["enum_type"], _["name"]))),
+        )
+    ),
+    # An optional expected native integer is exact, never a Boolean.
+    lambda _: (
+        _["expected_value"] is None or is_(type(_["expected_value"]), int)
+    ),
+    # If the caller states an integer invariant, preserve the native member
+    # while independently checking its underlying numeric payload.
+    lambda _: (
+        _["expected_value"] is None
+        or isinstance(
+            raw := (cast(object, member.value)
+                    if isinstance(member := _["result"], Enum) else member),
+            int,
+        )
+        and int.__int__(raw) == _["expected_value"]
+    ),
+    # A declared member can fail its optional numeric invariant; missing or
+    # nonmember attributes must retain the distinct earlier failure types.
+    lambda _: (
+        _["expected_value"] is not None
+        and isinstance(
+            member := (
+                enum_type.__members__.get(_["name"])
+                if issubclass(enum_type := _["enum_type"], Enum)
+                else cast(object, getattr(enum_type, _["name"], None))
+            ), enum_type,
+        )
+        and (
+            not isinstance(
+                raw := cast(object, member.value)
+                if isinstance(member, Enum) else member, int,
+            )
+            or int.__int__(raw) != _["expected_value"]
+        )
+    ),
+)
 
 
 # Resolving a declared enum member has no external effects.
 @deal.has()
 # Declare the expected exception types for this input domain.
-@deal.raises(AttributeError, TypeError)
+@deal.raises(AttributeError, TypeError, ValueError)
+# A real member may contradict the stated numeric invariant.
+@deal.reason(
+    ValueError, _NATIVE_ENUM_MEMBER_CHECKS[12],
+    message="declared member contradicts expected integer",
+)
 # Distinguish absent names from existing invalid attributes.
 @deal.reason(
-    AttributeError, _NATIVE_ENUM_MEMBER_CHECKS["p_08"],
+    AttributeError, _NATIVE_ENUM_MEMBER_CHECKS[7],
     message="missing native enum attribute",
 )
 # An invalid attribute must not be treated as an actual member.
 @deal.reason(
-    TypeError, _NATIVE_ENUM_MEMBER_CHECKS["p_09"],
+    TypeError, _NATIVE_ENUM_MEMBER_CHECKS[8],
     message="existing attribute is not a native enum member",
+)
+# A supplied numeric invariant must be an exact integer.
+@deal.pre(
+    _NATIVE_ENUM_MEMBER_CHECKS[10], message="expected enum value is exact int"
 )
 # Native enum name is nonempty.
 @deal.pre(
-    _NATIVE_ENUM_MEMBER_CHECKS["p_03"], message="native enum name is nonempty"
+    _NATIVE_ENUM_MEMBER_CHECKS[2], message="native enum name is nonempty"
 )
 # Native enum name is a string.
 @deal.pre(
-    _NATIVE_ENUM_MEMBER_CHECKS["p_02"], message="native enum name is a string"
+    _NATIVE_ENUM_MEMBER_CHECKS[1], message="native enum name is a string"
 )
 # Only Python enums and Qt5's integer-derived native enums are accepted.
 @deal.pre(
-    _NATIVE_ENUM_MEMBER_CHECKS["p_05"],
+    _NATIVE_ENUM_MEMBER_CHECKS[4],
     message="lookup type is a Python or integer-derived native enum",
 )
 # Native enum lookup receives a type.
 @deal.pre(
-    _NATIVE_ENUM_MEMBER_CHECKS["p_01"],
+    _NATIVE_ENUM_MEMBER_CHECKS[0],
     message="native enum lookup receives a type",
+)
+# Verify a requested numeric invariant without replacing the native type.
+@deal.ensure(
+    _NATIVE_ENUM_MEMBER_CHECKS[11],
+    message="native member matches expected int",
+)
+# Check the actual type of the named legacy attribute independently.
+@deal.ensure(
+    _NATIVE_ENUM_MEMBER_CHECKS[9], message="legacy native member exact type"
 )
 # The native Qt5 attribute must match the requested member.
 @deal.ensure(
-    _NATIVE_ENUM_MEMBER_CHECKS["p_07"],
+    _NATIVE_ENUM_MEMBER_CHECKS[6],
     message="legacy native enum value matches requested name",
 )
 # Python enum aliases retain their declared member identity.
 @deal.ensure(
-    _NATIVE_ENUM_MEMBER_CHECKS["p_06"],
+    _NATIVE_ENUM_MEMBER_CHECKS[5],
     message="Python enum value matches declared member",
 )
 # Resolved value belongs to the requested native type.
 @deal.ensure(
-    _NATIVE_ENUM_MEMBER_CHECKS["p_04"],
+    _NATIVE_ENUM_MEMBER_CHECKS[3],
     message="resolved value belongs to the requested native type",
 )
 # Resolve once at the binding boundary and reject attributes that are not
 # native enum values.
-def native_enum_member(enum_type: type[_NativeEnum], name: str) -> _NativeEnum:
+def native_enum_member(
+    enum_type: type[_NativeEnum], name: str, expected_value: int | None = None
+) -> _NativeEnum:
     """Read and validate an actual SIP/native enum member by its name.
 
     Some compiled Qt bindings expose members that Astroid cannot infer,
     particularly when both Qt generations are installed. Resolve the
     member once at the compatibility boundary and keep its native type.
-    Missing members or incompatible objects still fail at startup.
+    Missing members or incompatible objects still fail at startup. An
+    optional exact numeric invariant checks semantically important constants.
     """
     # Python's declared table resolves members and aliases directly. For a
     # missing name, preserve the public AttributeError/TypeError distinction.
@@ -171,11 +233,20 @@ def native_enum_member(enum_type: type[_NativeEnum], name: str) -> _NativeEnum:
         member = cast(object, getattr(enum_type, name))
     if not isinstance(member, enum_type):
         raise TypeError(f"{enum_type.__name__}.{name} has unexpected type")
+    if expected_value is not None:
+        value = (
+            cast(object, member.value) if isinstance(member, Enum) else member
+        )
+        if not isinstance(value, int) or index(value) != expected_value:
+            raise ValueError(
+                f"{enum_type.__name__}.{name} does not match expected integer"
+            )
     return cast(_NativeEnum, member)
 
 
-NO_MODIFIER = native_enum_member(Mod, "NoModifier")
-NO_FOCUS = native_enum_member(Qt.FocusPolicy, "NoFocus")
+# A no-modifier mask and no-focus policy must both be native zero values.
+NO_MODIFIER = native_enum_member(Mod, "NoModifier", 0)
+NO_FOCUS = native_enum_member(Qt.FocusPolicy, "NoFocus", 0)
 STRONG_FOCUS = native_enum_member(Qt.FocusPolicy, "StrongFocus")
 
 if TYPE_CHECKING:

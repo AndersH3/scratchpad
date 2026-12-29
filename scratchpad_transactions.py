@@ -11,6 +11,7 @@ import scratchpad_contracts as deal
 import scratchpad_native_contracts as native
 import scratchpad_window_contracts as window_contracts
 import scratchpad_window_invariants as wi
+from scratchpad_clipboard import verified_text_write
 from scratchpad_core import Range, normalize, selection_bytes
 from scratchpad_editor import Editor
 from scratchpad_qt import S
@@ -22,6 +23,7 @@ from scratchpad_swap_evidence import (
     CutEvidence,
     PasteReceipt,
     SwapReceipt,
+    SwapSelectionEvidence,
 )
 
 if TYPE_CHECKING:
@@ -102,7 +104,8 @@ def perform_selection_action(
         return _paste(self, editor, ranges) is not None
     if action == "swap_selected":
         return swap(
-            self, editor, ranges, selection_bytes(editor.contents(), ranges)
+            self, editor, ranges, selection_bytes(editor.contents(), ranges),
+            selected=True,
         ) is not None
     raise ValueError("Unknown scratchpad action: " + action)
 
@@ -197,14 +200,7 @@ def _copy_selection(
     )
     outgoing = normalize(source)
     written = self.clipboard(outgoing)
-    if (
-        written.verified is not True or written.payload is None
-        or written.payload != outgoing
-        and not (
-            written.windows_newlines
-            and written.payload.replace(b"\r\n", b"\n") == outgoing
-        )
-    ):
+    if not verified_text_write(outgoing, written):
         return None
     evidence = None
     if before is not None:
@@ -369,6 +365,18 @@ def _paste(
 @deal.ensure(
     wi.MUTATION[4], message="successful mutation keeps native undo disabled"
 )
+# The native caret follows the one normalized incoming insertion.
+@deal.ensure(SWAP_EVIDENCE[12], message="swap caret follows inserted bytes")
+# Only valid textual clipboard bytes may enter the document.
+@deal.ensure(SWAP_EVIDENCE[11], message="swap incoming text is valid UTF-8")
+# Selected scope retains the original union after writing.
+@deal.ensure(SWAP_EVIDENCE[10], message="swap selection survives write")
+# Selected scope retains the original union after reading.
+@deal.ensure(SWAP_EVIDENCE[9], message="swap selection survives read")
+# The receipt records the actual selected input, not fabricated offsets.
+@deal.ensure(SWAP_EVIDENCE[8], message="swap selection starts at target")
+# Whole-tab swaps do not depend on native selected intervals.
+@deal.ensure(SWAP_EVIDENCE[7], message="swap receipt matches scope")
 # A successful swap returns evidence; failure has no receipt.
 @deal.ensure(SWAP_EVIDENCE[1], message="swap receipt or explicit failure")
 # Successful writes are verified before the document is replaced.
@@ -386,6 +394,21 @@ def _paste(
 # Confirm exact document bytes, not only the new length or caret.
 @deal.ensure(
     SWAP_EVIDENCE[6], message="swap replaces with incoming text once"
+)
+# A selected swap uses the currently selected union.
+@deal.pre(
+    window_contracts.WINDOW_SWAP_PREDICATES["p_06"],
+    message="selected swap targets current selection",
+)
+# Selection-only scope excludes empty caret intervals.
+@deal.pre(
+    window_contracts.WINDOW_SWAP_PREDICATES["p_05"],
+    message="selected swap contains selected bytes",
+)
+# Scope is explicit even when the selection covers an entire tab.
+@deal.pre(
+    window_contracts.WINDOW_SWAP_PREDICATES["p_04"],
+    message="swap scope is explicit Boolean",
 )
 # A valid whole or selected swap has a replacement interval.
 @deal.pre(SWAP_EVIDENCE[0], message="swap has an explicit replacement range")
@@ -429,24 +452,45 @@ def swap(
     editor: Editor,
     ranges: Sequence[Range],
     outgoing: bytes,
+    selected: bool = False,
 ) -> SwapReceipt | None:
-    """Exchange text and return the observed before/after byte evidence."""
+    """Exchange text unless the original tab or selected target changed."""
+    target = tuple(ranges)
     document_before = editor.contents()
-    if outgoing != b"".join(document_before[a:b] for a, b in ranges):
+    before = tuple(editor.ranges()) if selected else ()
+    if (
+        outgoing != b"".join(document_before[a:b] for a, b in target)
+        or selected and before != target
+    ):
         return None
     incoming = self.clipboard(None).payload
     if (
-        incoming is None or self.tabs.currentWidget() is not editor
-        or editor.contents() != document_before
+        not isinstance(incoming, bytes)
+        or incoming.decode("utf-8", "replace").encode("utf-8") != incoming
+        or self.tabs.currentWidget() is not editor
+        or editor.contents() != document_before or tuple(ranges) != target
     ):
         return None
-    written = self.clipboard(normalize(outgoing))
-    if written.verified is not True or written.payload is None:
+    # A read may have reentered the widget; only selected scope observes
+    # the selected union. Whole-tab scope deliberately ignores selections.
+    after_read = tuple(editor.ranges()) if selected else ()
+    if after_read != before:
         return None
+    normalized = normalize(outgoing)
+    written = self.clipboard(normalized)
     if (
-        self.tabs.currentWidget() is not editor
-        or editor.contents() != document_before
+        not verified_text_write(normalized, written)
+        or self.tabs.currentWidget() is not editor
+        or editor.contents() != document_before or tuple(ranges) != target
     ):
         return None
-    editor.replace_ranges(ranges, normalize(incoming))
-    return SwapReceipt(document_before, incoming, editor.contents(), written)
+    after_write = tuple(editor.ranges()) if selected else ()
+    if after_write != before:
+        return None
+    editor.replace_ranges(target, normalize(incoming))
+    return SwapReceipt(
+        document_before, incoming, editor.contents(), written,
+        SwapSelectionEvidence(before, after_read, after_write)
+        if selected else None,
+        editor.SendScintilla(S.SCI_GETCURRENTPOS),
+    )

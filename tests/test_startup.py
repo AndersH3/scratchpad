@@ -7,6 +7,7 @@ import sys
 import unittest
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from ctypes import c_int, sizeof
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -154,6 +155,30 @@ def check_launch_postconditions(
 # Verify the existing main() compatibility callable in a separate process.
 def child_main() -> int:
     """Schedule a controlled exit while still using native startup and main."""
+    case = unittest.TestCase()
+    # Challenge the public entry boundary before starting the Qt process.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(main)
+        with case.assertRaisesRegex(deal.PreContractError, "main thread"):
+            _ = future.result(timeout=5)
+    with (
+        patch.object(sys, "argv", "scratchpad.py"),
+        case.assertRaisesRegex(
+            deal.PreContractError, "arguments are a sequence"
+        ),
+    ):
+        _ = main()
+    checks = {
+        item.message: item
+        for item in introspection_api.get_contracts(main)
+        if isinstance(item, Ensure)
+    }
+    # Test the real status contract independently, not an impossible Qt call.
+    outside = 1 << (8 * sizeof(c_int))
+    with case.assertRaises(deal.PostContractError):
+        validate_result(
+            checks["Qt exit status fits native integer"], (), outside
+        )
 
     # Launch a real GUI and schedule Qt to exit only once its loop runs.
     def timed_launch(arguments: Sequence[str]) -> LaunchSession:

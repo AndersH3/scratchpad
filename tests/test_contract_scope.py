@@ -33,12 +33,9 @@ ROOT = Path(__file__).resolve().parents[1]
 REMAINING = {
     # External Qt event loop; arbitrary session state and return codes cannot
     # be predicted.
-    "scratchpad.main": 5,
+    "scratchpad.main": 8,
     # Exact native enum conversion; no independent application policy.
     "scratchpad_key_helpers.enum_value": 8,
-    # Qt5/Qt6 compatibility lookup; arbitrary extra enum constraints are
-    # unjustified.
-    "scratchpad_qt.native_enum_member": 11,
 }
 
 # Named policies required to meet at least fifteen direct contracts.
@@ -58,6 +55,7 @@ FIFTEEN = frozenset(
         "scratchpad.Scratchpad.editor",
         "scratchpad.Scratchpad.set_shortcuts_enabled",
         "scratchpad_clipboard.clipboard_transfer",
+        "scratchpad_clipboard.verified_text_write",
         "scratchpad_core.complement",
         "scratchpad_core.merge_ranges",
         "scratchpad_core.normalize",
@@ -90,6 +88,7 @@ FIFTEEN = frozenset(
         "scratchpad_keys.is_keypad_navigation",
         "scratchpad_keys.route_key",
         "scratchpad_native_contracts.within",
+        "scratchpad_qt.native_enum_member",
         "scratchpad_quality.analysis_files",
         "scratchpad_quality.run_analyzer",
         "scratchpad_quality.main",

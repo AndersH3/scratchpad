@@ -1641,3 +1641,46 @@ Python compilation also passed. Only the two previously approved
 mandatory Qt callback naming findings remain. No new suppression
 or actionable finding; a percentage reduction from the zero
 actionable baseline is undefined.
+
+
+## Cycle 24: selected swap scope and shared write verification (2026-12-29)
+
+Parent: `2416175746d8496954559d01706ee2119e9b53c7bcaa408a9bdc435858a5eb79`.
+
+The owner confirmed cycle 23 on computer10: 170 tests passed in
+9.059 seconds; raw counts 1/0/0/0/1, zero actionable findings.
+This is owner-supplied evidence, distinct from the tests below.
+
+The shared 18-contract text-write decision checks coherent native
+clipboard read-back evidence before document mutation. Selected
+swap additionally guards the actual selected union across clipboard
+read/write boundaries; whole-tab swaps intentionally ignore
+selection changes. The optional native enum numeric invariant brings
+that adapter to 15 contracts without replacing its callable API.
+Startup adds three process/status checks. This cycle has 1079 direct
+production/development contracts and ten separate test-only sequence
+attachments; 63 of 65 functions reach 15. Both newly added test
+modules are included in the full source inventory.
+
+The final serial native Linux offscreen runs passed 180 tests each:
+Qt5 in 12.913 seconds and Qt6 in 14.289 seconds. Source comment and
+runtime contract audits passed; the original negative controls and
+both sequence regression files remain byte-identical. Python
+compilation passed. Intermediate analyzer diagnostics in the native
+enum type checking, Boolean-expression complexity and test
+formatting were corrected without adding suppressions. Native
+Windows and the real desktop were not tested for this revision.
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+Combined gate exit 0; Pylint raw score 9.997643732327992/10.
+Only the two mandatory Qt callback naming findings, previously
+approved by the owner, remain. No dependency or suppression is
+added. A percentage reduction from zero actionable diagnostics
+is undefined; raw findings are unchanged.

@@ -24,6 +24,166 @@ class ClipboardResult(NamedTuple):
     windows_newlines: bool
 
 
+class _VerifiedWriteArgs(TypedDict):
+    """Expected bytes, one backend observation and the acceptance decision."""
+
+    expected: bytes
+    observation: ClipboardResult
+    result: bool
+
+
+_VERIFIED_WRITE: tuple[Callable[[_VerifiedWriteArgs], bool], ...] = (
+    # Requested data belongs to the plain-text byte API.
+    lambda _: isinstance(cast(object, _["expected"]), bytes),
+    # A text write must have a losslessly decodable UTF-8 payload.
+    lambda _: (
+        _["expected"].decode("utf-8", "replace").encode("utf-8")
+        == _["expected"]
+    ),
+    # Inspect a complete native or injected transfer observation.
+    lambda _: isinstance(cast(object, _["observation"]), ClipboardResult),
+    # Return an explicit acceptance decision.
+    lambda _: isinstance(cast(object, _["result"]), bool),
+    # A backend did not explicitly verify its write.
+    lambda _: _["observation"].verified is True or not _["result"],
+    # Missing or nonbyte read-back is not evidence of a text write.
+    lambda _: (
+        isinstance(cast(object, _["observation"].payload), bytes)
+        or not _["result"]
+    ),
+    # A non-Boolean format flag cannot authorize a destructive edit.
+    lambda _: (
+        isinstance(cast(object, _["observation"].has_formats), bool)
+        or not _["result"]
+    ),
+    # A non-Boolean text flag cannot authorize a destructive edit.
+    lambda _: (
+        isinstance(cast(object, _["observation"].has_text), bool)
+        or not _["result"]
+    ),
+    # Newline compatibility is an explicit Boolean observation.
+    lambda _: (
+        isinstance(cast(object, _["observation"].windows_newlines), bool)
+        or not _["result"]
+    ),
+    # An absent MIME format list cannot advertise text.
+    lambda _: (
+        _["observation"].has_formats or not _["observation"].has_text
+        or not _["result"]
+    ),
+    # A format-less observation cannot contain nonempty data.
+    lambda _: (
+        _["observation"].has_formats or _["observation"].payload == b""
+        or not _["result"]
+    ),
+    # A populated binary-only clipboard cannot permit a text operation.
+    lambda _: (
+        not _["observation"].has_formats or _["observation"].has_text
+        or not _["result"]
+    ),
+    # An ordinary mismatch is not a verified transfer.
+    lambda _: (
+        _["observation"].windows_newlines
+        or _["observation"].payload == _["expected"]
+        or not _["result"]
+    ),
+    # Even on Windows, only CRLF/LF representation differences are allowed.
+    lambda _: (
+        not _["observation"].windows_newlines
+        or (payload := _["observation"].payload) is None
+        or not isinstance(cast(object, payload), bytes)
+        or payload.replace(b"\r\n", b"\n")
+        == _["expected"].replace(b"\r\n", b"\n")
+        or not _["result"]
+    ),
+    # Exact, coherent verified writes must be accepted, including empty text.
+    lambda _: (
+        not (
+            (observed := _["observation"]).verified is True
+            and isinstance(cast(object, observed.payload), bytes)
+            and isinstance(cast(object, observed.windows_newlines), bool)
+            and (observed.has_formats is observed.has_text is True
+                 or observed.has_formats is observed.has_text is False
+                 and _["expected"] == b"")
+            and observed.payload == _["expected"]
+        )
+        or _["result"]
+    ),
+    # A coherent differing Windows newline-only read-back must also succeed.
+    lambda _: (
+        not (
+            (observed := _["observation"]).verified is True
+            and observed.has_formats is observed.has_text is True
+            and observed.windows_newlines is True
+            and (payload := observed.payload) is not None
+            and isinstance(cast(object, payload), bytes)
+            and payload != _["expected"]
+            and payload.replace(b"\r\n", b"\n")
+            == _["expected"].replace(b"\r\n", b"\n")
+        )
+        or _["result"]
+    ),
+)
+
+
+# Verification is a pure decision over the already observed clipboard.
+@deal.has()
+# A well-formed requested payload and evidence require no exceptions.
+@deal.raises()
+# Accept the platform's actual CRLF/LF representation difference.
+@deal.ensure(_VERIFIED_WRITE[15], message="allow verified Windows newlines")
+# Accept exact matching verified text.
+@deal.ensure(_VERIFIED_WRITE[14], message="allow coherent exact write")
+# Reject other differences even when a backend claims Windows compatibility.
+@deal.ensure(_VERIFIED_WRITE[13], message="reject other Windows changes")
+# Reject ordinary mismatched writes regardless of the backend status.
+@deal.ensure(_VERIFIED_WRITE[12], message="reject ordinary mismatch")
+# Do not authorize deletion with a binary-only MIME observation.
+@deal.ensure(_VERIFIED_WRITE[11], message="reject binary-only write")
+# A format-less observation only represents empty data.
+@deal.ensure(_VERIFIED_WRITE[10], message="reject nonempty formatless data")
+# Text requires an advertised format.
+@deal.ensure(_VERIFIED_WRITE[9], message="reject text without formats")
+# Newline compatibility is a genuine Boolean.
+@deal.ensure(_VERIFIED_WRITE[8], message="reject malformed newline flag")
+# Require a genuine text flag.
+@deal.ensure(_VERIFIED_WRITE[7], message="reject malformed text flag")
+# Require a genuine format flag.
+@deal.ensure(_VERIFIED_WRITE[6], message="reject malformed format flag")
+# A textual read-back is represented by bytes.
+@deal.ensure(_VERIFIED_WRITE[5], message="reject nonbyte readback")
+# Require an explicitly verified write, not an inspection or failed write.
+@deal.ensure(_VERIFIED_WRITE[4], message="reject unverified write")
+# Return one explicit Boolean decision.
+@deal.ensure(_VERIFIED_WRITE[3], message="explicit text write decision")
+# Consume the actual transfer evidence, not a bare status.
+@deal.pre(_VERIFIED_WRITE[2], message="write evidence is ClipboardResult")
+# The text submitted to the backend is valid UTF-8.
+@deal.pre(_VERIFIED_WRITE[1], message="expected text is valid UTF-8")
+# The expected write uses the application's byte API.
+@deal.pre(_VERIFIED_WRITE[0], message="expected text is bytes")
+# Use one shared acceptance policy before any destructive clipboard command.
+def verified_text_write(expected: bytes, observation: ClipboardResult) -> bool:
+    """Accept only a coherent verified observation of the requested text."""
+    payload = observation.payload
+    if observation.verified is not True or not isinstance(payload, bytes):
+        return False
+    if (
+        not all(isinstance(cast(object, flag), bool) for flag in (
+            observation.has_formats, observation.has_text,
+            observation.windows_newlines,
+        ))
+        or observation.has_formats != observation.has_text
+        or not observation.has_formats and bool(payload)
+    ):
+        return False
+    return payload == expected or (
+        observation.windows_newlines
+        and payload.replace(b"\r\n", b"\n")
+        == expected.replace(b"\r\n", b"\n")
+    )
+
+
 class _TransferArgs(TypedDict):
     """Input and observed result; never reread mutable clipboard state."""
 

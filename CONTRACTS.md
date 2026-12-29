@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 23 library descriptor and cut, 2026-12-29)
+## Current contract policy (cycle 24 native swap and binding verification, 2026-12-29)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 61 | 329 | 636 | 31 | 23 | 2 | 1021 |
-| Unresolved shortfalls | 3 | 8 | 8 | 3 | 2 | 3 | 24 |
-| **Total** | 64 | 337 | 644 | 34 | 25 | 5 | 1045 |
+| 15+ target reached | 63 | 340 | 660 | 33 | 25 | 5 | 1063 |
+| Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
+| **Total** | 65 | 346 | 666 | 35 | 26 | 6 | 1079 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -78,6 +78,27 @@ functions, three shortfalls instead of four (25% reduction), and the
 aggregate deficit is 21 instead of 34 (38.2% reduction).
 
 
+Cycle 24 adds a shared verified_text_write policy with 18 direct
+contracts and uses it before committing Cut/Copy and both swap scopes.
+Swap has an explicit selected-only flag, three new preconditions and
+six new receipt postconditions (+9, to 36). Its prior four-argument
+form remains usable for whole/explicit ranges. Whole-tab swaps
+continue ignoring selections; selected swaps observe the native
+selection union before, after reading and after writing. A
+changed union aborts the edit, even if the selection originally
+covered the whole document. Existing byte and tab guards continue to
+apply. The native enum lookup adds four contracts and achieves 15:
+a backward-compatible optional expected integer is applied to the
+actual zero-valued modifier and no-focus constants. The legacy
+SIP member must retain its exact named attribute type, and a
+failed numeric invariant has its own ValueError reason. The main
+function adds two process preconditions and a native C integer
+status check (+3). Its integer-return API remains intact.
+There are 1079 direct contracts (+34), 63 of 65 functions meeting
+the target, and two remaining shortfalls (33.3% reduction);
+the combined deficit declines from 21 to 14 (33.3%).
+
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -96,6 +117,7 @@ aggregate deficit is 21 instead of 34 (38.2% reduction).
 | `scratchpad.Scratchpad.set_shortcuts_enabled` | 4 | 12 | 0 | 0 | 0 | 16 |
 | `scratchpad.start_application` | 5 | 13 | 1 | 0 | 0 | 19 |
 | `scratchpad_clipboard.clipboard_transfer` | 4 | 16 | 1 | 0 | 0 | 21 |
+| `scratchpad_clipboard.verified_text_write` | 3 | 13 | 1 | 1 | 0 | 18 |
 | `scratchpad_core.complement` | 7 | 6 | 1 | 1 | 0 | 15 |
 | `scratchpad_core.merge_ranges` | 4 | 11 | 0 | 0 | 0 | 15 |
 | `scratchpad_core.normalize` | 1 | 12 | 1 | 1 | 0 | 15 |
@@ -128,6 +150,7 @@ aggregate deficit is 21 instead of 34 (38.2% reduction).
 | `scratchpad_keys.is_keypad_navigation` | 5 | 8 | 1 | 1 | 0 | 15 |
 | `scratchpad_keys.route_key` | 7 | 11 | 1 | 1 | 0 | 20 |
 | `scratchpad_native_contracts.within` | 4 | 9 | 1 | 1 | 0 | 15 |
+| `scratchpad_qt.native_enum_member` | 5 | 5 | 1 | 1 | 3 | 15 |
 | `scratchpad_quality.analysis_files` | 0 | 15 | 1 | 0 | 0 | 16 |
 | `scratchpad_quality.main` | 3 | 12 | 1 | 0 | 0 | 16 |
 | `scratchpad_quality.run_analyzer` | 14 | 1 | 1 | 0 | 0 | 16 |
@@ -142,7 +165,7 @@ aggregate deficit is 21 instead of 34 (38.2% reduction).
 | `scratchpad_transactions._copy_selection` | 15 | 12 | 0 | 0 | 0 | 27 |
 | `scratchpad_transactions._paste` | 14 | 11 | 0 | 0 | 0 | 25 |
 | `scratchpad_transactions.perform_selection_action` | 11 | 4 | 0 | 0 | 0 | 15 |
-| `scratchpad_transactions.swap` | 16 | 11 | 0 | 0 | 0 | 27 |
+| `scratchpad_transactions.swap` | 19 | 17 | 0 | 0 | 0 | 36 |
 
 ## Remaining shortfalls (15+ target not reached)
 
@@ -152,16 +175,15 @@ Further meaningful consolidation is preferable to invented restrictions.
 
 | Function | Current | Missing to 15 | Limitation |
 |---|---:|---:|---:|
-| `scratchpad.main` | 5 | 10 | Compatibility entry point delegates to contracted startup and the external Qt event loop; arbitrary session state and exit codes cannot be predicted. |
+| `scratchpad.main` | 8 | 7 | Compatibility entry point verifies process argument shape, main thread and native C-integer status, but arbitrary session state and exit codes cannot be predicted. |
 | `scratchpad_key_helpers.enum_value` | 8 | 7 | Exact integer protocol, native flag bits, underlying integer identity and wrong-payload exception reason; padding would obscure the library conversion. |
-| `scratchpad_qt.native_enum_member` | 11 | 4 | Declared member/alias lookup, native value and distinct missing-name/non-member error reasons; additional arbitrary constraints would be unjustified. |
 
 ## Complete executable inventory
 
 | Module | Named functions | 15+ | Below 15 | Contracts |
 |---|---:|---:|---:|---:|
-| `scratchpad` | 14 | 13 | 1 | 218 |
-| `scratchpad_clipboard` | 1 | 1 | 0 | 21 |
+| `scratchpad` | 14 | 13 | 1 | 221 |
+| `scratchpad_clipboard` | 2 | 2 | 0 | 39 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
 | `scratchpad_editor` | 13 | 13 | 0 | 209 |
@@ -169,14 +191,14 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_key_helpers` | 2 | 1 | 1 | 23 |
 | `scratchpad_keys` | 3 | 3 | 0 | 54 |
 | `scratchpad_native_contracts` | 1 | 1 | 0 | 15 |
-| `scratchpad_qt` | 1 | 0 | 1 | 11 |
+| `scratchpad_qt` | 1 | 1 | 0 | 15 |
 | `scratchpad_quality` | 3 | 3 | 0 | 48 |
 | `scratchpad_report_values` | 1 | 1 | 0 | 15 |
 | `scratchpad_reports` | 2 | 2 | 0 | 35 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
-| `scratchpad_transactions` | 4 | 4 | 0 | 94 |
-| **Total** | 64 | 61 | 3 | 1045 |
+| `scratchpad_transactions` | 4 | 4 | 0 | 103 |
+| **Total** | 65 | 63 | 2 | 1079 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -198,8 +220,8 @@ are not Python/source-comment artifacts.
 
 | File | Named functions or declarations | Predicate lambdas | Individual Deal decorators |
 |---|---:|---:|---:|
-| `scratchpad.py` | 14 | 1 | 218 |
-| `scratchpad_clipboard.py` | 1 | 18 | 21 |
+| `scratchpad.py` | 14 | 1 | 221 |
+| `scratchpad_clipboard.py` | 2 | 34 | 39 |
 | `scratchpad_compat.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.pyi` | 3 | 0 | 0 |
@@ -212,18 +234,18 @@ are not Python/source-comment artifacts.
 | `scratchpad_geometry_contracts.py` | 5 | 71 | 80 |
 | `scratchpad_key_helpers.py` | 2 | 20 | 23 |
 | `scratchpad_keys.py` | 3 | 48 | 54 |
-| `scratchpad_native_contracts.py` | 1 | 33 | 15 |
-| `scratchpad_qt.py` | 1 | 9 | 11 |
+| `scratchpad_native_contracts.py` | 1 | 36 | 15 |
+| `scratchpad_qt.py` | 1 | 13 | 15 |
 | `scratchpad_quality.py` | 3 | 45 | 48 |
 | `scratchpad_report_values.py` | 1 | 13 | 15 |
 | `scratchpad_reports.py` | 2 | 31 | 35 |
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
 | `scratchpad_specifications.py` | 4 | 54 | 61 |
-| `scratchpad_swap_evidence.py` | 0 | 22 | 0 |
-| `scratchpad_transactions.py` | 4 | 0 | 94 |
+| `scratchpad_swap_evidence.py` | 0 | 28 | 0 |
+| `scratchpad_transactions.py` | 4 | 0 | 103 |
 | `scratchpad_types.py` | 0 | 0 | 0 |
 | `scratchpad_types.pyi` | 7 | 0 | 0 |
-| `scratchpad_window_contracts.py` | 0 | 58 | 0 |
+| `scratchpad_window_contracts.py` | 0 | 61 | 0 |
 | `scratchpad_window_invariants.py` | 0 | 76 | 0 |
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 21 | 0 | 0 |
@@ -236,17 +258,19 @@ are not Python/source-comment artifacts.
 | `tests/test_native_reads.py` | 6 | 0 | 0 |
 | `tests/test_new_contracts.py` | 17 | 0 | 0 |
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
-| `tests/test_qt_compat.py` | 11 | 0 | 0 |
+| `tests/test_qt_compat.py` | 13 | 0 | 0 |
 | `tests/test_quality.py` | 17 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_startup.py` | 6 | 0 | 0 |
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
+| `tests/test_swap_scope.py` | 7 | 0 | 0 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
+| `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 293 | 764 | 1055 |
+| **Total** | 306 | 796 | 1089 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1045 direct contracts apply to production/development functions.
+1079 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 
@@ -531,6 +555,63 @@ witnesses challenge each predicate, and native integration tests
 verify disconnected Unicode/NUL edits, moved selection, contradictory
 write evidence and Windows newline equivalence. No new command,
 external dependency or analyzer exception is introduced.
+
+
+### Cycle 24: scoped native swaps and shared write acceptance
+
+The clipboard's verified flag is not by itself sufficient to
+authorize mutation when using an injected or stale backend. The new
+verified_text_write(expected, observation) policy is a read-only
+decision over one actual transfer record. Three domain checks cover
+the expected bytes, UTF-8 validity and record type; thirteen outcome
+predicates distinguish Boolean results, explicit write verification,
+byte read-back, each MIME/newline flag, contradictory empty and
+binary-only observations, exact matches, ordinary mismatches, and
+Windows newline-only representation differences. Pure effects and
+no exceptions complete the 18 contracts. Each of the thirteen
+outcome checks has an independent negative witness; the three
+preconditions also have separate witnesses. Cut/Copy and Swap now
+reuse this actual decision rather than duplicating read-back logic.
+The previous native transfer and receipt contracts remain independent
+checks rather than delegating their verification to the new policy.
+
+The new selected flag distinguishes selected-only and whole/explicit
+range exchange; it defaults to False so prior four-argument calls
+still work. The selected-only target must be the live nonempty
+selected union, even if that union covers the whole tab. A tuple
+captures replacement offsets, and the original ranges, current page
+and bytes are rechecked after both transfers. The selected path
+also observes the native union at entry, after read and after write;
+the whole path does not read selection state. Selected swaps abort
+on observed reentrant changes, with no document replacement; a
+clipboard write may already have occurred. The additional six
+receipt checks tie selection evidence to the requested scope and
+original target, compare both observed unions, require valid UTF-8
+clipboard input, and verify the native final caret. These checks
+do not establish OS-atomicity or detect a transient change that is
+reversed entirely between observations. The old two-click and
+mixed-swap witnesses are unmodified. Contradictory observed writes
+and invalid incoming UTF-8 now fail before mutating the document.
+
+The enum adapter retains its single-member API and supports an
+optional exact integer invariant. Startup uses this for NoModifier
+and NoFocus, which must be zero; other named members remain
+generic. The four new checks cover the optional parameter, actual
+legacy named attribute type, underlying numeric value and correct
+ValueError classification. The older legacy numeric result check
+uses int.__int__ rather than possibly overloaded equality. The
+implementation uses the standard Enum membership table and
+operator.index, preserves aliases and never substitutes a made-up
+member. The actual native adapter reaches 15 meaningful direct
+contracts, while a separate batch-lookup redesign was not needed.
+
+The compatibility main() function adds the direct main-thread and
+argument-sequence preconditions that protect native application
+construction, as well as a result check using ctypes.c_int to
+require representability at the actual native integer width. The
+library owns the arbitrary event-loop state and status. All three
+new contracts have separate witnesses within a fresh native
+subprocess; the API and native exit behavior are unchanged.
 
 
 ## Verification

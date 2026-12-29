@@ -827,3 +827,43 @@ after deletion. No cross-command state is introduced. Nine new
 receipt checks replace the previous Boolean check (+8). There are
 64 executable named functions, 61 at 15+, and 1045 contracts
 (+6 net). Three shortfalls remain, total deficit 21 rather than 34.
+
+
+## Cycle 24: selected swap guards and shared write verification (2026-12-29)
+
+The owner confirmed cycle 23 at 2416175 on computer10: 170 tests
+passed in 9.059 seconds; the five analyzers reported 1/0/0/0/1
+raw findings and zero actionable findings. The owner requested
+further refactoring and contract coverage.
+
+The selected swap path now declares its scope explicitly. Snapshot
+the actual selected union before the potentially reentrant read,
+after read and after write. Abort on changed selection, source bytes,
+page or mutable range input. Whole swap deliberately ignores
+selections, including when the selected union covers the whole tab.
+The successful receipt records the three selection observations
+only for selected scope and the native final caret for both scopes.
+The three new scope preconditions and six new receipt checks
+are individually challenged. Invalid UTF-8 input is rejected before
+writing the outgoing text. Contradictory writes must pass a new
+shared verified_text_write policy before document mutation, used
+by Copy/Cut and Swap, with 18 direct contracts covering MIME
+coherence, explicit verification and exact/Windows read-back.
+A rejected write may already have changed the clipboard. No
+persistent history or OS-atomic transaction is introduced.
+
+The owner was asked about replacing the internal enum lookup with
+a batch interface. Instead this revision preserves the existing
+single-member API, adds an optional numeric invariant used to
+verify the two required native zero constants, and verifies the
+legacy named member type and underlying integer. A distinct
+ValueError reason specifies mismatch. This brings native_enum_member
+to 15. The main integer-return API is retained; three new contracts
+protect main-thread startup, argument sequence and native C-int
+representability. Main and enum_value remain at eight contracts,
+with no fabricated event-loop claims or unrelated enum restrictions.
+
+There are 1079 direct production/development contracts (+34), 63
+of 65 functions at 15+, two remaining shortfalls, and aggregate
+deficit 14 instead of 21. New tests preserve all previous 118
+negative controls and both original sequence test files.

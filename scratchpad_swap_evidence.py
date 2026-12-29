@@ -11,6 +11,15 @@ from scratchpad_core import Range, normalize
 
 
 @dataclass(frozen=True)
+class SwapSelectionEvidence:
+    """Native selected unions observed around each reentrant transfer."""
+
+    before: tuple[Range, ...]
+    after_read: tuple[Range, ...]
+    after_write: tuple[Range, ...]
+
+
+@dataclass(frozen=True)
 class SwapReceipt:
     """Successful native exchange evidence, retained only for this call."""
 
@@ -18,6 +27,9 @@ class SwapReceipt:
     clipboard_before: bytes
     document_after: bytes
     clipboard_after: ClipboardResult
+    # Defaults retain the existing four-argument value-record constructor.
+    selection: SwapSelectionEvidence | None = None
+    caret_after: int | None = None
 
 
 class _SwapEvidenceArgs(TypedDict):
@@ -25,6 +37,7 @@ class _SwapEvidenceArgs(TypedDict):
 
     ranges: Sequence[Range]
     outgoing: bytes
+    selected: bool
     result: SwapReceipt | None
 
 
@@ -75,6 +88,39 @@ SWAP_EVIDENCE: tuple[Callable[[_SwapEvidenceArgs], bool], ...] = (
             )
             + receipt.document_before[_["ranges"][-1][1]:]
         )
+    ),
+    # Only selected swaps require native selection observations.
+    lambda _: (
+        (receipt := _["result"]) is None
+        or _["selected"] == (receipt.selection is not None)
+    ),
+    # The observed starting selection is exactly the requested target.
+    lambda _: (
+        (receipt := _["result"]) is None or receipt.selection is None
+        or receipt.selection.before == tuple(_["ranges"])
+    ),
+    # A selected swap must retain its selection across the clipboard read.
+    lambda _: (
+        (receipt := _["result"]) is None or receipt.selection is None
+        or receipt.selection.after_read == receipt.selection.before
+    ),
+    # A selected swap must retain its selection across the clipboard write.
+    lambda _: (
+        (receipt := _["result"]) is None or receipt.selection is None
+        or receipt.selection.after_write == receipt.selection.before
+    ),
+    # Clipboard input must be valid native UTF-8, not the binary sentinel.
+    lambda _: (
+        (receipt := _["result"]) is None
+        or isinstance(cast(object, receipt.clipboard_before), bytes)
+        and receipt.clipboard_before.decode("utf-8", "replace").encode("utf-8")
+        == receipt.clipboard_before
+    ),
+    # Observe the actual caret after the one normalized insertion.
+    lambda _: (
+        (receipt := _["result"]) is None
+        or receipt.caret_after == _["ranges"][0][0]
+        + len(normalize(receipt.clipboard_before))
     ),
 )
 

@@ -957,6 +957,9 @@ def start_application(arguments: Sequence[str]) -> LaunchSession:
 
 # Native GUI event loop mutates external application state.
 @deal.has('io', 'global')
+# The native event-loop status must fit the actual C integer width.
+@deal.ensure(native.MAIN_PREDICATES['p_07'],
+             message='Qt exit status fits native integer')
 # Qt exit status is an integer.
 @deal.ensure(native.MAIN_PREDICATES['p_04'],
              message='Qt exit status is an integer')
@@ -966,6 +969,12 @@ def start_application(arguments: Sequence[str]) -> LaunchSession:
 # Process has an executable argument.
 @deal.pre(native.MAIN_PREDICATES['p_02'],
           message='process has an executable argument')
+# Arguments must be a sequence rather than one string of path characters.
+@deal.pre(native.MAIN_PREDICATES['p_06'],
+          message='process arguments are a sequence')
+# Native GUI construction must occur on the main thread.
+@deal.pre(native.MAIN_PREDICATES['p_05'],
+          message='entry point runs on main thread')
 # Entry point starts without an existing Qt application.
 @deal.pre(native.MAIN_PREDICATES['p_01'],
           message='entry point starts without an existing Qt application')

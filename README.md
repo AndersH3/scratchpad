@@ -367,7 +367,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 170 test methods, including real Qt/Scintilla integration,
+There are 180 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -417,10 +417,14 @@ changes, exact integer enum conversion and declared enum membership.
 Cycle 23 exercises the built-in modifier descriptor, enum exception
 reasons and exact Cut/Copy receipt predicates, including reentrant
 selection changes, contradictory clipboard writes and CRLF read-back.
+Cycle 24 challenges the shared verified-write decision, native selected
+swap scope and all new selection/caret receipt checks. It also verifies
+the zero-valued native enum invariants and the public entry point's
+main-thread, argument-sequence and native integer status requirements.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 170 tests also passed under the pinned Qt 6 wheel stack
+platform. All 180 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -434,7 +438,8 @@ behavior.
   contract predicates independent of the native command dispatcher.
 - `scratchpad_editor.py`: native Scintilla editor using the QScintilla QColor overload.
 - `scratchpad_clipboard.py`: stateless native clipboard transfer and
-  immutable observation/verification record.
+  immutable observation/verification record and shared pure text-write
+  acceptance policy.
 - `scratchpad_core.py`: contracted byte/range transformations and TypingPlan.
 - `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
 - `scratchpad_compat.py`: feature-detected standard/official-backport override.
@@ -576,11 +581,13 @@ declaration has an explanatory source comment. Project-authored
 source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the binary screenshot is supplied by the project owner. The scope regression
-audits **all 64 executable named production and development functions**:
-61 have at least fifteen contracts; three remain below the requested
-target. There are **1045 individually commented production/development
+audits **all 65 executable named production and development functions**:
+63 have at least fifteen contracts; two remain below the requested
+target. There are **1079 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
+Cycle 24 contracts the shared text-write acceptance policy, strengthens
+selected swaps and promotes the native enum lookup to 15 contracts.
 Cycle 23 replaces the redundant modifier getter with a read-only
 standard-library descriptor, strengthens enum exception reasons and
 adds exact Cut/Copy evidence. Cycle 22 isolated native startup with
@@ -602,9 +609,9 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 23 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 170 tests passed using
-native Qt5 and Qt6 offscreen widgets, including the audit of 1045 Deal
+Cycle 24 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 180 tests passed using
+native Qt5 and Qt6 offscreen widgets, including the audit of 1079 Deal
 contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in

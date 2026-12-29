@@ -214,3 +214,68 @@ class QtCompatibilityTests(unittest.TestCase):
             reason(sample.NUMBER)
         with self.assertRaisesRegex(TypeError, "must be an integer"):
             _ = enum_value(sample.TEXT)
+
+    # The new optional invariant checks actual native zero values at startup.
+    def test_native_enum_numeric_invariant(self) -> None:
+        """Preserve aliases and enforce a supplied native integer invariant."""
+        sample = Enum("Sample", {"ZERO": 0, "ALIAS": 0, "TEXT": "zero"})
+        self.assertIs(native_enum_member(sample, "ALIAS", 0), sample.ZERO)
+        self.assertIs(native_enum_member(sample, "TEXT"), sample.TEXT)
+        self.assertEqual(native_enum_member(Mod, "NoModifier", 0), NO_MODIFIER)
+        self.assertEqual(
+            native_enum_member(Qt.FocusPolicy, "NoFocus", 0), NO_FOCUS
+        )
+        with self.assertRaisesRegex(deal.PreContractError, "exact int"):
+            _ = native_enum_member(
+                sample, "ZERO", cast(int, cast(object, False))
+            )
+        for name, expected in (("ZERO", 1), ("TEXT", 0)):
+            with self.subTest(name=name), self.assertRaisesRegex(
+                ValueError, "expected integer"
+            ):
+                _ = native_enum_member(sample, name, expected)
+
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(native_enum_member)
+            if isinstance(item, Ensure)
+        }
+        with self.assertRaises(deal.PostContractError):
+            validate_result(
+                checks["native member matches expected int"],
+                (sample, "ZERO", 0), sample.TEXT,
+            )
+        reason = next(
+            cast(Callable[..., None], item.validate)
+            for item in introspection_api.get_contracts(native_enum_member)
+            if isinstance(item, Reason) and item.event is ValueError
+        )
+        reason(sample, "ZERO", 1)
+        reason(sample, "TEXT", 0)
+        for name, expected in (("ZERO", 0), ("MISSING", 0), ("TEXT", None)):
+            with self.subTest(name=name), self.assertRaises(
+                deal.ReasonContractError
+            ):
+                reason(sample, name, expected)
+
+    # An equal integer from a different subclass is not the named SIP type.
+    def test_legacy_member_exact_type_witness(self) -> None:
+        """Distinguish a named legacy integer from an equal subclass value."""
+        class Legacy(int):
+            """A legacy-style integer enum class."""
+
+        class Other(Legacy):
+            """A different integer-derived type with the same numeric value."""
+
+        member = Legacy(7)
+        with patch.object(Legacy, "ITEM", member, create=True):
+            self.assertIs(native_enum_member(Legacy, "ITEM", 7), member)
+            check = next(
+                item for item in introspection_api.get_contracts(
+                    native_enum_member
+                )
+                if isinstance(item, Ensure)
+                and item.message == "legacy native member exact type"
+            )
+            with self.assertRaises(deal.PostContractError):
+                validate_result(check, (Legacy, "ITEM"), Other(7))

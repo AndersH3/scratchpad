@@ -15,6 +15,7 @@ from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
 from scratchpad_window_invariants import COMMANDS
 
 if TYPE_CHECKING:
+    from scratchpad_editor import Editor
     from scratchpad_types import ClipboardAccess, WindowState
 
 
@@ -499,9 +500,10 @@ WINDOW_PASTE_PREDICATES: _WindowPastePredicates = {
 class _WindowSwapArgs(TypedDict):
     """Arguments used by window swap validators."""
 
-    editor: S
+    editor: Editor
     ranges: Sequence[Range]
     outgoing: bytes
+    selected: bool
 
 
 class _WindowSwapPredicates(TypedDict):
@@ -510,6 +512,9 @@ class _WindowSwapPredicates(TypedDict):
     p_01: Callable[[_WindowSwapArgs], bool]
     p_02: Callable[[_WindowSwapArgs], bool]
     p_03: Callable[[_WindowSwapArgs], bool]
+    p_04: Callable[[_WindowSwapArgs], bool]
+    p_05: Callable[[_WindowSwapArgs], bool]
+    p_06: Callable[[_WindowSwapArgs], bool]
 
 
 WINDOW_SWAP_PREDICATES: _WindowSwapPredicates = {
@@ -521,4 +526,14 @@ WINDOW_SWAP_PREDICATES: _WindowSwapPredicates = {
     ),
     # Outgoing swap payload is bytes.
     "p_03": lambda _: isinstance(cast(object, _["outgoing"]), bytes),
+    # Scope must be an explicit flag rather than inferred from full coverage.
+    "p_04": lambda _: isinstance(cast(object, _["selected"]), bool),
+    # Selected-only swaps cannot use empty caret intervals.
+    "p_05": lambda _: (
+        not _["selected"] or all(a < b for a, b in _["ranges"])
+    ),
+    # The selection snapshot must be the current native selected union.
+    "p_06": lambda _: (
+        not _["selected"] or tuple(_["ranges"]) == tuple(_["editor"].ranges())
+    ),
 }

@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable, Sequence
+from ctypes import c_int
 from operator import is_
+from threading import current_thread, main_thread
 from typing import TypedDict, cast
 
 import scratchpad_contracts as deal
@@ -372,6 +374,9 @@ class _MainPredicates(TypedDict):
     p_02: Callable[[_MainArgs], bool]
     p_03: Callable[[_MainArgs], bool]
     p_04: Callable[[_MainArgs], bool]
+    p_05: Callable[[_MainArgs], bool]
+    p_06: Callable[[_MainArgs], bool]
+    p_07: Callable[[_MainArgs], bool]
 
 
 MAIN_PREDICATES: _MainPredicates = {
@@ -383,4 +388,16 @@ MAIN_PREDICATES: _MainPredicates = {
     "p_03": lambda _: isinstance(cast(object, sys.argv[0]), str),
     # Qt exit status is an integer.
     "p_04": lambda _: is_(type(_["result"]), int),
+    # Native application construction must occur on Python's main thread.
+    "p_05": lambda _: current_thread() is main_thread(),
+    # Process arguments must be a sequence of arguments, not a single path.
+    "p_06": lambda _: (
+        isinstance(cast(object, sys.argv), Sequence)
+        and not isinstance(cast(object, sys.argv), (str, bytes))
+    ),
+    # Qt's exec() returns a native C++ int, not an arbitrary-size Python int.
+    "p_07": lambda _: (
+        isinstance(_["result"], int)
+        and c_int(_["result"]).value == _["result"]
+    ),
 }
