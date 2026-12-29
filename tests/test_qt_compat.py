@@ -6,18 +6,21 @@ import builtins
 import runpy
 import unittest
 from collections.abc import Callable
+from dataclasses import fields
 from enum import Enum
 from pathlib import Path
 from typing import cast
 from unittest.mock import patch
 
 import deal
-from deal.introspection import Ensure
+from deal.introspection import Ensure, Reason
 
 import scratchpad
 import scratchpad_keys
 import scratchpad_qt
+from scratchpad_compat import override
 from scratchpad_key_helpers import enum_value
+from scratchpad_keys import KeyEvent
 from scratchpad_qt import (
     NO_FOCUS,
     NO_MODIFIER,
@@ -151,3 +154,63 @@ class QtCompatibilityTests(unittest.TestCase):
                     checks["legacy native enum value matches requested name"],
                     (Qt.FocusPolicy, "NoFocus"), STRONG_FOCUS,
                 )
+
+    # The native modifier is the actual stored SIP/Enum value, not a copy.
+    def test_builtin_modifier_descriptor_preserves_event_field(self) -> None:
+        """Use a read-only library property without a Python getter."""
+        flags = cast(ModifierFlags, Mod.ControlModifier | Mod.ShiftModifier)
+        event = KeyEvent(65, flags, True, False, "a")
+        self.assertIs(event.modifier_flags, flags)
+        descriptor = KeyEvent.modifier_flags
+        self.assertIsInstance(descriptor, property)
+        self.assertIsNone(descriptor.fset)
+        self.assertNotIn(
+            "modifier_flags", [field.name for field in fields(event)]
+        )
+        self.assertEqual(enum_value(event.modifier_flags), 0x06000000)
+
+    # Challenge both native lookup exception specifications independently.
+    def test_enum_member_exception_reasons(self) -> None:
+        """Separate missing names, non-member attributes and aliases."""
+        sample = Enum("Sample", {"ONE": 1, "ALIAS": 1})
+        reasons = {
+            item.event: cast(Callable[..., None], item.validate)
+            for item in introspection_api.get_contracts(native_enum_member)
+            if isinstance(item, Reason)
+        }
+        reasons[AttributeError](sample, "MISSING")
+        reasons[TypeError](sample, "__name__")
+        for event in (AttributeError, TypeError):
+            with self.subTest(event=event), self.assertRaises(
+                deal.ReasonContractError
+            ):
+                reasons[event](sample, "ALIAS")
+        self.assertIs(native_enum_member(sample, "ALIAS"), sample.ONE)
+
+    # Numeric conversion cannot use overridden int conversion.
+    def test_enum_integer_protocol_and_exception_reason(self) -> None:
+        """Check integer conversion and reject an unwarranted type error."""
+        class MisleadingInt(int):
+            """An integer whose ordinary int() conversion is misleading."""
+
+            @override
+            # The exact index protocol ignores the overridden coercion.
+            def __int__(self) -> int:
+                """Return an unrelated number to challenge int() coercion."""
+                return 99
+
+        number = MisleadingInt(7)
+        self.assertEqual(int(number), 99)
+        self.assertEqual(enum_value(number), 7)
+        sample = Enum("Sample", {"NUMBER": number, "TEXT": "7"})
+        self.assertEqual(enum_value(sample.NUMBER), 7)
+        reason = next(
+            cast(Callable[..., None], item.validate)
+            for item in introspection_api.get_contracts(enum_value)
+            if isinstance(item, Reason) and item.event is TypeError
+        )
+        reason(sample.TEXT)
+        with self.assertRaises(deal.ReasonContractError):
+            reason(sample.NUMBER)
+        with self.assertRaisesRegex(TypeError, "must be an integer"):
+            _ = enum_value(sample.TEXT)

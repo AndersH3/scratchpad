@@ -1598,3 +1598,46 @@ Combined gate exit 0; Pylint raw score 9.997440491425646/10.
 Only the two previously approved mandatory Qt callback naming
 findings remain. No new suppression or actionable finding; a
 percentage reduction from a zero actionable baseline is undefined.
+
+
+## Cycle 23: library descriptor and Cut/Copy evidence (2026-12-29)
+
+Parent: `9cb6c49812ea4eab2046f6c5dff210450fd404880ec83144d39a34c86976590f`.
+
+The owner confirmed cycle 22 on computer10: all 162 tests passed
+in 9.053 seconds; raw counts 1/0/0/0/1, zero actionable diagnostics.
+The Wayland command returned to the shell without a reported error.
+
+Eliminate the redundant application modifier getter with Python's
+built-in property/attrgetter. The untyped descriptor trial gave 34
+BasedPyright warnings. The precise class/instance descriptor
+declaration lives only in a type stub; it introduces no analyzer
+suppression and preserves native modifier identity. Use Enum's
+declared table directly and add three actual exception-reason
+contracts. Clipboard Cut/Copy now returns transient receipt
+evidence internally (+8 net decorators) with exact read-back and
+native cut checks. Three genuine shortfalls remain; 61 of 64
+functions meet the fifteen-contract target. The entire source
+inventory includes the new Cut/Copy regression file. The 1045
+direct production/development contracts and ten test-only sequence
+attachments are counted separately.
+
+Final serial offscreen Linux runs: Qt5 170 tests in 12.313 seconds,
+Qt6 170 tests in 10.234 seconds. Source/runtime contract and
+comment audits passed. Prior negative controls and sequence
+witness files remain byte-identical. Native Windows and real
+desktop Wayland were not tested by the AI for this revision.
+
+| Tool | Previous raw | Current raw | Approved | Actionable |
+|---|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 |
+| Prospector | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 |
+
+Combined gate exit 0; Pylint raw score 9.997523526498266/10.
+Python compilation also passed. Only the two previously approved
+mandatory Qt callback naming findings remain. No new suppression
+or actionable finding; a percentage reduction from the zero
+actionable baseline is undefined.

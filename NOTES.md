@@ -787,3 +787,43 @@ Boolean enum payloads. Enum lookup distinguishes declared aliases
 from dynamically added lookalike attributes; both compatibility
 helpers have new read-only and value checks. Four sub-15 functions
 remain; their combined gap falls from 40 to 34.
+
+
+## Cycle 23: built-in modifier accessor and Cut/Copy evidence (2026-12-29)
+
+The owner verified cycle 22 at 9cb6c49 on computer10: 162 tests
+passed in 9.053 seconds, raw analyzer counts 1/0/0/0/1 and zero
+actionable findings; the Wayland launch returned to the shell with
+no reported exception. The owner then requested more refactoring
+and contract coverage.
+
+Replace KeyEvent.modifier_flags's application getter with the
+actual standard-library property(attrgetter("modifiers")) and a
+type-only descriptor declaration. Earlier direct data-field trials
+failed strict typing; a bare property trial similarly gave 34
+BasedPyright warnings. The typed descriptor preserves the existing
+instance and class attribute semantics without adding an analyzer
+suppression or a runtime custom descriptor. Five getter contracts
+and its three predicates disappear with the eliminated function.
+No counted executable application function is made exempt. The
+existing route input-contract coverage of native flags is unchanged.
+
+Use the Python Enum declared member table directly and distinguish
+missing-name AttributeErrors and nonmember TypeErrors with Deal
+reason contracts.
+The integer converter compares the underlying integer using
+int.__int__, not potentially overridden coercion/equality, and
+specifies the noninteger-payload TypeError. The adapters have eight
+and eleven contracts respectively, not padded to fifteen.
+
+Cut/Copy emits transient observed receipt data; its public command
+result remains Boolean. Exact outgoing normalized clipboard text,
+read-back success, selected extent, cut-only native before/after
+data and final caret are contracted. Cut aborts if reentrant
+clipboard handling changes the selected union, document or page;
+a write may already have happened. Copy still uses only bounded
+reads, while Cut now takes an additional full-document snapshot
+after deletion. No cross-command state is introduced. Nine new
+receipt checks replace the previous Boolean check (+8). There are
+64 executable named functions, 61 at 15+, and 1045 contracts
+(+6 net). Three shortfalls remain, total deficit 21 rather than 34.

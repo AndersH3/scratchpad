@@ -60,6 +60,8 @@ class _NativeEnumMemberChecks(TypedDict):
     p_05: Callable[[type[object], str], bool]
     p_06: Callable[[type[object], str, object], bool]
     p_07: Callable[[type[object], str, object], bool]
+    p_08: Callable[[type[object], str], bool]
+    p_09: Callable[[type[object], str], bool]
 
 
 _NATIVE_ENUM_MEMBER_CHECKS: _NativeEnumMemberChecks = {
@@ -83,6 +85,18 @@ _NATIVE_ENUM_MEMBER_CHECKS: _NativeEnumMemberChecks = {
         issubclass(enum_type, Enum)
         or result == cast(object, getattr(enum_type, name))
     ),
+    # A missing name cannot be reported for an existing declared member.
+    "p_08": lambda enum_type, name: not hasattr(enum_type, name),
+    # An existing attribute is either the wrong native type or an
+    # undeclared name on a Python Enum class.
+    "p_09": lambda enum_type, name: (
+        hasattr(enum_type, name)
+        and (
+            not isinstance(getattr(enum_type, name), enum_type)
+            or issubclass(enum_type, Enum)
+            and name not in enum_type.__members__
+        )
+    ),
 }
 
 
@@ -90,6 +104,16 @@ _NATIVE_ENUM_MEMBER_CHECKS: _NativeEnumMemberChecks = {
 @deal.has()
 # Declare the expected exception types for this input domain.
 @deal.raises(AttributeError, TypeError)
+# Distinguish absent names from existing invalid attributes.
+@deal.reason(
+    AttributeError, _NATIVE_ENUM_MEMBER_CHECKS["p_08"],
+    message="missing native enum attribute",
+)
+# An invalid attribute must not be treated as an actual member.
+@deal.reason(
+    TypeError, _NATIVE_ENUM_MEMBER_CHECKS["p_09"],
+    message="existing attribute is not a native enum member",
+)
 # Native enum name is nonempty.
 @deal.pre(
     _NATIVE_ENUM_MEMBER_CHECKS["p_03"], message="native enum name is nonempty"
@@ -133,17 +157,21 @@ def native_enum_member(enum_type: type[_NativeEnum], name: str) -> _NativeEnum:
     member once at the compatibility boundary and keep its native type.
     Missing members or incompatible objects still fail at startup.
     """
-    member = cast(object, getattr(enum_type, name))
+    # Python's declared table resolves members and aliases directly. For a
+    # missing name, preserve the public AttributeError/TypeError distinction.
+    if issubclass(enum_type, Enum):
+        if name in enum_type.__members__:
+            member = cast(object, enum_type.__members__[name])
+        else:
+            _ = cast(object, getattr(enum_type, name))
+            raise TypeError(
+                f"{enum_type.__name__}.{name} is not a declared member"
+            )
+    else:
+        member = cast(object, getattr(enum_type, name))
     if not isinstance(member, enum_type):
         raise TypeError(f"{enum_type.__name__}.{name} has unexpected type")
-    if (
-        issubclass(enum_type, Enum)
-        and enum_type.__members__.get(name) is not member
-    ):
-        raise TypeError(
-            f"{enum_type.__name__}.{name} is not a declared member"
-        )
-    return member
+    return cast(_NativeEnum, member)
 
 
 NO_MODIFIER = native_enum_member(Mod, "NoModifier")

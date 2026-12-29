@@ -1,5 +1,5 @@
 # Immutable clipboard-edit evidence and side-effect-free byte contracts.
-"""Describe and validate real paste and swap operations independently."""
+"""Describe and validate native clipboard operations independently."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -144,5 +144,93 @@ PASTE_EVIDENCE: tuple[Callable[[_PasteEvidenceArgs], bool], ...] = (
             (_["ranges"][0][0] if _["ranges"] else receipt.caret_before)
             + len(normalize(receipt.clipboard_before))
         )
+    ),
+)
+
+
+@dataclass(frozen=True)
+class CutEvidence:
+    """Native document and caret observations for a successful cut."""
+
+    before: bytes
+    after: bytes
+    caret_after: int
+
+
+@dataclass(frozen=True)
+class CopyReceipt:
+    """Observed clipboard write; only a destructive cut needs full bytes."""
+
+    source: bytes
+    clipboard_after: ClipboardResult
+    cut: CutEvidence | None
+
+
+class _CopyEvidenceArgs(TypedDict):
+    """Selected intervals, cut flag and actual clipboard transfer receipt."""
+
+    ranges: Sequence[Range]
+    cut: bool
+    result: CopyReceipt | None
+
+
+COPY_EVIDENCE: tuple[Callable[[_CopyEvidenceArgs], bool], ...] = (
+    # Failure is represented by None; success has real write evidence.
+    lambda _: _["result"] is None or isinstance(
+        cast(object, _["result"]), CopyReceipt
+    ),
+    # All accepted clipboard writes were verified by the backend.
+    lambda _: (
+        (receipt := _["result"]) is None
+        or receipt.clipboard_after.verified is True
+    ),
+    # A verified write cannot be a binary-only observation.
+    lambda _: (
+        (receipt := _["result"]) is None
+        or receipt.clipboard_after.payload is not None
+    ),
+    # The bounded source read includes every selected byte.
+    lambda _: (
+        (receipt := _["result"]) is None
+        or len(receipt.source) == sum(b - a for a, b in _["ranges"])
+    ),
+    # The outgoing text matches the normalized selected bytes; Windows may
+    # represent LF with CRLF, but no other byte changes are accepted.
+    lambda _: (
+        (receipt := _["result"]) is None
+        or receipt.clipboard_after.payload == normalize(receipt.source)
+        or receipt.clipboard_after.windows_newlines
+        and (payload := receipt.clipboard_after.payload) is not None
+        and payload.replace(b"\r\n", b"\n") == normalize(receipt.source)
+    ),
+    # Copy does not retain a full document; cut carries native edit evidence.
+    lambda _: (
+        (receipt := _["result"]) is None
+        or _["cut"] == (receipt.cut is not None)
+    ),
+    # The selected union sent to the clipboard came from the original tab.
+    lambda _: (
+        (receipt := _["result"]) is None or (evidence := receipt.cut) is None
+        or receipt.source == b"".join(
+            evidence.before[a:b] for a, b in _["ranges"]
+        )
+    ),
+    # Cut removes precisely the selected bytes, including disconnected spans.
+    lambda _: (
+        (receipt := _["result"]) is None
+        or (evidence := receipt.cut) is None
+        or evidence.after == (
+            evidence.before[:_["ranges"][0][0]]
+            + b"".join(
+                evidence.before[left[1]:right[0]]
+                for left, right in pairwise(_["ranges"])
+            )
+            + evidence.before[_["ranges"][-1][1]:]
+        )
+    ),
+    # The native caret collapses to the first deleted selection start.
+    lambda _: (
+        (receipt := _["result"]) is None or receipt.cut is None
+        or receipt.cut.caret_after == _["ranges"][0][0]
     ),
 )

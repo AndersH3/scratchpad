@@ -15,8 +15,11 @@ from scratchpad_core import Range, normalize, selection_bytes
 from scratchpad_editor import Editor
 from scratchpad_qt import S
 from scratchpad_swap_evidence import (
+    COPY_EVIDENCE,
     PASTE_EVIDENCE,
     SWAP_EVIDENCE,
+    CopyReceipt,
+    CutEvidence,
     PasteReceipt,
     SwapReceipt,
 )
@@ -92,7 +95,9 @@ def perform_selection_action(
         editor.replace_ranges(ranges, b"")
         return True
     if action in ("cut", "copy"):
-        return _copy_selection(self, editor, ranges, cut=action == "cut")
+        return _copy_selection(
+            self, editor, ranges, cut=action == "cut"
+        ) is not None
     if action == "paste":
         return _paste(self, editor, ranges) is not None
     if action == "swap_selected":
@@ -126,10 +131,24 @@ def perform_selection_action(
 @deal.ensure(wi.CUT[1], message="successful cut retains one native caret")
 # Successful cut collapses selection.
 @deal.ensure(wi.CUT[2], message="successful cut collapses selection")
-# Explicit Boolean command outcome.
-@deal.ensure(
-    native.OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
-)
+# Confirm the observed cut caret at the first deleted byte.
+@deal.ensure(COPY_EVIDENCE[8], message="cut caret at first selected byte")
+# Preserve every unselected native byte in a successful cut.
+@deal.ensure(COPY_EVIDENCE[7], message="cut preserves unselected bytes")
+# The original selected union must be the source of the clipboard write.
+@deal.ensure(COPY_EVIDENCE[6], message="cut source matches selected bytes")
+# Only destructive cut requires complete before/after document evidence.
+@deal.ensure(COPY_EVIDENCE[5], message="cut evidence matches command")
+# Clipboard contents equal the normalized source.
+@deal.ensure(COPY_EVIDENCE[4], message="copy writes normalized source")
+# Selected spans contribute their exact native byte counts.
+@deal.ensure(COPY_EVIDENCE[3], message="copy source covers selected extent")
+# Do not accept evidence of a non-text clipboard.
+@deal.ensure(COPY_EVIDENCE[2], message="copy clipboard retains text")
+# Success requires a verified clipboard transfer.
+@deal.ensure(COPY_EVIDENCE[1], message="copy clipboard write verified")
+# A successful transfer carries evidence; failure returns None.
+@deal.ensure(COPY_EVIDENCE[0], message="copy receipt or explicit failure")
 # Cut is an explicit Boolean flag.
 @deal.pre(
     window_contracts.WINDOW_COPY_PREDICATES["p_03"],
@@ -167,28 +186,42 @@ def perform_selection_action(
 # tab.
 def _copy_selection(
     self: TransactionWindow, editor: Editor, ranges: list[Range], cut: bool
-) -> bool:
-    """Verify clipboard write and active page before destructive cut."""
-    # Copy needs only the selected native spans; cut still snapshots the
-    # complete document so a reentrant clipboard backend cannot delete
-    # stale offsets after a same-tab edit.
+) -> CopyReceipt | None:
+    """Verify selected bytes and protect the original cut target."""
+    # Copy needs only selected native spans, whereas cut must snapshot the
+    # complete document to detect stale offsets after a same-tab edit.
     before = editor.contents() if cut else None
-    outgoing = normalize(
+    source = (
         selection_bytes(before, ranges) if before is not None
         else b"".join(editor.contents(span) for span in ranges)
     )
-    if not self.clipboard(outgoing).verified:
-        return False
-    if cut:
-        # A clipboard backend may process events while it owns the
-        # clipboard. Never redirect an edit to a newly selected tab.
+    outgoing = normalize(source)
+    written = self.clipboard(outgoing)
+    if (
+        written.verified is not True or written.payload is None
+        or written.payload != outgoing
+        and not (
+            written.windows_newlines
+            and written.payload.replace(b"\r\n", b"\n") == outgoing
+        )
+    ):
+        return None
+    evidence = None
+    if before is not None:
+        # A clipboard backend may process events during a write. A change
+        # of tab, document or selected union invalidates the original cut.
         if (
             self.tabs.currentWidget() is not editor
             or editor.contents() != before
+            or editor.ranges() != ranges
         ):
-            return False
+            return None
         editor.replace_ranges(ranges, b"")
-    return True
+        evidence = CutEvidence(
+            before, editor.contents(),
+            editor.SendScintilla(S.SCI_GETCURRENTPOS),
+        )
+    return CopyReceipt(source, written, evidence)
 
 
 # Origin belongs to the scratchpad tabs.

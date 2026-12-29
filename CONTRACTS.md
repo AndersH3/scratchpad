@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 22 startup and clipboard paste, 2026-12-29)
+## Current contract policy (cycle 23 library descriptor and cut, 2026-12-29)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 61 | 329 | 628 | 31 | 23 | 2 | 1013 |
-| Unresolved shortfalls | 4 | 10 | 9 | 4 | 3 | 0 | 26 |
-| **Total** | 65 | 339 | 637 | 35 | 26 | 2 | 1039 |
+| 15+ target reached | 61 | 329 | 636 | 31 | 23 | 2 | 1021 |
+| Unresolved shortfalls | 3 | 8 | 8 | 3 | 2 | 3 | 24 |
+| **Total** | 64 | 337 | 644 | 34 | 25 | 5 | 1045 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -62,6 +62,21 @@ native enum lookup gains four. Total increases by 30 to 1039 direct
 production/development attachments, with 61 of 65 functions qualifying
 and four remaining shortfalls. Their aggregate gap falls from 40 to 34
 (15%). All previously qualifying functions still meet the target.
+
+Cycle 23 eliminates the five-contract modifier getter by using Python's
+built-in property and operator.attrgetter directly. Its public read-only
+attribute and native object identity remain intact; the precise descriptor
+signature is declared only in the type stub. It is not a newly exempt
+application function. The route's existing modifier-domain precondition
+and original route witnesses remain. Copy/Cut gains nine direct receipt
+postconditions replacing its Boolean check (+8 net); its public command
+outcome remains Boolean. Three independent exception-reason contracts
+strengthen the two enum adapters. The total is 1045 (+6 net), counting
+the five removed getter attachments explicitly. All 61 previously
+qualifying functions still qualify. There are 64 executable named
+functions, three shortfalls instead of four (25% reduction), and the
+aggregate deficit is 21 instead of 34 (38.2% reduction).
+
 
 ## Fifteen-contract target reached
 
@@ -124,7 +139,7 @@ and four remaining shortfalls. Their aggregate gap falls from 40 to 34
 | `scratchpad_specifications.body_matches` | 3 | 11 | 1 | 1 | 0 | 16 |
 | `scratchpad_specifications.content_lines` | 1 | 12 | 1 | 1 | 0 | 15 |
 | `scratchpad_specifications.range_check` | 3 | 11 | 1 | 0 | 0 | 15 |
-| `scratchpad_transactions._copy_selection` | 15 | 4 | 0 | 0 | 0 | 19 |
+| `scratchpad_transactions._copy_selection` | 15 | 12 | 0 | 0 | 0 | 27 |
 | `scratchpad_transactions._paste` | 14 | 11 | 0 | 0 | 0 | 25 |
 | `scratchpad_transactions.perform_selection_action` | 11 | 4 | 0 | 0 | 0 | 15 |
 | `scratchpad_transactions.swap` | 16 | 11 | 0 | 0 | 0 | 27 |
@@ -138,9 +153,8 @@ Further meaningful consolidation is preferable to invented restrictions.
 | Function | Current | Missing to 15 | Limitation |
 |---|---:|---:|---:|
 | `scratchpad.main` | 5 | 10 | Compatibility entry point delegates to contracted startup and the external Qt event loop; arbitrary session state and exit codes cannot be predicted. |
-| `scratchpad_key_helpers.enum_value` | 7 | 8 | Exact integer protocol, built-in result type, native flag bit pattern and effect policy; additional restrictions would not describe the library conversion. |
-| `scratchpad_keys.KeyEvent.modifier_flags` | 5 | 10 | Qt SIP stubs require a typed accessor preserving the original flags; no separate application policy. |
-| `scratchpad_qt.native_enum_member` | 9 | 6 | Native integer-derived and Python enum lookup, exact declared name/alias membership and effect policy; arbitrary extra constraints are unjustified. |
+| `scratchpad_key_helpers.enum_value` | 8 | 7 | Exact integer protocol, native flag bits, underlying integer identity and wrong-payload exception reason; padding would obscure the library conversion. |
+| `scratchpad_qt.native_enum_member` | 11 | 4 | Declared member/alias lookup, native value and distinct missing-name/non-member error reasons; additional arbitrary constraints would be unjustified. |
 
 ## Complete executable inventory
 
@@ -152,17 +166,17 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
 | `scratchpad_editor` | 13 | 13 | 0 | 209 |
 | `scratchpad_geometry_contracts` | 5 | 5 | 0 | 80 |
-| `scratchpad_key_helpers` | 2 | 1 | 1 | 22 |
-| `scratchpad_keys` | 4 | 3 | 1 | 59 |
+| `scratchpad_key_helpers` | 2 | 1 | 1 | 23 |
+| `scratchpad_keys` | 3 | 3 | 0 | 54 |
 | `scratchpad_native_contracts` | 1 | 1 | 0 | 15 |
-| `scratchpad_qt` | 1 | 0 | 1 | 9 |
+| `scratchpad_qt` | 1 | 0 | 1 | 11 |
 | `scratchpad_quality` | 3 | 3 | 0 | 48 |
 | `scratchpad_report_values` | 1 | 1 | 0 | 15 |
 | `scratchpad_reports` | 2 | 2 | 0 | 35 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
-| `scratchpad_transactions` | 4 | 4 | 0 | 86 |
-| **Total** | 65 | 61 | 4 | 1039 |
+| `scratchpad_transactions` | 4 | 4 | 0 | 94 |
+| **Total** | 64 | 61 | 3 | 1045 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -196,42 +210,43 @@ are not Python/source-comment artifacts.
 | `scratchpad_editor_invariants.py` | 0 | 73 | 0 |
 | `scratchpad_geometry.py` | 0 | 0 | 0 |
 | `scratchpad_geometry_contracts.py` | 5 | 71 | 80 |
-| `scratchpad_key_helpers.py` | 2 | 19 | 22 |
-| `scratchpad_keys.py` | 4 | 51 | 59 |
+| `scratchpad_key_helpers.py` | 2 | 20 | 23 |
+| `scratchpad_keys.py` | 3 | 48 | 54 |
 | `scratchpad_native_contracts.py` | 1 | 33 | 15 |
-| `scratchpad_qt.py` | 1 | 7 | 9 |
+| `scratchpad_qt.py` | 1 | 9 | 11 |
 | `scratchpad_quality.py` | 3 | 45 | 48 |
 | `scratchpad_report_values.py` | 1 | 13 | 15 |
 | `scratchpad_reports.py` | 2 | 31 | 35 |
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
 | `scratchpad_specifications.py` | 4 | 54 | 61 |
-| `scratchpad_swap_evidence.py` | 0 | 13 | 0 |
-| `scratchpad_transactions.py` | 4 | 0 | 86 |
+| `scratchpad_swap_evidence.py` | 0 | 22 | 0 |
+| `scratchpad_transactions.py` | 4 | 0 | 94 |
 | `scratchpad_types.py` | 0 | 0 | 0 |
-| `scratchpad_types.pyi` | 5 | 0 | 0 |
+| `scratchpad_types.pyi` | 7 | 0 | 0 |
 | `scratchpad_window_contracts.py` | 0 | 58 | 0 |
 | `scratchpad_window_invariants.py` | 0 | 76 | 0 |
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 21 | 0 | 0 |
 | `tests/test_contract_scope.py` | 15 | 0 | 0 |
 | `tests/test_contracts.py` | 18 | 0 | 0 |
+| `tests/test_copy_contracts.py` | 6 | 0 | 0 |
 | `tests/test_deletion.py` | 17 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
 | `tests/test_mixed_swaps.py` | 3 | 5 | 5 |
 | `tests/test_native_reads.py` | 6 | 0 | 0 |
 | `tests/test_new_contracts.py` | 17 | 0 | 0 |
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
-| `tests/test_qt_compat.py` | 7 | 0 | 0 |
+| `tests/test_qt_compat.py` | 11 | 0 | 0 |
 | `tests/test_quality.py` | 17 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_startup.py` | 6 | 0 | 0 |
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 282 | 755 | 1049 |
+| **Total** | 293 | 764 | 1055 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1039 direct contracts apply to production/development functions.
+1045 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 
@@ -479,6 +494,44 @@ may not impersonate a member. Both helpers declare no external effects.
 These direct checks increase their coverage to seven and nine,
 respectively. The typed modifier accessor and event-loop wrapper remain
 below the target, with no manufactured constraints or exemptions.
+
+### Cycle 23: library modifier descriptor, enum errors and cut evidence
+
+The prior modifier property contained only a cast and returned the
+stored native object. The library's property(attrgetter("modifiers"))
+now implements that immutable attribute with no application getter.
+A type-only generic descriptor protocol expresses class/instance access
+without an untyped or ignored result. The contract-scope audit removes
+the deleted getter, not a still-executable definition. Tests challenge
+the real binding, property identity/read-only behavior and routing.
+
+Native enum lookup now reads Python's declared __members__ table
+directly, preserving aliases and the existing errors for missing or
+non-member names. Two Deal reason validators independently classify
+AttributeError and TypeError. The integer conversion verifies the
+underlying integer via int.__int__ instead of relying on a possibly
+overridden equality or coercion method, and specifies the explicit
+non-integer-payload TypeError. All three new reason predicates have
+valid and invalid witnesses; the earlier seven/nine direct contracts
+are retained or refined rather than duplicated.
+
+Copy and Cut return a transient CopyReceipt internally. The nine
+postconditions separately check the type, verified textual read-back,
+exact selected extent, normalization (including Windows CRLF),
+whether cut evidence is present, its original selected bytes and
+exact remaining native document, and the final caret. The prior
+Boolean predicate is replaced, leaving 27 direct contracts. Copy uses
+only bounded reads and carries no complete document snapshot. Cut
+aborts if the tab, document or selected union changes during clipboard
+write or if the write observation cannot verify the exact normalized
+selected text. A clipboard write may already have occurred before
+the cut is rejected. Cut adds a full post-edit byte snapshot for
+the receipt; nothing is retained across commands. New negative
+witnesses challenge each predicate, and native integration tests
+verify disconnected Unicode/NUL edits, moved selection, contradictory
+write evidence and Windows newline equivalence. No new command,
+external dependency or analyzer exception is introduced.
+
 
 ## Verification
 

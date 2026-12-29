@@ -15,7 +15,7 @@ from scratchpad_keys import ARROWS
 from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
 
 if TYPE_CHECKING:
-    from scratchpad_swap_evidence import PasteReceipt, SwapReceipt
+    from scratchpad_swap_evidence import CopyReceipt, PasteReceipt, SwapReceipt
     from scratchpad_types import EditorState, WindowState
 
 COMMANDS = {name for name, *_ in TOOLBAR_ACTIONS}
@@ -208,7 +208,7 @@ ORIGIN: tuple[Callable[[Origin], bool], ...] = (
 class Mutation(Origin):
     """Boolean outcome or transient successful clipboard edit receipt."""
 
-    result: bool | PasteReceipt | SwapReceipt | None
+    result: bool | CopyReceipt | PasteReceipt | SwapReceipt | None
 
 
 MUTATION: tuple[Callable[[Mutation], bool], ...] = (

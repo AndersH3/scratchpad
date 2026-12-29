@@ -11,7 +11,8 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal, TypedDict, cast
+from operator import attrgetter
+from typing import TYPE_CHECKING, ClassVar, Literal, TypedDict, cast
 
 # Retain the conventional deal.* decorator spelling for Deal's own
 # static checker. The facade delegates directly to the installed library.
@@ -50,6 +51,9 @@ from scratchpad_qt import (
     sip,
 )
 from scratchpad_route_contracts import validate_route as _valid_route
+
+if TYPE_CHECKING:
+    from scratchpad_types import ReadOnlyAccessor
 
 __all__ = [
     "ACTIONS",
@@ -518,24 +522,6 @@ Route = (
 )
 
 
-class _ModifierFlagsChecks(TypedDict):
-    """Typed checks for modifier_flags."""
-
-    p_01: Callable[[object], bool]
-    p_02: Callable[[KeyEvent], bool]
-    p_03: Callable[[KeyEvent, object], bool]
-
-
-_MODIFIER_FLAGS_CHECKS: _ModifierFlagsChecks = {
-    # Flag accessor belongs to a keyboard event record.
-    "p_01": lambda self: isinstance(self, KeyEvent),
-    # Keyboard event record has its stored flag field.
-    "p_02": lambda self: hasattr(self, "modifiers"),
-    # Accessor returns the stored native flag object unchanged.
-    "p_03": lambda self, result: result is cast(object, self.modifiers),
-}
-
-
 @dataclass(frozen=True, slots=True)
 class KeyEvent:
     """Immutable snapshot of the keyboard input and current shortcut state.
@@ -552,37 +538,13 @@ class KeyEvent:
     value: str
     keypad_navigation: bool = False
 
-    @property
-    # Declare the expected exception types for this input domain.
-    @deal.raises()
-    # Declare the allowed effects of this adapter.
-    @deal.has()
-    # Keyboard event record has its stored flag field.
-    @deal.pre(
-        _MODIFIER_FLAGS_CHECKS["p_02"],
-        message="keyboard event record has its stored flag field",
-    )
-    # Flag accessor belongs to a keyboard event record.
-    @deal.pre(
-        _MODIFIER_FLAGS_CHECKS["p_01"],
-        message="flag accessor belongs to a keyboard event record",
-    )
-    # Accessor returns the stored native flag object unchanged.
-    @deal.ensure(
-        _MODIFIER_FLAGS_CHECKS["p_03"],
-        message="accessor returns the stored native flag object unchanged",
-    )
-    # Expose the original Qt modifier representation without conversion or
-    # copying.
-    def modifier_flags(self) -> ModifierFlags:
-        """Read the native flag value through its typed Qt boundary.
-
-        The Qt5 SIP stub's flag wrapper has an incomplete base type;
-        attribute lookup may therefore appear partly unknown to a checker.
-        The stored native value is unchanged, including for invalid
-        inputs deliberately challenged by Deal's preconditions.
-        """
-        return cast(ModifierFlags, self.modifiers)
+    # Use the library's read-only descriptor for the same native field.
+    # The type-only declaration models the descriptor return type so SIP's
+    # incomplete Qt5 wrapper stub does not leak unknown types into routing.
+    if TYPE_CHECKING:
+        modifier_flags: ClassVar[ReadOnlyAccessor[KeyEvent, ModifierFlags]]
+    else:
+        modifier_flags = property(attrgetter("modifiers"))
 
 
 _RoutePre = Callable[[KeyEvent], bool]

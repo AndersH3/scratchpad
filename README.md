@@ -367,7 +367,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 162 test methods, including real Qt/Scintilla integration,
+There are 170 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -414,10 +414,13 @@ edits, and checks the missing-QScintilla diagnostic.
 Cycle 22 tests isolated real startup and native event-loop exit,
 every new startup predicate, native paste receipts and reentrant
 changes, exact integer enum conversion and declared enum membership.
+Cycle 23 exercises the built-in modifier descriptor, enum exception
+reasons and exact Cut/Copy receipt predicates, including reentrant
+selection changes, contradictory clipboard writes and CRLF read-back.
 
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
-platform. All 162 tests also passed under the pinned Qt 6 wheel stack
+platform. All 170 tests also passed under the pinned Qt 6 wheel stack
 on Linux. Offscreen tests do not establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -426,8 +429,8 @@ behavior.
 
 - `scratchpad.py`: native Qt tabbed window and toolbar.
 - `scratchpad_transactions.py`: tab-local clipboard and selection transactions
-  with transient before/after swap evidence.
-- `scratchpad_swap_evidence.py`: immutable swap receipt and byte-level
+  with transient clipboard and native edit evidence.
+- `scratchpad_swap_evidence.py`: immutable copy, cut, paste and swap receipts and byte-level
   contract predicates independent of the native command dispatcher.
 - `scratchpad_editor.py`: native Scintilla editor using the QScintilla QColor overload.
 - `scratchpad_clipboard.py`: stateless native clipboard transfer and
@@ -450,7 +453,7 @@ behavior.
 - `scratchpad_geometry.py`, `scratchpad_specifications.py` and
   `scratchpad_geometry_contracts.py`: shared value types and contracted
   independent byte/geometry specifications.
-- `scratchpad_types.pyi`: type-only structural Qt interfaces.
+- `scratchpad_types.pyi`: type-only structural Qt interfaces and the library descriptor signature.
 - `scratchpad_reports.py`: contracted analyzer-report parsing and validation.
 - `scratchpad_report_values.py`: typed validation of JSON report values.
 - `scratchpad_diagnostics.py`: exact approved Qt diagnostic identity.
@@ -573,13 +576,15 @@ declaration has an explanatory source comment. Project-authored
 source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the binary screenshot is supplied by the project owner. The scope regression
-audits **all 65 executable named production and development functions**:
-61 have at least fifteen contracts; four remain below the requested
-target. There are **1039 individually commented production/development
+audits **all 64 executable named production and development functions**:
+61 have at least fifteen contracts; three remain below the requested
+target. There are **1045 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
-Cycle 22 isolates native startup with 19 direct Deal contracts, adds
-exact native Paste evidence and strengthens the enum adapters.
+Cycle 23 replaces the redundant modifier getter with a read-only
+standard-library descriptor, strengthens enum exception reasons and
+adds exact Cut/Copy evidence. Cycle 22 isolated native startup with
+19 direct contracts and added exact native Paste evidence.
 The legacy main() retains its integer exit-code API. All previously
 qualifying functions still meet the fifteen-contract target. The shortfalls are individually enumerated with
 their count and reason; no artificial padding is used to claim
@@ -597,9 +602,9 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 22 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 162 tests passed using
-native Qt5 and Qt6 offscreen widgets, including the audit of 1039 Deal
+Cycle 23 (local Linux verification): see the latest measured counts in
+[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 170 tests passed using
+native Qt5 and Qt6 offscreen widgets, including the audit of 1045 Deal
 contracts and explicit shortfall checks. The developer-only gate
 runs all five analyzers and reports raw and actionable counts. It permits
 inspection of the explicitly named installed Qt extension modules in

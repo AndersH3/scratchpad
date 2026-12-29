@@ -100,6 +100,7 @@ class _EnumValueChecks(TypedDict):
     p_03: Callable[[Enum | int | ModifierFlags, int], bool]
     p_04: Callable[[Enum | int | ModifierFlags, int], bool]
     p_05: Callable[[Enum | int | ModifierFlags, int], bool]
+    p_06: Callable[[Enum | int | ModifierFlags], bool]
 
 
 _ENUM_VALUE_CHECKS: _EnumValueChecks = {
@@ -110,19 +111,25 @@ _ENUM_VALUE_CHECKS: _EnumValueChecks = {
     "p_02": lambda value, result: is_(type(result), int),
     # Integer-valued enum preserves its supplied payload.
     "p_03": lambda value, result: (
-        not isinstance(value, Enum) or result == cast(object, value.value)
+        not isinstance(value, Enum)
+        or result == int.__int__(cast(int, value.value))
     ),
     # Plain integer input preserves its numeric value.
     "p_04": lambda value, result: (
         not isinstance(value, int)
         or isinstance(value, Enum)
-        or result == value
+        or result == int.__int__(value)
     ),
     # Qt5 combined flags are not Python enums or int subclasses; compare
     # independently with their native integer representation.
     "p_05": lambda value, result: (
         isinstance(value, (Enum, int))
         or result == int(value)
+    ),
+    # The explicit type error classifies a non-integer Python enum payload.
+    "p_06": lambda value: (
+        isinstance(value, Enum)
+        and not isinstance(cast(object, value.value), int)
     ),
 }
 
@@ -131,6 +138,11 @@ _ENUM_VALUE_CHECKS: _EnumValueChecks = {
 @deal.has()
 # Declare the expected exception types for this input domain.
 @deal.raises(TypeError, ValueError, OverflowError)
+# Do not report an integer-valued enum as an unsupported payload.
+@deal.reason(
+    TypeError, _ENUM_VALUE_CHECKS["p_06"],
+    message="enum type error requires a noninteger payload",
+)
 # Integer conversion supports enum or native flag values.
 @deal.pre(
     _ENUM_VALUE_CHECKS["p_01"],

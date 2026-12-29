@@ -35,13 +35,10 @@ REMAINING = {
     # be predicted.
     "scratchpad.main": 5,
     # Exact native enum conversion; no independent application policy.
-    "scratchpad_key_helpers.enum_value": 7,
-    # Qt SIP stubs require a typed accessor preserving the original flags; no
-    # separate application policy.
-    "scratchpad_keys.KeyEvent.modifier_flags": 5,
+    "scratchpad_key_helpers.enum_value": 8,
     # Qt5/Qt6 compatibility lookup; arbitrary extra enum constraints are
     # unjustified.
-    "scratchpad_qt.native_enum_member": 9,
+    "scratchpad_qt.native_enum_member": 11,
 }
 
 # Named policies required to meet at least fifteen direct contracts.

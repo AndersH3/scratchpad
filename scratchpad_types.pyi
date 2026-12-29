@@ -1,13 +1,13 @@
 # Declare structural native interfaces for static type checking only.
 from collections.abc import Callable
-from typing import Protocol
+from typing import Protocol, TypeVar, overload
 
 from scratchpad_clipboard import ClipboardRequest, ClipboardResult
 from scratchpad_core import Range
 from scratchpad_qt import QtWidgets
 
 __all__ = [
-    "ClipboardAccess", "EditorState",
+    "ClipboardAccess", "EditorState", "ReadOnlyAccessor",
     "TransactionWindow", "WindowState",
 ]
 
@@ -51,3 +51,24 @@ class WindowState(TransactionWindow, Protocol):
     def shortcut_toggle(self) -> QtWidgets.QPushButton: ...
 
     editor: EditorState
+
+
+# Type the existing built-in property descriptor with its owner and read value.
+_Owner = TypeVar("_Owner", contravariant=True)
+_Value = TypeVar("_Value", covariant=True)
+
+
+class ReadOnlyAccessor(Protocol[_Owner, _Value]):
+    """Read a library descriptor through an instance, not a new Python getter."""
+
+    # Accessing a property through the class returns the descriptor itself.
+    @overload
+    # Class access preserves the actual property object.
+    def __get__(self, instance: None, owner: type[_Owner]) -> property: ...
+
+    # Instance access returns the exact value produced by the library getter.
+    @overload
+    # Typed instance access preserves the stored value.
+    def __get__(
+        self, instance: _Owner, owner: type[_Owner] | None = None
+    ) -> _Value: ...
