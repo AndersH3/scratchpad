@@ -10,7 +10,7 @@
   connector, browser and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `e239a664c7a66867861708ea98400c8215d01dca157f56b5dba6692b8d40890f`
+  `dc539d1dd50ee1032371f3efde3947d5e08abd792ac401b6114b2a460b0c1654`
 
 ## Scope and provenance
 
@@ -1731,6 +1731,24 @@ combination reached the startup tests but crashed when reading
 `QApplication.arguments()`. The same call failed outside Scratchpad in
 that environment. Ubuntu 26.04 packages PyQt5 5.15.11.
 
+## Per-user Linux installation and graphical login (2026-12-30)
+
+Anders Hellström requested installation and automatic launch at graphical
+login. ChatGPT implemented a Bash installer using Python's standard zipapp
+builder, the pinned Python requirements and the distribution's native
+QScintilla binding. The installed archive includes first-party source,
+credits and license files. The user's copy is built on their machine.
+The installer checks its imports before publishing the executable and the
+two XDG desktop entries. Both menu and login launch the same command.
+
+The AI tested both entries through GLib's desktop application launcher
+in a temporary user environment with spaces and a dollar sign in its
+paths. It also added an ARM64 CI test that installs twice, removes the
+build checkout, runs XDG autostart under a virtual X display, identifies
+the visible Scratchpad window and its executable, and checks uninstall
+and filename collisions. Installation on the owner's physical computer
+requires running the published installer in the owner's login account.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -1809,18 +1827,20 @@ included for context.
 
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
-| `.github/workflows/ubuntu-arm64.yml` | 1881 | `e8bed9b80d1a07eeecf99af30c0c4fa2010a91248e7d61b26d1d5d4e6bccfd13` | `0f3170290d0cb731b233712bb56295ae` |
+| `.github/workflows/ubuntu-arm64.yml` | 2096 | `67a111f42bb0b5519c359f8c59587aff31365ab5de0b327b6332ff93f6b7dc61` | `ebc1ad5943f3310bafe6dd26ff7f272e` |
 | `.github/workflows/windows.yml` | 3046 | `1a4833b7b8cc50a03242c6ea1d384050b409f5798fc65ab009bef43178d07f2f` | `a4954d97f32b45217d180ce827981ab5` |
 | `.gitignore` | 193 | `708ba7520b3a32e3bd16196fa543be6bd610a81e7b18a615b19650c04a5f903d` | `5e7656ea36f0710a2dfa6b105beefd7e` |
 | `CONTRACTS.md` | 45421 | `f780a5308cfa5ab3baffdc1fdfe09ddfe317a8ccc90e1a2808010a770591a1ea` | `37ffd4fd37d93e09c5863be9f20538f6` |
 | `CREDITS.md` | 6861 | `92600622b764ac8c25e18781d8601e9391563b34816b08628d1293494e0e66c6` | `ec6db918bae954704bcd5a266ce487f6` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
 | `NOTES.md` | 50070 | `f1144854337a29e1c3e734785a59f8fb361cddf9d92a71016365406b45121363` | `bbca8166382c659d1d81450a2b7dbb20` |
-| `README.md` | 36483 | `a1e4db828b97dcaadce06530ba080f9e5d562544b8f765924f61c5f8cf95d827` | `4f41436b2e021fecee85f4cb216c8557` |
+| `README.md` | 37642 | `ccb9b9b1d557f8fd7333445cd32e7d8d548758e892b713933f237d6aadf80b2a` | `ce2acf816c0f980d8bc9eede1eef00fa` |
 | `STATIC_ANALYSIS.md` | 92052 | `33aef542b67da5127e7ae87a3efba53cc6c69d6cee2fdee1f31b1b7af5c63a14` | `862abfed0cca9bb8b13efc61d13d8bfa` |
 | `assets/scratchpad-zoom.png` | 35724 | `1d5b71965147f0e98c91ada42b766dd83d95b19097984968200f4a4d283573a7` | `9e7cb2145be6fd88406dd4df13b94bc4` |
 | `assets/scratchpad.png` | 96113 | `acbcc351849a0adbe834f832be446e1cad24020885645c4688c2f1e8b66ee518` | `72d47f595b3c83f2e7a87183b0b0ad9e` |
 | `build-windows.cmd` | 1209 | `087563211cf02c220d261d2fe698e9b644c18a550acf71db3cd11b62b7943a42` | `fd1f413a3714ed8ba07a0128e56f3c0d` |
+| `install-linux.sh` | 4141 | `9ea3a12247cccbe2f88603522a47475d134c99dc7463982d937dd654fa913d1d` | `49a3a58de1a0e62852f3e350286a80aa` |
+| `packaging/linux/io.github.AndersH3.Scratchpad.desktop` | 360 | `fd57ac2b7c86513ea6d50141e33927ca3795f40e3197f82b068eb8fb974a7502` | `44f78db9112a87caa1e206a5e1696dd7` |
 | `prospector-all-files.yaml` | 167 | `7e42ccbbf4b2beafbb965e78aabfb9e4af396b1c27d1428f2227da9d8f0bad29` | `8f425a01fb4ffecdb5aeec6de833d646` |
 | `prospector-native-qt.yaml` | 447 | `0d5b16cdb55e8c0a0b35b4364ec02cf9b4e14964a4c58e50ef41fc18f7da0eea` | `f4c6e8a8c47a204275bfcd94b2819b5f` |
 | `requirements-dev.txt` | 377 | `016b216229f1e7f273e34c26f24e9063453afd1c8a6f9f3b1bf5bfcf6ea5bf72` | `c168fabb66547f4628ca58593ed47d8f` |
@@ -1858,6 +1878,7 @@ included for context.
 | `scratchpad_zoom.py` | 7441 | `e9c41c440e84d14766d24209984a84ec5c9ae92302fa6be95010c8711aabe955` | `8a4b4132b85b3fd82cf4f355f4254750` |
 | `setup-windows.cmd` | 1589 | `492cd6860114069461a2eb44e66b4f6d61d38c7c9c6294b51a0809e702ee37a9` | `d427b0c9b40b6535f8bf7b2a746612e1` |
 | `tests/__init__.py` | 132 | `95fda5cafebd56f3ce8dda0093c8039d75408801511202416da1736843d865f9` | `ea079ec7dd835b414bcc1bac3de2e37f` |
+| `tests/test-linux-install.sh` | 2574 | `39f374b24de8dc19087669c18c2daae0e526aa8ec4979bcab80ec7390db87564` | `7b92bc8e9a81775f72ad0569db115a5e` |
 | `tests/test_clipboard.py` | 17407 | `124a12e00561d04833b04dd0e83b6ed5dd40df4f5667b6698ed5d7af717e4352` | `a543b499ead181e2a18192b896dba997` |
 | `tests/test_contract_scope.py` | 18129 | `2a662dd8dd7afc7cd30f49633b2305298c156fecde4f742d0241192a2cc03b53` | `d76da2405e8c518ee101ef75e4945210` |
 | `tests/test_contracts.py` | 32659 | `9f1f3c973cc9a3d99b10745b567155905c051194d21de21841804792044a8bc1` | `814dbd4458468868b56e4aef19407979` |
