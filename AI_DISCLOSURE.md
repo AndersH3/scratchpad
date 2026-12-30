@@ -3,14 +3,14 @@
 # AI disclosure — Scratchpad
 
 - Project: [AndersH3/scratchpad](https://github.com/AndersH3/scratchpad)
-- Date of this revision: 2026-12-29 (UTC)
+- Date of this revision: 2026-12-30 (UTC)
 - AI systems: Google Gemini (original design and ZIP generation; exact
   model/version unknown), and OpenAI ChatGPT (GPT-6.2, subsequent
   implementation and this disclosure), with a Python shell, GitHub
   connector, browser and web research tools.
 - Requested and directed by: Anders Hellström (repository owner).
 - Starting Git revision:
-  `6bdfade3f920f2cc7dbe8ba78376b2fe282e1d5885266de7ea780fd87a3271b0`
+  `e239a664c7a66867861708ea98400c8215d01dca157f56b5dba6692b8d40890f`
 
 ## Scope and provenance
 
@@ -1706,6 +1706,31 @@ Raw counts 1/0/0/0/1; zero actionable findings. Pylint raw score
 invocations did not select the project virtual environment; the
 correctly configured targeted and final full checks were clean.
 
+## Python 3.14 startup on Ubuntu ARM64 (2026-12-30)
+
+Anders Hellström supplied the failing Ubuntu 26.04 ARM64 traceback.
+ChatGPT reproduced the import failure on Linux x86-64 with CPython 3.14.3
+and QScintilla 2.14.1 in separate Qt 5 and Qt 6 environments. The AI
+moved installation of the native-modifier property to the point after
+the slotted dataclass has been created and explicitly initialized the
+property name. The getter returns the same native flag object. The
+regression test exercises frozen field assignment and the slotted instance
+layout alongside the previous alias and routing checks.
+
+The AI also updated the Ubuntu installation instructions and dependency
+error, and added a GitHub Actions matrix for Ubuntu 26.04 ARM64. Each job
+checks the selected APT binding and Python minor version before running the
+offscreen suite. The local verification used real native widgets and Deal
+4.24.6. All 187 tests passed with CPython 3.14.3 on PyQt5 5.15.11
+(Qt 5.15.18) and on PyQt6 6.12.2 (Qt 6.12.1), and with Debian's Python
+3.13.5 and system PyQt5. The tests include startup, the Qt event loop and
+the existing contract audit. The AI had no interactive session on computer2.
+
+A separate exploratory run with the PyPI PyQt5 5.15.13 / Qt 5.15.19 wheel
+combination reached the startup tests but crashed when reading
+`QApplication.arguments()`. The same call failed outside Scratchpad in
+that environment. Ubuntu 26.04 packages PyQt5 5.15.11.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -1784,13 +1809,14 @@ included for context.
 
 | Relative path | Bytes | SHA-256 | MD5 |
 |---|---:|---|---|
+| `.github/workflows/ubuntu-arm64.yml` | 1881 | `e8bed9b80d1a07eeecf99af30c0c4fa2010a91248e7d61b26d1d5d4e6bccfd13` | `0f3170290d0cb731b233712bb56295ae` |
 | `.github/workflows/windows.yml` | 3046 | `1a4833b7b8cc50a03242c6ea1d384050b409f5798fc65ab009bef43178d07f2f` | `a4954d97f32b45217d180ce827981ab5` |
 | `.gitignore` | 193 | `708ba7520b3a32e3bd16196fa543be6bd610a81e7b18a615b19650c04a5f903d` | `5e7656ea36f0710a2dfa6b105beefd7e` |
 | `CONTRACTS.md` | 45421 | `f780a5308cfa5ab3baffdc1fdfe09ddfe317a8ccc90e1a2808010a770591a1ea` | `37ffd4fd37d93e09c5863be9f20538f6` |
 | `CREDITS.md` | 6861 | `92600622b764ac8c25e18781d8601e9391563b34816b08628d1293494e0e66c6` | `ec6db918bae954704bcd5a266ce487f6` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
 | `NOTES.md` | 50070 | `f1144854337a29e1c3e734785a59f8fb361cddf9d92a71016365406b45121363` | `bbca8166382c659d1d81450a2b7dbb20` |
-| `README.md` | 36255 | `eea7acd3bd92dcd68d5c496d3b28ecc915f167e5ed55d6167da399d736d0b586` | `daa4ddc5b7aaffa547db3cb8c1022990` |
+| `README.md` | 36483 | `a1e4db828b97dcaadce06530ba080f9e5d562544b8f765924f61c5f8cf95d827` | `4f41436b2e021fecee85f4cb216c8557` |
 | `STATIC_ANALYSIS.md` | 92052 | `33aef542b67da5127e7ae87a3efba53cc6c69d6cee2fdee1f31b1b7af5c63a14` | `862abfed0cca9bb8b13efc61d13d8bfa` |
 | `assets/scratchpad-zoom.png` | 35724 | `1d5b71965147f0e98c91ada42b766dd83d95b19097984968200f4a4d283573a7` | `9e7cb2145be6fd88406dd4df13b94bc4` |
 | `assets/scratchpad.png` | 96113 | `acbcc351849a0adbe834f832be446e1cad24020885645c4688c2f1e8b66ee518` | `72d47f595b3c83f2e7a87183b0b0ad9e` |
@@ -1815,9 +1841,9 @@ included for context.
 | `scratchpad_geometry.py` | 647 | `7807da9b2e427ab5920aaf1c793a426ff7a5b3add977b57d657d1900caec37dc` | `9d5bf625a1130d228ae1d3626015cbd1` |
 | `scratchpad_geometry_contracts.py` | 24200 | `80654ca150b62228b635695339d908288ebb31ab2d3cd87e764a7bdae5541cfa` | `8c2980d81194d8ff88812b78513036ed` |
 | `scratchpad_key_helpers.py` | 15694 | `48ec9995cd2e2694439c549fb41e50c2de73f4c9b9d70de0c99208ace25471d2` | `1cfe04e9218ebb08d4a5c7e20b4499fc` |
-| `scratchpad_keys.py` | 32275 | `1d4213b0768fc5e42e5f77b818e5b24d55b03aba5d060d09e82175cbf52cf93e` | `7f55d46a33de3370327a69fbb663922e` |
+| `scratchpad_keys.py` | 32431 | `751c7057aa797078f7c92446bab81fc37f47256d2aaa86d9fff9cde4cc3c8735` | `bafa2be58fed29aaa5488d3f654b6a8c` |
 | `scratchpad_native_contracts.py` | 11763 | `4a2f4335283348c3fc185c64acbc17570eb8c6d0c59362517e3297d01c1c3abc` | `7f5bc4eb51322a5dd5b85bd8441c3d4a` |
-| `scratchpad_qt.py` | 9683 | `57d8c62444943bfbe0ac2e8a74408c77038f9843c2cf33ee5b02510c337ff9f3` | `d2002df7c06abe82b23254f396d77491` |
+| `scratchpad_qt.py` | 9754 | `9159f5ecfaed3bd54d693ae5a72482cf561e75df530c69aee9e72aec8d297a39` | `4719d70cbd5c36d9859488592db33d49` |
 | `scratchpad_quality.py` | 18363 | `1d406f497e5b4ddab4b410db3a5392f1e3c947366e4a48684cb3d958297cd95c` | `b5dac77845c60af7fe6aeb369fb498d9` |
 | `scratchpad_report_values.py` | 6594 | `86b23749f014e7c8701fe638a0d72426ff0b7e36ee93fd37305da353f2a286cf` | `e77f5f4fb6e5cc0b4e97e91bd16098f4` |
 | `scratchpad_reports.py` | 15328 | `ad83e201303fda47ee9f6ac36f4e24f4736994b09254a1a9cb26a7e72da8afe2` | `773b1bd3f4a0da0824e9dcb45f6eb1a7` |
@@ -1842,7 +1868,7 @@ included for context.
 | `tests/test_native_reads.py` | 5451 | `651f866f451413d106397d23640db884d8a04cf506b0a641e421be37e36628ea` | `207495beca5a53f9e3c07ec326ebe4c9` |
 | `tests/test_new_contracts.py` | 22317 | `55d010b63ac55673d27422650eea75e787bfd5a0c07104d07906fb64501934df` | `43b95733c5040e85ff2a599d601761c0` |
 | `tests/test_paste_contracts.py` | 5232 | `ef18c343c0455a1e30a8abdb24b66101bd06520f1f480681501ef55af250bf51` | `83cec3899e745fcdea6eae40f96dafb0` |
-| `tests/test_qt_compat.py` | 12406 | `3e39e01bf281208492475a6ccff76ee0e74bdb1fb81a8f53600ababae79e0555` | `0fea36389f23d1bae93368f12557f8a4` |
+| `tests/test_qt_compat.py` | 12669 | `077538a564f61f3ed9831b280bf67ba907066beef8ceef2a56d69cbfd93e64aa` | `4c44efbf2cf3eb37ef52f957bc6e3a91` |
 | `tests/test_quality.py` | 17684 | `ae0890aa8a38a11be0eab69d33c8420760d63c1ae9206d4148a7d7d05e44d817` | `cd9b38e9023cf41bded7f1b2c1bf0c8c` |
 | `tests/test_scratchpad.py` | 25209 | `66bfaed131e72198067e35c55f7b6e1b3fe855fde1914f88940c604d20945173` | `00fbb8b3c6ffc587f139670ba5758013` |
 | `tests/test_startup.py` | 8826 | `5f531363818d67dcb00aa1e5de4e0cb6fe658f53587065397aca2fe95273cfe7` | `ffc0a987625ac242fef44263b2e678fb` |

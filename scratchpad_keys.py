@@ -538,13 +538,17 @@ class KeyEvent:
     value: str
     keypad_navigation: bool = False
 
-    # Use the library's read-only descriptor for the same native field.
-    # The type-only declaration models the descriptor return type so SIP's
-    # incomplete Qt5 wrapper stub does not leak unknown types into routing.
+    # Describe the public alias to type checkers without adding a field.
     if TYPE_CHECKING:
         modifier_flags: ClassVar[ReadOnlyAccessor[KeyEvent, ModifierFlags]]
-    else:
-        modifier_flags = property(attrgetter("modifiers"))
+
+
+# CPython 3.14.3 inspects inline property getters for Python closures when
+# creating slots. Install the C-level getter on the finished class and give
+# the descriptor the same name it would receive in the class body.
+if not TYPE_CHECKING:
+    KeyEvent.modifier_flags = property(attrgetter("modifiers"))
+    KeyEvent.modifier_flags.__set_name__(KeyEvent, "modifier_flags")
 
 
 _RoutePre = Callable[[KeyEvent], bool]

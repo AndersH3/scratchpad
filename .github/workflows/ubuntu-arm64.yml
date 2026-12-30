@@ -1,0 +1,55 @@
+# Exercise the distribution's CPython 3.14 and QScintilla bindings on ARM64.
+name: Ubuntu ARM64 verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scratchpad:
+    name: Python 3.14 / Qt ${{ matrix.qt }}
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        qt: [5, 6]
+    steps:
+      # This repository uses 64-character Git object IDs. Initialize checkout
+      # with the event's object format, as in the Windows workflow.
+      - name: Select Git object format
+        run: |
+          if [[ ${#GITHUB_SHA} == 64 ]]; then
+            echo GIT_DEFAULT_HASH=sha256 >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Install system QScintilla and project requirements
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-venv python3-pyqt${{ matrix.qt }}.qsci
+          /usr/bin/python3 -m venv --system-site-packages .venv
+          .venv/bin/python -m pip install -r requirements.txt
+      - name: Verify selected binding and run the full suite
+        env:
+          EXPECTED_BINDING: PyQt${{ matrix.qt }}
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          .venv/bin/python - <<'PY'
+          import os
+          import sys
+          from scratchpad_qt import Qsci
+
+          print(sys.version, Qsci.__name__, Qsci.QSCINTILLA_VERSION_STR)
+          assert sys.version_info[:2] == (3, 14), sys.version
+          assert Qsci.__name__ == os.environ["EXPECTED_BINDING"] + ".Qsci", Qsci.__name__
+          PY
+          .venv/bin/python -m unittest discover -s tests -v

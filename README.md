@@ -96,28 +96,30 @@ Use a physical Windows 11 desktop to additionally check keypad arrows with
 Num Lock on and off, AltGr, focus switching and multiline clipboard
 exchanges with another Windows application.
 
-## Run on Debian 13
+## Run on Ubuntu 26.04 (including ARM64) or Debian 13
 
-Use Debian's native QScintilla binding and a virtual environment with access to
-system packages. Deal is now a required runtime dependency; the version used
-in regression testing is pinned in `requirements.txt`.
-
-For the Qt 5 installation already tested on Debian 13:
+From the repository directory, install one native QScintilla binding and use
+the distribution's Python to create the virtual environment. For Qt 5,
+including on an Ubuntu ARM64 desktop:
 
 ```bash
 sudo apt install python3-pyqt5.qsci python3-venv qtwayland5
 /usr/bin/python3 -m venv --system-site-packages .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -c 'from PyQt5 import Qsci; print(Qsci.QSCINTILLA_VERSION_STR)'
 .venv/bin/python scratchpad.py
 ```
 
-For a complete Qt 6 setup, install `python3-pyqt6.qsci` and (for Wayland)
-`qt6-wayland` instead of the corresponding Qt 5 packages. The application
-prefers Qt 6 if its QScintilla binding is present; otherwise it uses Qt 5.
+For Qt 6, use `python3-pyqt6.qsci` and (for Wayland) `qt6-wayland`
+in the install command and `from PyQt6 import Qsci` in the import check.
+Ubuntu supplies the QScintilla bindings in Universe. Scratchpad prefers Qt 6
+if its QScintilla binding is present and uses Qt 5 otherwise.
 Do not mix the two bindings in one process. Python 3.10 or newer is needed
 for the standard-library APIs and type syntax used here.
 
-The virtual environment avoids modifying Debian's system Python packages.
+An existing `--system-site-packages` environment picks up the APT-installed
+binding. The [Ubuntu ARM64 workflow](.github/workflows/ubuntu-arm64.yml)
+exercises the system Python 3.14 and each Qt binding offscreen.
 No Textadept/SciTE installation, compiler, editor-source fork, web engine or
 additional Python package is needed beyond Deal and the GUI dependencies
 (on Python 3.10/3.11, requirements also installs typing-extensions for
