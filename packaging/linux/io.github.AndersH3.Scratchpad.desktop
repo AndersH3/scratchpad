@@ -1,0 +1,10 @@
+# Desktop menu and graphical-session autostart entry for the per-user install.
+[Desktop Entry]
+Type=Application
+Name=Scratchpad
+Comment=Edit temporary text and swap selections with the clipboard
+Exec=/bin/sh -c "exec ~/.local/bin/scratchpad"
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;
+X-Scratchpad-Installer=AndersH3/scratchpad

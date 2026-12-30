@@ -96,7 +96,36 @@ Use a physical Windows 11 desktop to additionally check keypad arrows with
 Num Lock on and off, AltGr, focus switching and multiline clipboard
 exchanges with another Windows application.
 
-## Run on Ubuntu 26.04 (including ARM64) or Debian 13
+## Install on Ubuntu or Debian and start at login
+
+From the checkout, run the installer as your **desktop user**:
+
+```bash
+./install-linux.sh
+```
+
+On a fresh system, first install `python3-venv` and one native QScintilla
+binding as described below. The installer uses the distribution's
+`/usr/bin/python3`. It builds `~/.local/bin/scratchpad` with the application
+and its pinned Python requirements. The installed command can run from any
+directory, including after the checkout or its virtual environment is moved.
+
+Open **Scratchpad** from the applications menu or run
+`~/.local/bin/scratchpad` to start it immediately. At each subsequent
+graphical login, MATE or XFCE starts it through the per-user
+`~/.config/autostart/io.github.AndersH3.Scratchpad.desktop` entry.
+The menu entry is in `~/.local/share/applications/`. Custom
+`XDG_CONFIG_HOME` and `XDG_DATA_HOME` settings take precedence.
+
+To update, pull the new revision and run `./install-linux.sh` again.
+To disable only login startup, use your desktop's **Startup Applications**
+settings. To uninstall the command and both entries, run:
+
+```bash
+./install-linux.sh --uninstall
+```
+
+## Run from the checkout on Ubuntu 26.04 (including ARM64) or Debian 13
 
 From the repository directory, install one native QScintilla binding and use
 the distribution's Python to create the virtual environment. For Qt 5,
