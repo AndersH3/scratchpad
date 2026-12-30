@@ -6,7 +6,7 @@ import builtins
 import runpy
 import unittest
 from collections.abc import Callable
-from dataclasses import fields
+from dataclasses import FrozenInstanceError, fields
 from enum import Enum
 from pathlib import Path
 from typing import cast
@@ -91,7 +91,8 @@ class QtCompatibilityTests(unittest.TestCase):
             patch("builtins.__import__", side_effect=missing),
             self.assertRaisesRegex(
                 ImportError,
-                r"python3-qscintilla-qt6.*cannot import Qsci"
+                r"python3-qscintilla-qt6.*Ubuntu.*python3-pyqt5\.qsci"
+                + r".*python3-pyqt6\.qsci.*cannot import Qsci"
                 + r".*No module named PyQt5",
             ),
         ):
@@ -155,11 +156,15 @@ class QtCompatibilityTests(unittest.TestCase):
                     (Qt.FocusPolicy, "NoFocus"), STRONG_FOCUS,
                 )
 
-    # The native modifier is the actual stored SIP/Enum value, not a copy.
+    # Exercise the frozen, slotted event with a real combined Qt modifier.
     def test_builtin_modifier_descriptor_preserves_event_field(self) -> None:
-        """Use a read-only library property without a Python getter."""
+        """A slotted event exposes the original flags as a read-only view."""
         flags = cast(ModifierFlags, Mod.ControlModifier | Mod.ShiftModifier)
         event = KeyEvent(65, flags, True, False, "a")
+        self.assertFalse(hasattr(event, "__dict__"))
+        self.assertRaises(
+            FrozenInstanceError, setattr, event, "modifiers", NO_MODIFIER
+        )
         self.assertIs(event.modifier_flags, flags)
         descriptor = KeyEvent.modifier_flags
         self.assertIsInstance(descriptor, property)

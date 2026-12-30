@@ -31,7 +31,8 @@ else:
             raise ImportError(
                 "Scratchpad needs PyQt6 + QScintilla or PyQt5 + QScintilla. "
                 + "On Fedora/SecureBlue install python3-qscintilla-qt6; "
-                + "on Debian install python3-pyqt5.qsci. "
+                + "on Ubuntu (including ARM64) or Debian install "
+                + "python3-pyqt5.qsci or python3-pyqt6.qsci. "
                 + f"Qt6 import: {qt6_error}; Qt5 import: {qt5_error}"
             ) from qt5_error
 
