@@ -5,13 +5,13 @@
 import io
 import json
 import re
-import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from scratchpad_process import ProcessResult
 from scratchpad_quality import (
     ANALYZERS,
     NATIVE_QT_MODULES,
@@ -276,8 +276,8 @@ class QualityTests(unittest.TestCase):
         for index, analyzer in enumerate(ANALYZERS):
             with self.subTest(tool=analyzer.name):
                 reports = [
-                    subprocess.CompletedProcess(
-                        [entry.name],
+                    ProcessResult(
+                        (entry.name,),
                         2 if i == index else 0,
                         output,
                         "",
@@ -288,7 +288,7 @@ class QualityTests(unittest.TestCase):
                 ]
                 with (
                     patch(
-                        "scratchpad_quality.subprocess.run",
+                        "scratchpad_quality.run_python_module",
                         side_effect=reports,
                     ) as runner,
                     redirect_stdout(io.StringIO()),
@@ -317,8 +317,8 @@ class QualityTests(unittest.TestCase):
         for extra in (False, True):
             outputs = valid_reports([item, item] if extra else [item], flake8)
             reports = [
-                subprocess.CompletedProcess(
-                    [entry.name],
+                ProcessResult(
+                    (entry.name,),
                     entry.finding_status if raw else 0,
                     output,
                     "",
@@ -333,7 +333,7 @@ class QualityTests(unittest.TestCase):
                 self.subTest(extra=extra),
                 patch("scratchpad_quality.callback_line", return_value=line),
                 patch(
-                    "scratchpad_quality.subprocess.run", side_effect=reports
+                    "scratchpad_quality.run_python_module", side_effect=reports
                 ),
                 redirect_stdout(out),
             ):
@@ -414,7 +414,7 @@ class QualityTests(unittest.TestCase):
     def test_execution_failure_still_runs_other_analyzers(self) -> None:
         """A launch or decoding failure never skips subsequent tools."""
         reports = [
-            subprocess.CompletedProcess([entry.name], 0, output, "")
+            ProcessResult((entry.name,), 0, output, "")
             for entry, output in zip(ANALYZERS, valid_reports([]), strict=True)
         ]
         for failure in (
@@ -424,7 +424,7 @@ class QualityTests(unittest.TestCase):
             with (
                 self.subTest(error=failure),
                 patch(
-                    "scratchpad_quality.subprocess.run",
+                    "scratchpad_quality.run_python_module",
                     side_effect=[failure, *reports[1:]],
                 ) as runner,
                 redirect_stdout(io.StringIO()) as out,
@@ -439,9 +439,9 @@ class QualityTests(unittest.TestCase):
     # boundary.
     def test_direct_tool_run_rejects_malformed_record(self) -> None:
         """A non-object Ruff diagnostic is not interpreted as clean."""
-        result = subprocess.CompletedProcess(["ruff"], 0, "[null]", "")
+        result = ProcessResult(("ruff",), 0, "[null]", "")
         with (
-            patch("scratchpad_quality.subprocess.run", return_value=result),
+            patch("scratchpad_quality.run_python_module", return_value=result),
             redirect_stdout(io.StringIO()) as out,
             redirect_stderr(io.StringIO()) as err,
         ):

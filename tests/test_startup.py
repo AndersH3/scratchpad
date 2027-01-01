@@ -2,7 +2,6 @@
 """Test the graphical startup boundary in fresh Python subprocesses."""
 
 import os
-import subprocess
 import sys
 import unittest
 from collections.abc import Sequence
@@ -25,6 +24,7 @@ from scratchpad import (
     main,
     start_application,
 )
+from scratchpad_process import run_python_module
 from tests.test_contracts import introspection_api, validate_result
 from tests.widget_fixture import MemoryClipboard
 
@@ -197,20 +197,20 @@ class StartupTests(unittest.TestCase):
     # Both success and each negative startup predicate execute in the child.
     def test_startup_native_process_and_witnesses(self) -> None:
         """Complete the startup checks and propagate native exit status."""
-        child = subprocess.run(
-            [sys.executable, "-m", "tests.test_startup", "startup"],
-            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-            capture_output=True, text=True, timeout=30, check=False,
+        child = run_python_module(
+            "tests.test_startup", ("startup",),
+            Path(__file__).resolve().parents[1],
+            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"}, timeout=30,
         )
         self.assertEqual(child.returncode, 17, child.stdout + child.stderr)
 
     # The compatibility entry point keeps its integer exit-code behavior.
     def test_main_uses_native_launch_and_event_loop(self) -> None:
         """Existing callers still receive the actual Qt exit status."""
-        child = subprocess.run(
-            [sys.executable, "-m", "tests.test_startup", "main"],
-            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-            capture_output=True, text=True, timeout=30, check=False,
+        child = run_python_module(
+            "tests.test_startup", ("main",),
+            Path(__file__).resolve().parents[1],
+            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"}, timeout=30,
         )
         self.assertEqual(child.returncode, 23, child.stdout + child.stderr)
 

@@ -8,7 +8,7 @@ import string
 from collections.abc import Callable
 from enum import Enum
 from operator import index, is_
-from typing import TypedDict, cast
+from typing import cast
 
 import scratchpad_contracts as deal
 from scratchpad_qt import NO_MODIFIER, Key, Mod, ModifierFlags, S
@@ -95,46 +95,43 @@ TOOLBAR_ACTIONS = (
 )
 
 
-class _EnumValueChecks(TypedDict):
-    """Typed checks for enum_value."""
-
-    p_01: Callable[[object], bool]
-    p_02: Callable[[Enum | int | ModifierFlags, object], bool]
-    p_03: Callable[[Enum | int | ModifierFlags, int], bool]
-    p_04: Callable[[Enum | int | ModifierFlags, int], bool]
-    p_05: Callable[[Enum | int | ModifierFlags, int], bool]
-    p_06: Callable[[Enum | int | ModifierFlags], bool]
-
-
-_ENUM_VALUE_CHECKS: _EnumValueChecks = {
+# Fixed-order immutable predicate table; each slot retains its signature.
+_ENUM_VALUE_CHECKS: tuple[
+    Callable[[object], bool],
+    Callable[[Enum | int | ModifierFlags, object], bool],
+    Callable[[Enum | int | ModifierFlags, int], bool],
+    Callable[[Enum | int | ModifierFlags, int], bool],
+    Callable[[Enum | int | ModifierFlags, int], bool],
+    Callable[[Enum | int | ModifierFlags], bool],
+] = (
     # Integer conversion supports enum or native flag values.
-    "p_01": lambda value: isinstance(value, (Enum, int, ModifierFlags)),
+    lambda value: isinstance(value, (Enum, int, ModifierFlags)),
     # A canonical lookup key is an exact built-in integer, never a bool
     # or the original enum/int subclass.
-    "p_02": lambda value, result: is_(type(result), int),
+    lambda value, result: is_(type(result), int),
     # Integer-valued enum preserves its supplied payload.
-    "p_03": lambda value, result: (
+    lambda value, result: (
         not isinstance(value, Enum)
         or result == int.__int__(cast(int, value.value))
     ),
     # Plain integer input preserves its numeric value.
-    "p_04": lambda value, result: (
+    lambda value, result: (
         not isinstance(value, int)
         or isinstance(value, Enum)
         or result == int.__int__(value)
     ),
     # Qt5 combined flags are not Python enums or int subclasses; compare
     # independently with their native integer representation.
-    "p_05": lambda value, result: (
+    lambda value, result: (
         isinstance(value, (Enum, int))
         or result == int(value)
     ),
     # The explicit type error classifies a non-integer Python enum payload.
-    "p_06": lambda value: (
+    lambda value: (
         isinstance(value, Enum)
         and not isinstance(cast(object, value.value), int)
     ),
-}
+)
 
 
 # Conversion does not need I/O or modification of global state.
@@ -143,32 +140,32 @@ _ENUM_VALUE_CHECKS: _EnumValueChecks = {
 @deal.raises(TypeError, ValueError, OverflowError)
 # Do not report an integer-valued enum as an unsupported payload.
 @deal.reason(
-    TypeError, _ENUM_VALUE_CHECKS["p_06"],
+    TypeError, _ENUM_VALUE_CHECKS[5],
     message="enum type error requires a noninteger payload",
 )
 # Integer conversion supports enum or native flag values.
 @deal.pre(
-    _ENUM_VALUE_CHECKS["p_01"],
+    _ENUM_VALUE_CHECKS[0],
     message="integer conversion supports enum or native flag values",
 )
 # Qt5 combined flags retain the integer bit pattern exposed by Qt.
 @deal.ensure(
-    _ENUM_VALUE_CHECKS["p_05"],
+    _ENUM_VALUE_CHECKS[4],
     message="native combined flags preserve their numeric value",
 )
 # Plain integer input preserves its numeric value.
 @deal.ensure(
-    _ENUM_VALUE_CHECKS["p_04"],
+    _ENUM_VALUE_CHECKS[3],
     message="plain integer input preserves its numeric value",
 )
 # Integer-valued enum preserves its supplied payload.
 @deal.ensure(
-    _ENUM_VALUE_CHECKS["p_03"],
+    _ENUM_VALUE_CHECKS[2],
     message="integer-valued enum preserves its supplied payload",
 )
 # Converted key representation is integer-valued.
 @deal.ensure(
-    _ENUM_VALUE_CHECKS["p_02"],
+    _ENUM_VALUE_CHECKS[1],
     message="converted key representation is integer-valued",
 )
 # Normalize Qt5 flags and Qt6 enum values to integer lookup keys.
@@ -242,44 +239,41 @@ _PLAIN = (NO_MODIFIER, Mod.ShiftModifier)
 _EMULATED_ALTGR = (_ALTGR, _ALTGR | Mod.ShiftModifier)
 
 
-class _ShortcutChecks(TypedDict):
-    """Typed checks for _shortcut."""
-
-    p_01: Callable[[object, object], bool]
-    p_02: Callable[[object, object], bool]
-    p_03: Callable[[int, ModifierFlags, object], bool]
-    p_04: Callable[[int, ModifierFlags, str | None], bool]
-    p_05: Callable[[int, ModifierFlags, str | None], bool]
-    p_06: Callable[[int, ModifierFlags, str | None], bool]
-    p_07: Callable[[int, ModifierFlags, str | None], bool]
-    p_08: Callable[[int, ModifierFlags, str | None], bool]
-    p_09: Callable[[int, ModifierFlags, str | None], bool]
-    p_10: Callable[[int, ModifierFlags, str | None], bool]
-    p_11: Callable[[int, ModifierFlags, str | None], bool]
-    p_12: Callable[[int, ModifierFlags, str | None], bool]
-    p_13: Callable[[int, ModifierFlags, str | None], bool]
-    p_14: Callable[[int, ModifierFlags, str | None], bool]
-
-
-_SHORTCUT_CHECKS: _ShortcutChecks = {
+# Fixed-order immutable predicate table; each slot retains its signature.
+_SHORTCUT_CHECKS: tuple[
+    Callable[[object, object], bool],
+    Callable[[object, object], bool],
+    Callable[[int, ModifierFlags, object], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+    Callable[[int, ModifierFlags, str | None], bool],
+] = (
     # Logical shortcut key is represented by an integer.
-    "p_01": lambda key, modifiers: isinstance(key, int),
+    lambda key, modifiers: isinstance(key, int),
     # Shortcut modifiers use Qt flag representation.
-    "p_02": lambda key, modifiers: isinstance(modifiers, ModifierFlags),
+    lambda key, modifiers: isinstance(modifiers, ModifierFlags),
     # Shortcut lookup returns action name or absent sentinel.
-    "p_03": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         result is None or isinstance(result, str)
     ),
     # A recognized action is drawn from the declared command table.
-    "p_04": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         result is None or result in SHORTCUTS.values()
     ),
     # An unmapped combination has no shortcut.
-    "p_05": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (enum_value(key), enum_value(modifiers)) in SHORTCUTS or result is None
     ),
     # Cut must resolve only from its exact keyboard combination.
-    "p_06": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (result == "cut")
         == (
             key == Key.Key_X
@@ -287,7 +281,7 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
         )
     ),
     # Copy must resolve only from its exact keyboard combination.
-    "p_07": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (result == "copy")
         == (
             key == Key.Key_C
@@ -295,7 +289,7 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
         )
     ),
     # Paste must resolve only from its exact keyboard combination.
-    "p_08": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (result == "paste")
         == (
             key == Key.Key_V
@@ -303,7 +297,7 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
         )
     ),
     # Delete selected must resolve only from its exact keyboard combination.
-    "p_09": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (result == "delete_selected")
         == (
             key == Key.Key_Delete
@@ -311,7 +305,7 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
         )
     ),
     # Backspace must resolve only from its exact keyboard combination.
-    "p_10": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (result == "backspace")
         == (
             key == Key.Key_Backspace
@@ -319,7 +313,7 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
         )
     ),
     # Select all must resolve only from its exact keyboard combination.
-    "p_11": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (result == "select_all")
         == (
             key == Key.Key_A
@@ -327,7 +321,7 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
         )
     ),
     # Invert selection must resolve only from its exact keyboard combination.
-    "p_12": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (result == "invert_selection")
         == (
             key == Key.Key_I
@@ -335,7 +329,7 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
         )
     ),
     # Swap clipboard must resolve only from its exact keyboard combination.
-    "p_13": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (result == "swap_clipboard")
         == (
             key == Key.Key_X
@@ -345,7 +339,7 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
         )
     ),
     # Swap selected must resolve only from its exact keyboard combination.
-    "p_14": lambda key, modifiers, result: (
+    lambda key, modifiers, result: (
         (result == "swap_selected")
         == (
             key == Key.Key_I
@@ -354,69 +348,69 @@ _SHORTCUT_CHECKS: _ShortcutChecks = {
             )
         )
     ),
-}
+)
 
 
 # Verify the declared cut shortcut independently of the lookup table.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_06"], message="cut shortcut is exact"
+    _SHORTCUT_CHECKS[5], message="cut shortcut is exact"
 )
 # Verify the declared copy shortcut independently of the lookup table.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_07"], message="copy shortcut is exact"
+    _SHORTCUT_CHECKS[6], message="copy shortcut is exact"
 )
 # Verify the declared paste shortcut independently of the lookup table.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_08"], message="paste shortcut is exact"
+    _SHORTCUT_CHECKS[7], message="paste shortcut is exact"
 )
 # Independently verify the declared delete selected shortcut.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_09"], message="delete selected shortcut is exact"
+    _SHORTCUT_CHECKS[8], message="delete selected shortcut is exact"
 )
 # Verify the declared backspace shortcut independently of the lookup table.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_10"], message="backspace shortcut is exact"
+    _SHORTCUT_CHECKS[9], message="backspace shortcut is exact"
 )
 # Verify the declared select all shortcut independently of the lookup table.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_11"], message="select all shortcut is exact"
+    _SHORTCUT_CHECKS[10], message="select all shortcut is exact"
 )
 # Independently verify the declared invert selection shortcut.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_12"], message="invert selection shortcut is exact"
+    _SHORTCUT_CHECKS[11], message="invert selection shortcut is exact"
 )
 # Independently verify the declared swap clipboard shortcut.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_13"], message="swap clipboard shortcut is exact"
+    _SHORTCUT_CHECKS[12], message="swap clipboard shortcut is exact"
 )
 # Verify the declared swap selected shortcut independently of the lookup table.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_14"], message="swap selected shortcut is exact"
+    _SHORTCUT_CHECKS[13], message="swap selected shortcut is exact"
 )
 # Declare the allowed effects of this adapter.
 @deal.has()
 # Shortcut modifiers use Qt flag representation.
 @deal.pre(
-    _SHORTCUT_CHECKS["p_02"],
+    _SHORTCUT_CHECKS[1],
     message="shortcut modifiers use Qt flag representation",
 )
 # Logical shortcut key is represented by an integer.
 @deal.pre(
-    _SHORTCUT_CHECKS["p_01"],
+    _SHORTCUT_CHECKS[0],
     message="logical shortcut key is represented by an integer",
 )
 # An unmapped combination has no shortcut.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_05"], message="an unmapped combination has no shortcut"
+    _SHORTCUT_CHECKS[4], message="an unmapped combination has no shortcut"
 )
 # A recognized action is drawn from the declared command table.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_04"],
+    _SHORTCUT_CHECKS[3],
     message="a recognized action is drawn from the declared command table",
 )
 # Shortcut lookup returns action name or absent sentinel.
 @deal.ensure(
-    _SHORTCUT_CHECKS["p_03"],
+    _SHORTCUT_CHECKS[2],
     message="shortcut lookup returns action name or absent sentinel",
 )
 # Look up an exact logical key and normalized modifier combination in the

@@ -9,14 +9,16 @@ Qt extension introspection is limited to the bindings in use.
 This is a development tool; the scratchpad itself never imports it.
 """
 
-import subprocess
+import re
 import sys
 from collections.abc import Callable
+from itertools import chain
 from operator import is_
 from pathlib import Path
 from typing import NamedTuple, TypedDict, cast
 
 import scratchpad_contracts as deal
+from scratchpad_process import run_python_module
 from scratchpad_reports import (
     NATIVE_QT_MODULES,
     Analyzer,
@@ -216,19 +218,18 @@ def analysis_files() -> list[str]:
     """List the complete, deterministic source and test scope."""
     files = sorted(
         str(p.relative_to(ROOT))
-        for pattern in ("*.py", "tests/*.py")
-        for p in ROOT.glob(pattern)
+        for p in chain(ROOT.glob("*.py"), ROOT.glob("tests/*.py"))
         if p.is_file()
     )
     resolved = [(ROOT / path).resolve() for path in files]
     # Do not silently drop aliases or external targets: fail closed instead.
-    if any(not p.is_relative_to(ROOT.resolve()) for p in resolved):
+    root = ROOT.resolve()
+    if any(not p.is_relative_to(root) for p in resolved):
         raise ValueError("Source path resolves outside the repository")
     if len(set(resolved)) != len(resolved):
         raise ValueError("Several source arguments resolve to the same path")
     if any(
-        name.startswith("-") or "\r" in name or "\n" in name
-        for name in files
+        re.search(r"\A-|[\r\n]", name) is not None for name in files
     ):
         raise ValueError("Unsafe analyzer source argument")
     return files
@@ -364,12 +365,8 @@ def run_analyzer(
 ) -> bool:
     """Run one analyzer and report its untouched output and gate result."""
     try:
-        result = subprocess.run(
-            [sys.executable, "-m", analyzer.name, *analyzer.args, *files],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
+        result = run_python_module(
+            analyzer.name, (*analyzer.args, *files), ROOT,
         )
     except (OSError, UnicodeError) as exc:
         # An execution/decoding failure must not stop subsequent analyzers.

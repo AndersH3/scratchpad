@@ -1803,3 +1803,75 @@ scripts or Windows command files. BasedPyright may also resolve
 imported stubs. Complexity, heuristics and security warnings are
 different measurements, so they are not interchangeable defects
 or a formal security audit.
+
+## Cycle 27: reduce remaining review findings (2027-01-01)
+
+Parent: `eadab07dfaccae8fbb6514f147b04499b873519dad277f27f5f721bf71c0276f`.
+
+The owner ran all nine analyzers on computer10 and supplied their
+stdout. The raw and approved counts exactly matched the cycle 26
+baseline (Pylint raw score 9.997756338344178). The owner then asked
+to continue. The same nine pinned versions, default confidence and
+severity settings, C-F complexity boundary and Qt naming approvals
+are retained. The scope grows from 47 to 49 Python files, because
+the shared process implementation and its regression file are added.
+No file exclusion, rule suppression or confidence filtering is used.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 14 | 7 | 0 | 7 | 0 | 50.0% |
+| Vulture | 240 | 102 | 0 | 102 | 3 | 57.5% |
+| Bandit | 7 | 3 | 0 | 3 | 1 | 57.1% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+All three nonzero unapproved finding counts meet the 50% target.
+The original five analyzers and Pyflakes remain at zero unapproved
+findings. Pylint raw score: 9.997726756080928/10. Total unapproved findings decrease from 261 to 112 (57.1%);
+these heterogeneous counts are not a single defect measure.
+The combined gate still exits 1, because it faithfully reports the
+remaining unapproved findings.
+
+- Radon: direct structural AST matching replaces compound callback
+  identification and route validation; the source inventory uses
+  standard itertools and a single unsafe-name pattern. Shared
+  test-only helpers eliminate repeated deletion expectation,
+  interval byte coverage and decorator enumeration. The previously
+  combined contract metadata and witness test is separated without
+  omitting a single original case. Seven C-grade blocks remain:
+  clipboard_transfer, route_key, report_value, report_counts,
+  validate_summary, swap and ContractTests._assert_inventory;
+  no D-F blocks. The complete distribution is 409 A, 42 B and 7 C
+  blocks. All 49 files are maintainability grade A.
+- Vulture: 138 of the previous 240 findings were the fields in
+  eleven private numbered predicate dictionaries. Replacing each
+  schema and mutable dictionary with an immutable, fixed-arity and
+  per-slot typed tuple removes the redundant name declarations.
+  All 172 direct decorators in the three affected modules resolve
+  to the exact same predicate ASTs in the same order, with identical
+  messages. These were declaration false positives, not unused
+  executable predicates. The remaining 102 60%-confidence candidates
+  are in the native, editor and window predicate tables. No approval
+  or whitelist is added.
+- Bandit: share one explicitly shell-free subprocess boundary
+  between the analyzer gate and two genuine isolated Qt startup
+  tests. The invoked module must be on the fixed roster; arguments,
+  working directory, environment and timeout are checked and the
+  captured process evidence retains the exact argv and exit status.
+  Three low-severity, high-confidence warnings remain: B404 and
+  B603 at the single process boundary, and B311 in the seeded
+  reproducible interval test. There are zero medium/high findings.
+  Consolidating import and call sites is a reduction in duplicate
+  warnings, not a claim that four vulnerabilities were eliminated.
+
+Four new tests verify the fixed module roster, preserve punctuation
+in the actual argv, check the shell-free launch and challenge every
+new precondition and postcondition. All 194 tests pass (9.335 seconds) in the real
+system Qt5 offscreen environment, including the previous 118
+predicate negative controls, the ten test-only sequence checks and
+the complete source/runtime inventory. Python compilation passes.
+Native Qt6, Windows and live desktop interactions were not retested.

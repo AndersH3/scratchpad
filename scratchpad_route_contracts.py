@@ -211,27 +211,31 @@ _VALID_ROUTE_CHECKS: tuple[Callable[[_ValidRouteSpec], bool], ...] = (
 # Validate both shape and the payload that dispatch would consume.
 def validate_route(candidate: object) -> bool:
     """Recognize exactly the closed, typed, executable route vocabulary."""
-    if (
-        not isinstance(candidate, tuple)
-        or len(items := cast(tuple[object, ...], candidate)) != 2
-        or not isinstance(items[0], str)
-    ):
+    # Match a two-item tuple with a string tag before checking its payload.
+    # The outer tuple check rejects list patterns and other sequences.
+    if not isinstance(candidate, tuple):
         return False
-    tag, payload = items
-    match tag:
-        case "action":
-            return isinstance(payload, str) and payload in _ROUTE_ACTIONS
-        case "native":
-            return (
-                is_(type(payload), int)
-                and payload in _ROUTE_NATIVE_MESSAGES
-            )
-        case "text":
-            return (
-                isinstance(payload, str)
-                and INSERTABLE_TEXT.fullmatch(payload) is not None
-            )
-        case "ignore":
-            return payload is None
+    match cast(tuple[object, ...], candidate):
+        case (str() as tag, payload):
+            match tag:
+                case "action":
+                    return (
+                        isinstance(payload, str) and payload in _ROUTE_ACTIONS
+                    )
+                case "native":
+                    return (
+                        is_(type(payload), int)
+                        and payload in _ROUTE_NATIVE_MESSAGES
+                    )
+                case "text":
+                    return (
+                        isinstance(payload, str)
+                        and INSERTABLE_TEXT.fullmatch(payload) is not None
+                    )
+                case "ignore":
+                    return payload is None
+                case _:
+                    pass
         case _:
-            return False
+            pass
+    return False

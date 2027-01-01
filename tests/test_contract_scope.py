@@ -89,6 +89,7 @@ FIFTEEN = frozenset(
         "scratchpad_keys.route_key",
         "scratchpad_native_contracts.within",
         "scratchpad_qt.native_enum_member",
+        "scratchpad_process.run_python_module",
         "scratchpad_quality.analysis_files",
         "scratchpad_quality.run_analyzer",
         "scratchpad_quality.main",
@@ -136,6 +137,31 @@ def runtime_callable(name: str) -> Callable[..., object]:
     return cast(Callable[..., object], value)
 
 
+# Enumerate individual Deal decorators once for both source audits.
+def deal_decorators(
+    node: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> list[ast.Call]:
+    """Select only the supported individual Deal declarations."""
+    return [
+        dec for dec in node.decorator_list
+        if isinstance(dec, ast.Call)
+        and ast.unparse(dec.func) in DEAL_DECORATORS
+    ]
+
+
+# Extract literal diagnostic labels independently of decorator expressions.
+def diagnostic_labels(decorators: list[ast.Call]) -> list[str]:
+    """Collect the literal message keywords of these decorators."""
+    return [
+        kw.value.value
+        for dec in decorators
+        for kw in dec.keywords
+        if kw.arg == "message"
+        and isinstance(kw.value, ast.Constant)
+        and isinstance(kw.value.value, str)
+    ]
+
+
 # Recursively enumerate lexical function names, including nested adapters
 # and class methods, using the standard AST traversal rather than regexes.
 def declarations(
@@ -146,12 +172,7 @@ def declarations(
     if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
         scope = (*scope, node.name)
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-        count = sum(
-            isinstance(dec, ast.Call)
-            and ast.unparse(dec.func) in DEAL_DECORATORS
-            for dec in node.decorator_list
-        )
-        yield ".".join(scope), count
+        yield ".".join(scope), len(deal_decorators(node))
     for child in ast.iter_child_nodes(node):
         yield from declarations(child, scope)
 
@@ -201,21 +222,9 @@ class ContractScopeTests(unittest.TestCase):
                     node, (ast.FunctionDef, ast.AsyncFunctionDef)
                 ):
                     continue
-                decorators = [
-                    dec
-                    for dec in node.decorator_list
-                    if isinstance(dec, ast.Call)
-                    and ast.unparse(dec.func) in DEAL_DECORATORS
-                ]
+                decorators = deal_decorators(node)
                 expressions = [ast.dump(dec) for dec in decorators]
-                messages = [
-                    kw.value.value
-                    for dec in decorators
-                    for kw in dec.keywords
-                    if kw.arg == "message"
-                    and isinstance(kw.value, ast.Constant)
-                    and isinstance(kw.value.value, str)
-                ]
+                messages = diagnostic_labels(decorators)
                 with self.subTest(file=path.name, function=node.name):
                     self.assertEqual(len(expressions), len(set(expressions)))
                     self.assertEqual(len(messages), len(set(messages)))

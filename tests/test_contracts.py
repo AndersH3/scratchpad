@@ -10,7 +10,7 @@ reject invalid values; they are not a formal proof of logical independence.
 import itertools
 import random
 import unittest
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
 from enum import Enum, IntEnum
 from typing import Protocol, cast
@@ -21,6 +21,7 @@ import deal.introspection
 from deal.introspection import Contract, Ensure, Has, Pre, Raises
 
 from scratchpad_core import (
+    Range,
     TypingPlan,
     complement,
     normalize,
@@ -436,6 +437,12 @@ def validate_result(
     contract.validate(*args, result=incorrect)
 
 
+# Expand half-open intervals to independent individual byte positions.
+def covered_bytes(ranges: Iterable[Range]) -> set[int]:
+    """Compute coverage without depending on the interval merge policy."""
+    return {i for a, b in ranges for i in range(a, b)}
+
+
 class ContractTests(unittest.TestCase):
     """Audit Deal contract coverage and independent policy behavior."""
 
@@ -447,44 +454,59 @@ class ContractTests(unittest.TestCase):
         """Verify contract inventory and all predicate negative controls."""
         for function, cases in PRE.items():
             with self.subTest(function=function.__name__):
-                self.assertIsNot(introspection_api.unwrap(function), function)
-                contracts = list(introspection_api.get_contracts(function))
-                self.assertGreaterEqual(len(contracts), 15)
-                pre = {c.message: c for c in contracts if isinstance(c, Pre)}
-                post = {
-                    c.message: c for c in contracts if isinstance(c, Ensure)
-                }
-                self.assertEqual(len(pre) + len(post) + 2, len(contracts))
-                self.assertEqual(set(pre), {name for name, _ in cases})
-                self.assertEqual(
-                    set(post), {name for name, _, _ in POST[function]}
-                )
-                self.assertTrue(
-                    any(
-                        isinstance(c, Has) and not c.markers for c in contracts
-                    )
-                )
-                self.assertTrue(
-                    any(
-                        isinstance(c, Raises) and not c.exceptions
-                        for c in contracts
-                    )
-                )
-                for name, args in cases:
-                    with (
-                        self.subTest(pre=name),
-                        self.assertRaisesRegex(
-                            deal.PreContractError, name.split(",")[0]
-                        ),
-                    ):
-                        _ = function(*args)
-                for name, args, incorrect in POST[function]:
-                    with self.subTest(ensure=name):
-                        # Verify the inputs themselves satisfy every
-                        # precondition.
-                        _ = function(*args)
-                        with self.assertRaises(deal.PostContractError):
-                            validate_result(post[name], args, incorrect)
+                post = self._assert_inventory(function, cases)
+                self._challenge_predicates(function, cases, post)
+
+    # Check the actual Deal metadata before running independent witnesses.
+    def _assert_inventory(
+        self, function: Callable[..., object],
+        cases: list[tuple[str, tuple[object, ...]]],
+    ) -> dict[str | None, Ensure]:
+        """Require the full declared pre/post/effect/exception inventory."""
+        self.assertIsNot(introspection_api.unwrap(function), function)
+        contracts = list(introspection_api.get_contracts(function))
+        self.assertGreaterEqual(len(contracts), 15)
+        pre = {c.message: c for c in contracts if isinstance(c, Pre)}
+        post = {
+            c.message: c for c in contracts if isinstance(c, Ensure)
+        }
+        self.assertEqual(len(pre) + len(post) + 2, len(contracts))
+        self.assertEqual(set(pre), {name for name, _ in cases})
+        self.assertEqual(
+            set(post), {name for name, _, _ in POST[function]}
+        )
+        self.assertEqual(
+            [c.markers for c in contracts if isinstance(c, Has)],
+            [frozenset()],
+        )
+        self.assertEqual(
+            [c.exceptions for c in contracts if isinstance(c, Raises)],
+            [()],
+        )
+        return post
+
+    # Run every original negative witness against its corresponding wrapper.
+    def _challenge_predicates(
+        self, function: Callable[..., object],
+        cases: list[tuple[str, tuple[object, ...]]],
+        post: dict[str | None, Ensure],
+    ) -> None:
+        """Challenge every precondition and hypothetical incorrect result."""
+        for name, args in cases:
+            with (
+                self.subTest(pre=name),
+                self.assertRaisesRegex(
+                    deal.PreContractError, name.split(",")[0]
+                ),
+            ):
+                _ = function(*args)
+        for name, args, incorrect in POST[function]:
+            with self.subTest(ensure=name):
+                # Verify the inputs themselves satisfy every
+                # precondition.
+                _ = function(*args)
+                with self.assertRaises(deal.PostContractError):
+                    validate_result(post[name], args, incorrect)
 
     # Ensure malformed and unhashable route tags fail cleanly before payload
     # use.
@@ -569,14 +591,14 @@ class ContractTests(unittest.TestCase):
                 (rng.randrange(33), rng.randrange(33))
                 for _ in range(rng.randrange(15))
             ]
-            expected = {i for a, b in raw for i in range(min(a, b), max(a, b))}
+            expected = covered_bytes((min(a, b), max(a, b)) for a, b in raw)
             ranges = union_ranges(raw, False)
             self.assertEqual(
-                {i for a, b in ranges for i in range(a, b)}, expected
+                covered_bytes(ranges), expected
             )
             gaps = complement(ranges, len(data))
             self.assertEqual(
-                {i for a, b in gaps for i in range(a, b)},
+                covered_bytes(gaps),
                 set(range(32)) - expected,
             )
             self.assertEqual(
@@ -592,7 +614,7 @@ class ContractTests(unittest.TestCase):
                     )
                 )
             self.assertEqual(
-                {i for a, b in with_carets for i in range(a, b)}, expected
+                covered_bytes(with_carets), expected
             )
             replacement = b"XYZ"
             output = data
@@ -666,7 +688,7 @@ class ContractTests(unittest.TestCase):
             tuple((i, i + 1) for i in range(0, 256, 3)),
         ):
             with self.subTest(ranges=ranges):
-                selected = {i for a, b in ranges for i in range(a, b)}
+                selected = covered_bytes(ranges)
                 expected = set(range(len(data))) - selected
                 self.assertEqual(
                     {i for a, b in complement(ranges, len(data))

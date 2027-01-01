@@ -905,3 +905,24 @@ all Bandit warnings remain reportable without new exceptions.
 Three individual report-parser contracts and three regression tests
 check the added formats and preserve the existing Qt naming exception.
 See STATIC_ANALYSIS.md for the measured baselines and results.
+
+## Cycle 27: complexity, static predicate declarations and process reuse
+
+The owner confirmed the nine-tool baseline on computer10 and asked to
+continue the reduction cycles. Convert eleven private predicate tables
+(138 numbered dictionary fields) into immutable typed tuples, preserving
+each callable signature, predicate expression, Deal attachment order
+and message. The individual Vulture warnings were declaration false
+positives, not dead contract implementations. Other imported predicate
+tables are left unchanged for separate review.
+
+Use structural AST and route matching, a shared source glob iteration
+and unsafe-name pattern, shared independent deletion and byte-coverage
+test oracles, and shared contract metadata extraction. All previous
+negative witnesses and test cases remain. Use one standard-library
+subprocess launch boundary for the nine analyzer modules and isolated
+startup tests. It records the actual argv, native status and both
+captured text streams and invokes Python directly without a shell.
+Twelve input and four output checks have independent negative witnesses;
+the 17th direct contract declares I/O effects. No editor behavior or
+dependency changes, new suppressions or changes to the analysis policy.

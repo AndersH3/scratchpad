@@ -1791,6 +1791,48 @@ blob identities were retained; the two image checksum rows below are
 carried forward from the previous disclosure because the binary images
 were not materialized in this workspace.
 
+## Cycle 27: measured refactoring and contract coverage (2027-01-01)
+
+Parent: `eadab07dfaccae8fbb6514f147b04499b873519dad277f27f5f721bf71c0276f`.
+
+Anders Hellström supplied a computer10 transcript confirming the
+previous nine-analyzer raw counts and requested that work continue.
+ChatGPT (GPT-6.2) refactored eleven private numbered predicate
+dictionaries in three modules to immutable, fixed-arity typed
+tuples, retaining the original individual predicates and all 172
+runtime contract attachments in those modules. The AI checked the
+resolved decorator ASTs, order and messages against the parent.
+This eliminated 138 Vulture declaration false positives, rather
+than deleting 138 checks. The AI reused standard structural
+matching, pathlib/itertools and shared test helpers to reduce
+complexity. Previous witness fixtures and both clipboard sequence
+regressions were retained. No runtime editor feature changed.
+
+The AI consolidated the developer and isolated startup-test Python
+subprocess launch paths into one standard-library boundary, with
+an exact argv/exit/status/text receipt, explicit shell=False and a
+fixed module roster. Seventeen individually commented Deal contracts
+(12 preconditions, four postconditions and one effect declaration)
+cover this new function. Four new tests include a negative witness
+for each pre/postcondition. The new inventory is 1116 direct
+production/development contracts, 65 of 67 functions at 15+, the
+two previous shortfalls and ten separate test-only sequence checks.
+
+The AI ran all nine pinned analyzers without changing settings or
+adding exceptions. Radon C-F findings fall from 14 to 7 (50%),
+Vulture candidates from 240 to 102 (57.5%) and Bandit warnings from
+7 to 3 (57.1%). The latter reduction reflects removing duplicate
+process call/import sites, not four established vulnerabilities.
+The three remaining Bandit warnings are low severity; the Vulture
+candidates still require review. The two preapproved Qt findings
+remain visible; other older analyzers retain zero unapproved
+findings. The gate still exits 1 due to review findings.
+All 194 tests pass locally with native Qt5 offscreen and Python
+compilation passes. The AI did not retest Windows, Qt6 or the
+owner's live desktop. See STATIC_ANALYSIS.md for exact measured
+details and commands. The screenshot blob identities were kept
+unchanged; their integrity rows are inherited from the parent.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -1873,12 +1915,12 @@ included for context.
 | `.github/workflows/ubuntu-arm64.yml` | 2096 | `67a111f42bb0b5519c359f8c59587aff31365ab5de0b327b6332ff93f6b7dc61` | `ebc1ad5943f3310bafe6dd26ff7f272e` |
 | `.github/workflows/windows.yml` | 3046 | `1a4833b7b8cc50a03242c6ea1d384050b409f5798fc65ab009bef43178d07f2f` | `a4954d97f32b45217d180ce827981ab5` |
 | `.gitignore` | 193 | `708ba7520b3a32e3bd16196fa543be6bd610a81e7b18a615b19650c04a5f903d` | `5e7656ea36f0710a2dfa6b105beefd7e` |
-| `CONTRACTS.md` | 45771 | `0362d41a10065b9c526f917441a81a115bd37ae3a03af2034a7ec9e0b7d0f590` | `8420d3b2d18d0e9e6fd0053507652a03` |
+| `CONTRACTS.md` | 46671 | `41f2cc18d014dcf631a6156180677794d28cef7074aa4a8214bbdd3850bfca01` | `914812b7db1eb067c39f39be59e25d53` |
 | `CREDITS.md` | 7044 | `7989f586a62e35478eb06b3bfc2d69f0a047f9f0015523401af55ac702306a0a` | `ea03a6de1f2075f666b1c71a3e56ff1b` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 50797 | `7c636632ab8ee50bc3c88af3f40a64bb6cdf6695dc6461460499f20a2b9d3913` | `1b335d894858102250cfe5c244a6602b` |
-| `README.md` | 38026 | `7baa0d9605661d9890b7284e9167728cff2962382fdc7b116b7fe6cf6735f68e` | `eeb2a2c93b627c1038ce49c89033282c` |
-| `STATIC_ANALYSIS.md` | 95577 | `7d8a1cc7d177a6db627db1511793c631731e90b83b1600379442498b25cf15ac` | `ee1e806f7bb15c79c014767a87ddf21f` |
+| `NOTES.md` | 52035 | `85ad43977e15af6e2aec4eb00256a67a58b02557403340cef57e31a4f743076a` | `805ed86b1fcc54281dad088f02fdef38` |
+| `README.md` | 38567 | `d1d3b0b9ffcabdea8466b94fb7fdb15efce20f355ac5d664896c36c91d008fa8` | `68509a1746154dad5b67ac53c77048ba` |
+| `STATIC_ANALYSIS.md` | 99650 | `690c48b2042b5444a73ddfb52dbfde78d8b7ed1e7865b3806b4e6a901d6e235e` | `5020de0eb00eb7a3d7751cdfe3a6fd6b` |
 | `assets/scratchpad-zoom.png` | 35724 | `1d5b71965147f0e98c91ada42b766dd83d95b19097984968200f4a4d283573a7` | `9e7cb2145be6fd88406dd4df13b94bc4` |
 | `assets/scratchpad.png` | 96113 | `acbcc351849a0adbe834f832be446e1cad24020885645c4688c2f1e8b66ee518` | `72d47f595b3c83f2e7a87183b0b0ad9e` |
 | `build-windows.cmd` | 1209 | `087563211cf02c220d261d2fe698e9b644c18a550acf71db3cd11b62b7943a42` | `fd1f413a3714ed8ba07a0128e56f3c0d` |
@@ -1896,21 +1938,22 @@ included for context.
 | `scratchpad_compat.py` | 476 | `8e51b4a0072fce1868bad96cbe55ad7f845806aaf9fcbe8db9b4f6e6321e73b8` | `ba40e570561b8e38bcef39f701bae2a3` |
 | `scratchpad_contracts.py` | 387 | `23eece1839b71a1cbcd79df4bc850c6c2dee681a9c2d980693784d23cb998452` | `2d808f2b3a36f641db896f3201763984` |
 | `scratchpad_contracts.pyi` | 763 | `e6628c145ffc99a232d773f1efea547056c8009492c8a25bd14c627c08b37589` | `b0398fb60ea1c6459592fb9bb98a663d` |
-| `scratchpad_core.py` | 38631 | `8ac97f0b2ac5c13808ab6a086a604113c56d180554a67c0fadecaea9c03ef14d` | `686f5d87bb954de245ae5d6967447dcf` |
-| `scratchpad_diagnostics.py` | 19063 | `dee36de1a3178154e4935c3a8ed2e89e56d91318f874310c6a8376b3f055e6a1` | `f543d8f597e974c7331c164f14f114b5` |
+| `scratchpad_core.py` | 36368 | `789c81f7fbac69b9c65c0b3eed07c67b440e4ac230410db1fe07c2782e577d88` | `9170ff9c702ecd9772613b852610e10c` |
+| `scratchpad_diagnostics.py` | 19346 | `cd79c6d7e841e7618483ead9c8e1dca4adff8b0f5061e22e647b6c431812753d` | `9209343936eb22be078fe1a4232983fc` |
 | `scratchpad_editor.py` | 46125 | `a5d5189474c5e22b02a815e282191596293f58b20d257f38e9155ec4e95a9046` | `e0d468687517c45200e369cdf9cef5a7` |
 | `scratchpad_editor_contracts.py` | 10655 | `c31a5a5047c2f97ecce2fb25966cf4d3c2104bab0f9ef1058d6c8516d8479c9f` | `a701e1ffc447cc8465a6e763972f3948` |
 | `scratchpad_editor_invariants.py` | 17599 | `cdc2d45bdcd3312e58b7f4bbba9385e2c686620043bdbf36ca22516bf7f240f8` | `6b45930e4a8d60d0679541459146db70` |
 | `scratchpad_geometry.py` | 647 | `7807da9b2e427ab5920aaf1c793a426ff7a5b3add977b57d657d1900caec37dc` | `9d5bf625a1130d228ae1d3626015cbd1` |
 | `scratchpad_geometry_contracts.py` | 24200 | `80654ca150b62228b635695339d908288ebb31ab2d3cd87e764a7bdae5541cfa` | `8c2980d81194d8ff88812b78513036ed` |
-| `scratchpad_key_helpers.py` | 15694 | `48ec9995cd2e2694439c549fb41e50c2de73f4c9b9d70de0c99208ace25471d2` | `1cfe04e9218ebb08d4a5c7e20b4499fc` |
-| `scratchpad_keys.py` | 32431 | `751c7057aa797078f7c92446bab81fc37f47256d2aaa86d9fff9cde4cc3c8735` | `bafa2be58fed29aaa5488d3f654b6a8c` |
+| `scratchpad_key_helpers.py` | 15308 | `00e3da1fd1c572903f9db76bf4074b7a3828e9e20ba75becdd99ce3e9b432954` | `b2149ec790c95b915d964917410ca4f0` |
+| `scratchpad_keys.py` | 30784 | `dea597705fece1f0ba76922d487a5cc6de0a6d2d5a9c55716944a9a279979cd4` | `88221638936994baeff1f90e87b2020c` |
 | `scratchpad_native_contracts.py` | 11763 | `4a2f4335283348c3fc185c64acbc17570eb8c6d0c59362517e3297d01c1c3abc` | `7f5bc4eb51322a5dd5b85bd8441c3d4a` |
+| `scratchpad_process.py` | 6125 | `04e6d3bcb040ba123f1ac1b896990fec1802386a01e41f0d36d479c3aebac7f0` | `ae3dc3af0652f5837a7d393692203797` |
 | `scratchpad_qt.py` | 9754 | `9159f5ecfaed3bd54d693ae5a72482cf561e75df530c69aee9e72aec8d297a39` | `4719d70cbd5c36d9859488592db33d49` |
-| `scratchpad_quality.py` | 18540 | `9a07bcfb337fbb0eecceddb51128c2ac4fa52de273bb92b6a4b148f61e047451` | `a04f89eb678db7507a52b5138a18a515` |
+| `scratchpad_quality.py` | 18476 | `188e51c0c083ecc10bb9a2df9cc3c877493545f8395b5800d9e2adb7c0cc7fba` | `dbf4ea735e7989a5326356b9bccd5ce3` |
 | `scratchpad_report_values.py` | 6594 | `86b23749f014e7c8701fe638a0d72426ff0b7e36ee93fd37305da353f2a286cf` | `e77f5f4fb6e5cc0b4e97e91bd16098f4` |
 | `scratchpad_reports.py` | 18178 | `25d33eea98cb62798cc8ea14654f1dbd42caa54cf071e79426b3d9808e64b96d` | `471216f336fc3bb5e0844ce9810d5c23` |
-| `scratchpad_route_contracts.py` | 8378 | `ec67c73dc0279d0ea9f66b7ba910b77607181ba9d0a09f21be6a6c2c00f83d3f` | `4a06cea1b9a6c0f6910ebb600d98f467` |
+| `scratchpad_route_contracts.py` | 8688 | `608ee6197dee3401dc33b94250ea569c433178802ecadee4bba15d6b5330511f` | `6c625f8e7b9b55c7c6d464b1a501b4c4` |
 | `scratchpad_specifications.py` | 22282 | `33df7e4b638f007e93cec20e3d0c4dd05af50ebebceb46f82c60a847b32979ec` | `0813076b924c5d90c1d7fc558d6434e8` |
 | `scratchpad_swap_evidence.py` | 10106 | `9ca2a9117953443a1838e4dea50b3e5b1eea5c5b198c2898cef46c4391123f20` | `fd950d5ad4e95921afc28cd961baf228` |
 | `scratchpad_transactions.py` | 20594 | `4db85733432bf6719e5bef812e06ece4446bdfc9e28826955f9684914d5ad440` | `6bb01119405c5824b4b464b34625935d` |
@@ -1923,19 +1966,20 @@ included for context.
 | `tests/__init__.py` | 132 | `95fda5cafebd56f3ce8dda0093c8039d75408801511202416da1736843d865f9` | `ea079ec7dd835b414bcc1bac3de2e37f` |
 | `tests/test-linux-install.sh` | 2574 | `39f374b24de8dc19087669c18c2daae0e526aa8ec4979bcab80ec7390db87564` | `7b92bc8e9a81775f72ad0569db115a5e` |
 | `tests/test_clipboard.py` | 17407 | `124a12e00561d04833b04dd0e83b6ed5dd40df4f5667b6698ed5d7af717e4352` | `a543b499ead181e2a18192b896dba997` |
-| `tests/test_contract_scope.py` | 18129 | `2a662dd8dd7afc7cd30f49633b2305298c156fecde4f742d0241192a2cc03b53` | `d76da2405e8c518ee101ef75e4945210` |
-| `tests/test_contracts.py` | 32659 | `9f1f3c973cc9a3d99b10745b567155905c051194d21de21841804792044a8bc1` | `814dbd4458468868b56e4aef19407979` |
+| `tests/test_contract_scope.py` | 18389 | `cf12b519075a66b9b8aa142a58c0f2c04029839caff08bcef90fd6e8d76089f7` | `a3d67cf0e1904af530f0b0f8f389816b` |
+| `tests/test_contracts.py` | 33307 | `766e38399cbe776c7a226e1a99e1b79e760880a0ae89113a8f0dbcd46609e615` | `10afda45d9f38ba144f4566ab6d0511b` |
 | `tests/test_copy_contracts.py` | 6475 | `6383a0dc89aa52c40c666e874a1d06fd200c3bde7bd56025a577ca8c847218bd` | `7c867159f13de4ed34a29cf8e9fa9605` |
-| `tests/test_deletion.py` | 14493 | `5ce4204323c70ac2a9c91ad847b23e543f740848742ea46df946526a262a7de8` | `081befaa3d0ecd0205602e9c09bac010` |
+| `tests/test_deletion.py` | 14422 | `176973c3c8db0af08b28c179c6c246dfdd999f45c87f7ded9d9a80fd90b3577f` | `b01aaa6665b1d4b771a5b42a05baa014` |
 | `tests/test_editor_input.py` | 10776 | `1d5a194f6a745b7c8e0d87a340f003e19d827bc267b446b2c498249654f8462e` | `1d7300fad99c5466ac2a6a970d492a6f` |
 | `tests/test_mixed_swaps.py` | 7290 | `4d0c13cbc66c93b33a8523154d0d400488b6941642f462964b6833a15663759c` | `aedd7092e5a67e348894e9e406ce684e` |
 | `tests/test_native_reads.py` | 5451 | `651f866f451413d106397d23640db884d8a04cf506b0a641e421be37e36628ea` | `207495beca5a53f9e3c07ec326ebe4c9` |
 | `tests/test_new_contracts.py` | 22317 | `55d010b63ac55673d27422650eea75e787bfd5a0c07104d07906fb64501934df` | `43b95733c5040e85ff2a599d601761c0` |
 | `tests/test_paste_contracts.py` | 5232 | `ef18c343c0455a1e30a8abdb24b66101bd06520f1f480681501ef55af250bf51` | `83cec3899e745fcdea6eae40f96dafb0` |
+| `tests/test_process.py` | 5109 | `b4d5c479707be68833ff2dadf65a780e99738bc932b28e573075f0de5e4c742c` | `19090d3cf6f6a05fa2ca443f10b8562b` |
 | `tests/test_qt_compat.py` | 12669 | `077538a564f61f3ed9831b280bf67ba907066beef8ceef2a56d69cbfd93e64aa` | `4c44efbf2cf3eb37ef52f957bc6e3a91` |
-| `tests/test_quality.py` | 20991 | `ea71eeced1265b00f004d16cce0ec8cabc6881c975b11cd0927d9ce55ccdc799` | `2da5d047eed96f5bd5a07ac30731feb1` |
+| `tests/test_quality.py` | 20978 | `935a84f2d02097691f555db360047c944b58c9a40d1a26e35b86d569883962b2` | `2b94353f07c6e6843bf3866bb2e51c57` |
 | `tests/test_scratchpad.py` | 25209 | `66bfaed131e72198067e35c55f7b6e1b3fe855fde1914f88940c604d20945173` | `00fbb8b3c6ffc587f139670ba5758013` |
-| `tests/test_startup.py` | 8826 | `5f531363818d67dcb00aa1e5de4e0cb6fe658f53587065397aca2fe95273cfe7` | `ffc0a987625ac242fef44263b2e678fb` |
+| `tests/test_startup.py` | 8805 | `c37cac64275a6dcf0c8fd50fe48e24e9a17bc7e4c4f9b02651e300f28348ea9e` | `59dc036ceb3b9706dfa22148b8da5282` |
 | `tests/test_swap_contracts.py` | 11352 | `49e7fe8774e7999458979f43616fa7366f3d2ce752550f728906afb77f92e851` | `3e17c6142734b74396bade2321692c75` |
 | `tests/test_swap_scope.py` | 8546 | `9b332ecb47b43f42c38c0636e1e4ae288075e24d0d2c69f90920d378194f95ab` | `9b6e95c9a01246d0b87bea5710e0d784` |
 | `tests/test_tabs.py` | 21475 | `cc8b94131022cd130ada2e06f6c013ee64b967079cf26579f5702f6b2c36af5b` | `766d9865e1653a996c939757d0861f60` |

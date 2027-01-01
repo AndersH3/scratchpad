@@ -215,31 +215,34 @@ _CALLBACK_LINE_CHECKS: tuple[Callable[[_CallbackLineSpec], bool], ...] = (
 # Find the one eligible direct method; never choose between duplicates.
 def callback_line(source: str) -> int | None:
     """Locate a unique overridden synchronous Editor.eventFilter method."""
-    editors = [
-        node
-        for node in ast.parse(source).body
-        if isinstance(node, ast.ClassDef) and node.name == "Editor"
-    ]
+    editors: list[ast.ClassDef] = []
+    for node in ast.parse(source).body:
+        match node:
+            case ast.ClassDef(name="Editor"):
+                editors.append(node)
+            case _:
+                pass
     if len(editors) != 1:
         return None
-    methods = [
-        method
-        for method in editors[0].body
-        if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and method.name == "eventFilter"
-    ]
-    if len(methods) != 1:
-        return None
-    method = methods[0]
-    if (
-        isinstance(method, ast.FunctionDef)
-        and sum(
-            isinstance(dec, ast.Name) and dec.id == "override"
-            for dec in method.decorator_list
-        )
-        == 1
-    ):
-        return method.lineno
+    # Synchronous and asynchronous declarations both contribute to ambiguity.
+    methods: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
+    for method in editors[0].body:
+        match method:
+            case ast.FunctionDef(name="eventFilter") | ast.AsyncFunctionDef(
+                name="eventFilter"
+            ):
+                methods.append(method)
+            case _:
+                pass
+    match methods:
+        case [ast.FunctionDef(lineno=line, decorator_list=decorators)]:
+            if sum(
+                isinstance(dec, ast.Name) and dec.id == "override"
+                for dec in decorators
+            ) == 1:
+                return line
+        case _:
+            pass
     return None
 
 

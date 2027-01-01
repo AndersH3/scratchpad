@@ -414,7 +414,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 190 test methods, including real Qt/Scintilla integration,
+There are 194 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -477,7 +477,8 @@ The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
 platform. All 187 tests also passed under the pinned Qt 6 wheel stack
 on Linux in cycle 25. The cycle 26 expanded gate was tested with
-190 passing tests on native Qt5 offscreen. Offscreen tests do not
+190 passing tests on native Qt5 offscreen; cycle 27 increased this to
+194 passing tests. Offscreen tests do not
 establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -497,6 +498,7 @@ behavior.
 - `scratchpad_core.py`: contracted byte/range transformations and TypingPlan.
 - `scratchpad_qt.py`: single Qt/QScintilla binding selection and compatibility exports.
 - `scratchpad_compat.py`: feature-detected standard/official-backport override.
+- `scratchpad_process.py`: checked shell-free process runner for development.
 - `scratchpad_quality.py`: optional developer-only combined analyzer gate.
 - `scratchpad_key_helpers.py`: shared native command tables and contracted
   small keyboard helpers (historical imports through scratchpad_keys remain).
@@ -636,12 +638,15 @@ source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the original binary screenshot is supplied by the project owner, and the
 current screenshot was captured from the running app. The scope regression
-audits **all 66 executable named production and development functions**:
-64 have at least fifteen contracts; two remain below the requested
-target. There are **1099 individually commented production/development
+audits **all 67 executable named production and development functions**:
+65 have at least fifteen contracts; two remain below the requested
+target. There are **1116 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
-Cycle 25 adds a 16-contract native zoom function and one initial-zoom
+Cycle 27 adds a 17-contract shell-free shared Python process runner,
+with independent negative witnesses for every pre/postcondition.
+The original byte and key predicates remain intact in immutable typed
+tables. Cycle 25 adds a 16-contract native zoom function and one initial-zoom
 constructor contract. Cycle 24 contracts the shared text-write acceptance policy, strengthens
 selected swaps and promotes the native enum lookup to 15 contracts.
 Cycle 23 replaces the redundant modifier getter with a read-only
@@ -668,7 +673,10 @@ tests, including all deliberate contract-negative controls.
 Cycle 26 runs all nine requested tools: Ruff, Prospector, Radon,
 Vulture, Bandit, Pyflakes, Flake8, Pylint and BasedPyright. See the
 latest measured counts in [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
-The developer-only gate reports raw and unapproved counts. Radon
+Cycle 27 reduces grade C-F complexity findings from 14 to 7,
+Vulture candidates from 240 to 102 and Bandit warnings from 7 to 3.
+No new exemptions, suppressed checks or removed negative controls
+are used. The developer-only gate reports raw and unapproved counts. Radon
 grades C-F are review findings (complexity greater than 10), and
 Bandit and Vulture findings are included without new exemptions.
 These review counts are not proof of defects: Vulture estimates

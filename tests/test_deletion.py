@@ -2,16 +2,37 @@
 
 """Native byte deletion and selection-preservation regressions."""
 
+from itertools import compress
+
 from scratchpad import (
     Key,
     Qt,
     S,
     merge_ranges,
 )
+from scratchpad_core import Range
 from tests.widget_fixture import (
     MOUSE_CLICK,
     WidgetTestCase,
 )
+
+
+# Calculate the expected byte sequence and surviving selected positions
+# independently from native Scintilla edits; share it between directions.
+def expected_deletion(
+    data: bytes, mask: int, deleted: int | None
+) -> tuple[bytes, list[Range]]:
+    """Return surviving bytes and the union of surviving selected positions."""
+    surviving = [
+        position for position in range(len(data)) if position != deleted
+    ]
+    selected = [bool(mask & (1 << position)) for position in surviving]
+    return (
+        bytes(data[i] for i in surviving),
+        merge_ranges(
+            (i, i + 1) for i in compress(range(len(surviving)), selected)
+        ),
+    )
 
 
 class DeletionTests(WidgetTestCase):
@@ -175,18 +196,8 @@ class DeletionTests(WidgetTestCase):
                 end = send(S.SCI_GETCURRENTPOS)
                 deleted = end - 1 if end else None
                 self.key(Key.Key_Backspace)
-                expected = (
-                    data[:deleted] + data[deleted + 1:]
-                    if deleted is not None
-                    else data
-                )
-                expected_selected = merge_ranges(
-                    (
-                        i - int(deleted is not None and i > deleted),
-                        i + 1 - int(deleted is not None and i > deleted),
-                    )
-                    for i in range(8)
-                    if mask & (1 << i) and i != deleted
+                expected, expected_selected = expected_deletion(
+                    data, mask, deleted
                 )
                 self.assertEqual(
                     self.editor.contents(), expected, (mask, main)
@@ -289,18 +300,8 @@ class DeletionTests(WidgetTestCase):
                 self.assertEqual(
                     self.action("delete_forward"), deleted is not None
                 )
-                expected = (
-                    data[:deleted] + data[deleted + 1:]
-                    if deleted is not None
-                    else data
-                )
-                expected_selected = merge_ranges(
-                    (
-                        i - int(deleted is not None and i > deleted),
-                        i + 1 - int(deleted is not None and i > deleted),
-                    )
-                    for i in range(8)
-                    if mask & (1 << i) and i != deleted
+                expected, expected_selected = expected_deletion(
+                    data, mask, deleted
                 )
                 self.assertEqual(
                     self.editor.contents(), expected, (mask, main)
