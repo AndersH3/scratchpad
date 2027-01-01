@@ -414,7 +414,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 187 test methods, including real Qt/Scintilla integration,
+There are 190 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -476,7 +476,9 @@ positive/negative witnesses for the new zoom contracts.
 The standalone implementation was exercised on Debian 13, Python
 3.13, Qt 5.15.15, PyQt 5.15.11 and QScintilla 2.14.1 using the offscreen Qt
 platform. All 187 tests also passed under the pinned Qt 6 wheel stack
-on Linux. Offscreen tests do not establish native Windows or
+on Linux in cycle 25. The cycle 26 expanded gate was tested with
+190 passing tests on native Qt5 offscreen. Offscreen tests do not
+establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
 
@@ -636,7 +638,7 @@ the original binary screenshot is supplied by the project owner, and the
 current screenshot was captured from the running app. The scope regression
 audits **all 66 executable named production and development functions**:
 64 have at least fifteen contracts; two remain below the requested
-target. There are **1096 individually commented production/development
+target. There are **1099 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
 Cycle 25 adds a 16-contract native zoom function and one initial-zoom
@@ -663,11 +665,16 @@ commands. Optional analysis dependencies are listed in
 [requirements-dev.txt](requirements-dev.txt). The analysis includes the
 tests, including all deliberate contract-negative controls.
 
-Cycle 25 (local Linux verification): see the latest measured counts in
-[STATIC_ANALYSIS.md](STATIC_ANALYSIS.md). All 187 tests passed using
-native Qt5 and Qt6 offscreen widgets, including the audit of 1096 Deal
-contracts and explicit shortfall checks. The developer-only gate
-runs all five analyzers and reports raw and actionable counts. It permits
+Cycle 26 runs all nine requested tools: Ruff, Prospector, Radon,
+Vulture, Bandit, Pyflakes, Flake8, Pylint and BasedPyright. See the
+latest measured counts in [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
+The developer-only gate reports raw and unapproved counts. Radon
+grades C-F are review findings (complexity greater than 10), and
+Bandit and Vulture findings are included without new exemptions.
+These review counts are not proof of defects: Vulture estimates
+confidence and Radon measures complexity. The expanded gate returns
+nonzero while any unapproved findings remain, even if the tools
+themselves ran successfully. The gate permits
 inspection of the explicitly named installed Qt extension modules in
 Pylint/Prospector without suppressing member checks or other rules.
 The gate also verifies JSON summary counts, available scope tallies,
@@ -696,4 +703,4 @@ Use trusted installed dependencies:
 ```
 
 See STATIC_ANALYSIS.md for the raw counts, scope of the exceptions and
-reproduction commands, and CONTRACTS.md for the unchanged contracts.
+reproduction commands, and CONTRACTS.md for the current contracts.

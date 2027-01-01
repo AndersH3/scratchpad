@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 25 native per-tab zoom, 2026-12-29)
+## Current contract policy (cycle 26 nine-analyzer gate, 2027-01-01)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 64 | 344 | 673 | 33 | 25 | 5 | 1080 |
+| 15+ target reached | 64 | 344 | 676 | 33 | 25 | 5 | 1083 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 66 | 350 | 679 | 35 | 26 | 6 | 1096 |
+| **Total** | 66 | 350 | 682 | 35 | 26 | 6 | 1099 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -111,6 +111,12 @@ functions still qualify; 64 of 66 now meet the target. There are
 1096 direct production/development attachments (+17). The two
 remaining shortfalls and combined deficit of 14 are unchanged.
 
+Cycle 26 extends the developer-only report parser for Bandit and Radon.
+Three additional direct postconditions check Bandit's error list and
+minimum file metrics count, and independently count Radon's reported
+C-F ranks. There are 1099 direct production/development contracts and
+64 of 66 functions at 15+. No new functions or shortfalls are added.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -167,8 +173,8 @@ remaining shortfalls and combined deficit of 14 are unchanged.
 | `scratchpad_quality.main` | 3 | 12 | 1 | 0 | 0 | 16 |
 | `scratchpad_quality.run_analyzer` | 14 | 1 | 1 | 0 | 0 | 16 |
 | `scratchpad_report_values.report_value` | 1 | 10 | 1 | 1 | 2 | 15 |
-| `scratchpad_reports.report_counts` | 5 | 11 | 1 | 1 | 0 | 18 |
-| `scratchpad_reports.validate_summary` | 6 | 9 | 1 | 1 | 0 | 17 |
+| `scratchpad_reports.report_counts` | 5 | 12 | 1 | 1 | 0 | 19 |
+| `scratchpad_reports.validate_summary` | 6 | 11 | 1 | 1 | 0 | 19 |
 | `scratchpad_route_contracts.validate_route` | 0 | 18 | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications.active` | 4 | 9 | 1 | 1 | 0 | 15 |
 | `scratchpad_specifications.body_matches` | 3 | 11 | 1 | 1 | 0 | 16 |
@@ -207,12 +213,12 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_qt` | 1 | 1 | 0 | 15 |
 | `scratchpad_quality` | 3 | 3 | 0 | 48 |
 | `scratchpad_report_values` | 1 | 1 | 0 | 15 |
-| `scratchpad_reports` | 2 | 2 | 0 | 35 |
+| `scratchpad_reports` | 2 | 2 | 0 | 38 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
 | `scratchpad_transactions` | 4 | 4 | 0 | 103 |
 | `scratchpad_zoom` | 1 | 1 | 0 | 16 |
-| **Total** | 66 | 64 | 2 | 1096 |
+| **Total** | 66 | 64 | 2 | 1099 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -252,7 +258,7 @@ are not Python/source-comment artifacts.
 | `scratchpad_qt.py` | 1 | 13 | 15 |
 | `scratchpad_quality.py` | 3 | 45 | 48 |
 | `scratchpad_report_values.py` | 1 | 13 | 15 |
-| `scratchpad_reports.py` | 2 | 31 | 35 |
+| `scratchpad_reports.py` | 2 | 34 | 38 |
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
 | `scratchpad_specifications.py` | 4 | 54 | 61 |
 | `scratchpad_swap_evidence.py` | 0 | 28 | 0 |
@@ -274,7 +280,7 @@ are not Python/source-comment artifacts.
 | `tests/test_new_contracts.py` | 17 | 0 | 0 |
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
 | `tests/test_qt_compat.py` | 13 | 0 | 0 |
-| `tests/test_quality.py` | 17 | 0 | 0 |
+| `tests/test_quality.py` | 20 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_startup.py` | 6 | 0 | 0 |
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
@@ -283,10 +289,10 @@ are not Python/source-comment artifacts.
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/test_zoom.py` | 7 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 314 | 810 | 1106 |
+| **Total** | 317 | 813 | 1109 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1096 direct contracts apply to production/development functions.
+1099 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 

@@ -104,6 +104,22 @@ def valid_reports(
         ),
         "[]",
         flake8,
+        json.dumps({"module.py": [{"rank": "A", "complexity": 1}]}),
+        "",
+        json.dumps(
+            {
+                "results": [],
+                "errors": [],
+                "metrics": {
+                    **{path: {} for path in analysis_files()},
+                    "_totals": {
+                        "SEVERITY.HIGH": 0, "SEVERITY.MEDIUM": 0,
+                        "SEVERITY.LOW": 0, "SEVERITY.UNDEFINED": 0,
+                    },
+                },
+            }
+        ),
+        "",
     )
 
 
@@ -232,12 +248,12 @@ class QualityTests(unittest.TestCase):
         self.assertFalse(approved_flake8("junk " + good, 305))
         self.assertFalse(approved_flake8(good + "\n", 305))
         self.assertEqual(
-            report_counts(ANALYZERS[-1], good + "\nextra finding", 305),
+            report_counts(ANALYZERS[4], good + "\nextra finding", 305),
             (2, 1),
         )
         # Never accept several instances for a single approved method.
         self.assertEqual(
-            report_counts(ANALYZERS[-1], good + "\n" + good, 305),
+            report_counts(ANALYZERS[4], good + "\n" + good, 305),
             (2, 1),
         )
 
@@ -254,7 +270,7 @@ class QualityTests(unittest.TestCase):
     # Simulate a failing analyzer in every position and verify later tools run.
     def test_gate_fails_closed_on_tool_failure(self) -> None:
         """Even with empty JSON, failed tools cannot yield a passing gate."""
-        # Simulate all five tool outputs. A nonzero exit with an empty
+        # Simulate all nine tool outputs. A nonzero exit with an empty
         # diagnostic list must be treated as a tool failure, not a pass.
         outputs = valid_reports([])
         for index, analyzer in enumerate(ANALYZERS):
@@ -308,7 +324,8 @@ class QualityTests(unittest.TestCase):
                     "",
                 )
                 for entry, output, raw in zip(
-                    ANALYZERS, outputs, (1, 0, 0, 0, 1), strict=True
+                    ANALYZERS, outputs, (1, 0, 0, 0, 1, 0, 0, 0, 0),
+                    strict=True
                 )
             ]
             out = io.StringIO()
@@ -433,3 +450,67 @@ class QualityTests(unittest.TestCase):
             )
             self.assertIn("[null]", out.getvalue())
             self.assertIn("Expected diagnostic objects", err.getvalue())
+
+    # Distinguish complexity review blocks from the nested method copies.
+    def test_radon_counts_complexity_and_rejects_invalid_reports(self) -> None:
+        """Check the full report and its grade C boundary."""
+        analyzer = ANALYZERS[5]
+        method = {"rank": "C", "complexity": 11}
+        output = json.dumps({
+            "module.py": [
+                {"rank": "B", "complexity": 10, "methods": [method]},
+                method,
+                {"rank": "F", "complexity": 50},
+            ]
+        })
+        self.assertEqual(report_counts(analyzer, output, None), (2, 0))
+        for invalid in (
+            '{"module.py": {"error": "parse failed"}}',
+            '{"module.py": [{"rank": "A", "complexity": 11}]}',
+            '{"module.py": [{"rank": "Z", "complexity": 3}]}',
+        ):
+            with (
+                self.subTest(output=invalid),
+                self.assertRaises((TypeError, ValueError)),
+            ):
+                _ = report_counts(analyzer, invalid, None)
+
+    # Fail closed when Bandit omits scanned files, errors, or severity counts.
+    def test_bandit_requires_complete_results_and_metrics(self) -> None:
+        """Validate count, coverage and absence of analysis errors."""
+        analyzer = ANALYZERS[7]
+        totals = {
+            "SEVERITY.HIGH": 0, "SEVERITY.MEDIUM": 0,
+            "SEVERITY.LOW": 1, "SEVERITY.UNDEFINED": 0,
+        }
+        report: dict[str, object] = {
+            "results": [{"test_id": "B404"}],
+            "errors": [],
+            "metrics": {
+                "module.py": {},
+                "_totals": totals,
+            },
+        }
+        self.assertEqual(
+            report_counts(analyzer, json.dumps(report), None, 1), (1, 0)
+        )
+        invalid_reports: tuple[dict[str, object], ...] = (
+            {**report, "errors": [{"reason": "parse failed"}]},
+            {**report, "results": []},
+            {**report, "metrics": {"_totals": totals}},
+        )
+        for changed in invalid_reports:
+            with (
+                self.subTest(report=changed),
+                self.assertRaises(ValueError),
+            ):
+                _ = report_counts(analyzer, json.dumps(changed), None, 1)
+
+    # Check that text diagnostics have no new owner-approved exemptions.
+    def test_vulture_and_pyflakes_findings_remain_unapproved(self) -> None:
+        """Both text reports count every finding, including Qt names."""
+        output = "scratchpad_editor.py:1: unused method 'eventFilter'"
+        for analyzer in (ANALYZERS[6], ANALYZERS[8]):
+            with self.subTest(tool=analyzer.name):
+                self.assertEqual(report_counts(analyzer, output, 1), (1, 0))
+                self.assertEqual(report_counts(analyzer, "", 1), (0, 0))

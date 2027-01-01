@@ -51,9 +51,13 @@ The optional checks described in [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md)
 use [Pylint](https://github.com/pylint-dev/pylint),
 [Prospector](https://github.com/prospector-dev/prospector),
 [BasedPyright](https://github.com/DetachHead/basedpyright),
-[Ruff](https://github.com/astral-sh/ruff), and
-[Flake8](https://github.com/PyCQA/flake8), including Flake8 plugins and the
-analyzers Prospector invokes. Credit to their maintainers and contributors;
+[Ruff](https://github.com/astral-sh/ruff),
+[Flake8](https://github.com/PyCQA/flake8),
+[Radon](https://github.com/rubik/radon),
+[Vulture](https://github.com/jendrikseipp/vulture),
+[Bandit](https://github.com/PyCQA/bandit), and
+[Pyflakes](https://github.com/PyCQA/pyflakes), including Flake8 plugins
+and the analyzers Prospector invokes. Credit to their maintainers and contributors;
 the tools and their respective licenses are separate from this application.
 They are not vendored or required to run Scratchpad.
 

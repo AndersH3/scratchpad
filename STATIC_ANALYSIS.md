@@ -1726,3 +1726,80 @@ The only raw findings are the two previously approved mandatory
 Qt callback naming findings. No dependency or suppression added;
 the zero-actionable baseline is maintained (a percentage reduction
 from zero is undefined).
+
+## Cycle 26: all nine requested analyzers (2027-01-01)
+
+Parent: `39da02d4cef36642a61b9c87b866e259f8d49ade59a6277786051a2b0b0e827e`.
+
+All nine tools ran on the same 47 root and test Python source files
+before and after the developer-only gate expansion. Versions: Pylint
+4.2.1, Prospector 1.21.0, BasedPyright 1.40.3, Ruff 0.17.8,
+Flake8 7.5.0, Radon 6.0.1, Vulture 2.17, Bandit 1.9.4 and Pyflakes
+4.1.0. Native inspection used Python 3.13.5 and system PyQt5 /
+QScintilla 2.14.1, with Deal 4.24.6. No source exclusions, new
+suppressions, confidence threshold overrides or disabled contracts
+were introduced. The previous Qt exception remains unchanged.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit |
+|---|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 |
+| Prospector | 0 | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 | 1 |
+| Radon (CC C-F) | 13 | 14 | 0 | 14 | 0 |
+| Vulture | 240 | 240 | 0 | 240 | 3 |
+| Bandit | 7 | 7 | 0 | 7 | 1 |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 |
+
+Pylint raw score is 9.997755834829443/10. The original five tools
+retain zero unapproved findings; Pyflakes also reports zero. The
+combined nine-tool gate exits 1 because of the three newly included
+tools' unapproved review findings, not because a tool failed to run.
+The gate uses the native findings exit status for each tool and
+continues through all nine. All raw findings remain visible. The
+result is a baseline for further review, not a claimed 50% reduction.
+
+- Radon: 455 outer blocks (405 A, 36 B, 14 C, zero D-F).
+  Parent: 452 (402 A, 37 B, 13 C). The parser's new format handling
+  increases report_counts from complexity 7 to 16; the additional
+  C-grade block is a disclosed regression in this metric. The chosen
+  review boundary is C-F (complexity greater than 10). Nested method
+  copies in JSON class records are not double-counted. The separate
+  maintainability index check ranks all 47 files A, both before
+  and after the change.
+- Vulture: all 240 candidates are reported at 60% confidence.
+  Many are TypedDict fields or named Deal specifications; candidates
+  require review and are not established dead code. No whitelist
+  or confidence filtering added.
+- Bandit: seven LOW severity, HIGH confidence warnings: three B404
+  (subprocess imports), three B603 (subprocess calls), one B311
+  (deterministic test randomness). Zero medium/high severity
+  findings and zero reported scan errors. Review the individual
+  call sites before deciding whether findings require changes.
+
+Reproduce the combined gate using the commands in the README.
+For individual supplemental raw reports using the same pinned
+environment and inventory:
+
+```bash
+source .venv/bin/activate
+files=(*.py tests/*.py)
+python -m radon cc -s -j "${files[@]}"
+python -m radon mi -j "${files[@]}"
+python -m vulture "${files[@]}"
+python -m bandit -f json "${files[@]}"
+python -m pyflakes "${files[@]}"
+```
+
+All 190 tests passed in the final native Qt5 offscreen run (9.593
+seconds), including the source comment/runtime contract audits and
+three new analyzer-format tests. Python compilation passed. Native
+Qt6, Windows and real desktop interaction were not retested in
+this cycle.
+
+These tools analyze Python implementation/test files, not shell
+scripts or Windows command files. BasedPyright may also resolve
+imported stubs. Complexity, heuristics and security warnings are
+different measurements, so they are not interchangeable defects
+or a formal security audit.

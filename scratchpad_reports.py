@@ -66,6 +66,10 @@ PYLINT_MESSAGE_TYPES = (
     "info",
 )
 PYRIGHT_MESSAGE_TYPES = ("errorCount", "warningCount", "informationCount")
+TEXT_ANALYZERS = frozenset(("flake8", "vulture", "pyflakes"))
+BANDIT_SEVERITIES = ("HIGH", "MEDIUM", "LOW", "UNDEFINED")
+# Radon has no finding exit code. Treat grade C or worse as review findings.
+RADON_REVIEW_RANKS = frozenset("CDEF")
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,7 +110,7 @@ _VALIDATE_SUMMARY_CHECKS: tuple[
     # Summary verification has no return payload.
     lambda _: _["result"] is None,
     # A successful report uses a supported summary format.
-    lambda _: _["name"] in ("pylint", "prospector", "basedpyright"),
+    lambda _: _["name"] in ("pylint", "prospector", "basedpyright", "bandit"),
     # A Pylint report returns statistics.
     lambda _: (
         _["name"] != "pylint"
@@ -114,7 +118,8 @@ _VALIDATE_SUMMARY_CHECKS: tuple[
     ),
     # Other summary formats return a summary object.
     lambda _: (
-        _["name"] == "pylint" or isinstance(_["payload"].get("summary"), dict)
+        _["name"] not in ("prospector", "basedpyright")
+        or isinstance(_["payload"].get("summary"), dict)
     ),
     # Pylint counts all configured diagnostic categories.
     lambda _: (
@@ -153,6 +158,13 @@ _VALIDATE_SUMMARY_CHECKS: tuple[
             "message_count"
         ] == _["raw"]
     ),
+    # Bandit must account for scanned files and report no analysis errors.
+    lambda _: _["name"] != "bandit" or _["payload"]["errors"] == [],
+    # Bandit includes per-file counts plus its aggregate metrics.
+    lambda _: _["name"] != "bandit" or (
+        len(report_value(_["payload"]["metrics"], ReportObject))
+        >= _["minimum_files"] + 1
+    ),
 )
 
 
@@ -160,6 +172,14 @@ _VALIDATE_SUMMARY_CHECKS: tuple[
 @deal.has()
 # Propagate invalid report schema or decoding errors to the gate.
 @deal.raises(TypeError, ValueError, KeyError, AttributeError)
+# Bandit must report metrics for the requested file count.
+@deal.ensure(
+    _VALIDATE_SUMMARY_CHECKS[16], message="Bandit metrics cover source count"
+)
+# Bandit must not silently skip analysis errors.
+@deal.ensure(
+    _VALIDATE_SUMMARY_CHECKS[15], message="Bandit reports no analysis errors"
+)
 # Prospector reports the same number of diagnostics.
 @deal.ensure(
     _VALIDATE_SUMMARY_CHECKS[14],
@@ -273,6 +293,16 @@ def validate_summary(
             raise ValueError("Prospector Qt extension allow-list differs")
         # The pinned Prospector summary reports tools, not file count.
         files = minimum_files
+    elif name == "bandit":
+        if report_value(payload["errors"], ReportRecords):
+            raise ValueError("Bandit reported analysis errors")
+        metrics = report_value(payload["metrics"], ReportObject)
+        totals = report_value(metrics["_totals"], ReportObject)
+        total = sum(
+            report_value(totals[f"SEVERITY.{severity}"], int)
+            for severity in BANDIT_SEVERITIES
+        )
+        files = len(metrics) - 1
     else:
         raise ValueError("Unsupported JSON report summary")
     if total != raw:
@@ -325,14 +355,14 @@ _REPORT_COUNTS_CHECKS: tuple[Callable[[_ReportCountsSpec], bool], ...] = (
     ),
     # No source callback location means no accepted diagnostic.
     lambda _: _["line"] is not None or _["result"][1] == 0,
-    # Flake8 counts every output line.
+    # Text-format analyzers count every output line.
     lambda _: (
-        _["analyzer"].name != "flake8"
+        _["analyzer"].name not in TEXT_ANALYZERS
         or _["result"][0] == len(_["output"].splitlines())
     ),
     # A bare JSON diagnostic list determines its count.
     lambda _: (
-        _["analyzer"].name == "flake8"
+        _["analyzer"].name in TEXT_ANALYZERS | {"radon"}
         or _["analyzer"].json_key is not None
         or _["result"][0] == len(cast(list[object], json.loads(_["output"])))
     ),
@@ -351,6 +381,14 @@ _REPORT_COUNTS_CHECKS: tuple[Callable[[_ReportCountsSpec], bool], ...] = (
             )
         )
     ),
+    # Independently count Radon's reported C-F ranks once per outer block.
+    lambda _: _["analyzer"].name != "radon" or _["result"][0] == sum(
+        record["rank"] in RADON_REVIEW_RANKS
+        for group in report_value(
+            cast(object, json.loads(_["output"])), ReportObject
+        ).values()
+        for record in report_value(group, ReportRecords)
+    ),
 )
 
 
@@ -358,6 +396,10 @@ _REPORT_COUNTS_CHECKS: tuple[Callable[[_ReportCountsSpec], bool], ...] = (
 @deal.has()
 # Propagate invalid report schema or decoding errors to the gate.
 @deal.raises(TypeError, ValueError, KeyError, AttributeError, JSONDecodeError)
+# Radon's rank report must agree with the complexity-derived count.
+@deal.ensure(
+    _REPORT_COUNTS_CHECKS[16], message="Radon counts each C-F block once"
+)
 # A keyed JSON diagnostic list determines its count.
 @deal.ensure(
     _REPORT_COUNTS_CHECKS[15],
@@ -368,10 +410,10 @@ _REPORT_COUNTS_CHECKS: tuple[Callable[[_ReportCountsSpec], bool], ...] = (
     _REPORT_COUNTS_CHECKS[14],
     message="a bare json diagnostic list determines its count",
 )
-# Flake8 counts every output line.
+# Text-format analyzers count every output line.
 @deal.ensure(
     _REPORT_COUNTS_CHECKS[13],
-    message="flake8 counts every output line",
+    message="text analyzers count every output line",
 )
 # No source callback location means no accepted diagnostic.
 @deal.ensure(
@@ -444,15 +486,34 @@ def report_counts(
     analyzer: Analyzer, output: str, line: int | None, minimum_files: int = 1
 ) -> tuple[int, int]:
     """Return raw and accepted counts from the tools' documented formats."""
-    if analyzer.name == "flake8":
+    if analyzer.name in TEXT_ANALYZERS:
         findings = output.splitlines()
         return len(findings), int(
-            any(approved_flake8(item, line) for item in findings)
+            analyzer.name == "flake8"
+            and any(approved_flake8(item, line) for item in findings)
         )
 
     # The development requirements pin the output schemas. Malformed JSON,
     # partial reports or missing summary fields must not look clean.
     payload = cast(object, json.loads(output))
+    if analyzer.name == "radon":
+        # Radon repeats method records inside classes; the outer lists
+        # already contain those methods, so do not count the nested copies.
+        blocks = [
+            record
+            for group in report_value(payload, ReportObject).values()
+            for record in report_value(group, ReportRecords)
+        ]
+        complexities = [
+            report_value(record["complexity"], int) for record in blocks
+        ]
+        if any(
+            report_value(record["rank"], str) not in frozenset("ABCDEF")
+            or (record["rank"] in RADON_REVIEW_RANKS) != (cc > 10)
+            for record, cc in zip(blocks, complexities, strict=True)
+        ):
+            raise ValueError("Radon rank and complexity disagree")
+        return sum(cc > 10 for cc in complexities), 0
     if analyzer.json_key is not None:
         report = report_value(payload, ReportObject)
         payload = report[analyzer.json_key]

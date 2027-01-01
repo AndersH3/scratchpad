@@ -1,4 +1,4 @@
-# Developer-only five-analyzer execution and verified diagnostic reports.
+# Developer-only nine-analyzer execution and verified diagnostic reports.
 
 """Run the pinned static analyzers and report raw and actionable findings.
 
@@ -83,6 +83,10 @@ ANALYZERS = (
         ("--format=%(path)s:%(row)d:%(col)d: %(code)s %(text)s",),
         None,
     ),
+    Analyzer("radon", ("cc", "-s", "-j"), None, 0),
+    Analyzer("vulture", (), None, 3),
+    Analyzer("bandit", ("-f", "json"), "results"),
+    Analyzer("pyflakes", (), None),
 )
 
 

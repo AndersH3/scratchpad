@@ -892,3 +892,16 @@ source inventory totals 1096 direct production/development contracts,
 The original 118 negative witnesses and ten sequence-only Deal checks
 remain intact. The new README screenshot is an actual offscreen Qt5
 capture; the owner's previous screenshot is preserved in assets.
+
+## Cycle 26: nine-analyzer coverage (2027-01-01)
+
+The owner requested all nine analysis tools. The developer-only
+requirements and combined analysis runner now include Radon, Vulture,
+Bandit and standalone Pyflakes alongside the existing five. No runtime
+editor dependency or behavior changes. Native tool exit codes and raw
+reports remain visible. Radon's C-F grades are treated as complexity
+review findings, not as failed analysis; all Vulture candidates and
+all Bandit warnings remain reportable without new exceptions.
+Three individual report-parser contracts and three regression tests
+check the added formats and preserve the existing Qt naming exception.
+See STATIC_ANALYSIS.md for the measured baselines and results.
