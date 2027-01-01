@@ -10,7 +10,7 @@ from deal.introspection import Ensure
 
 from scratchpad_clipboard import ClipboardResult
 from scratchpad_swap_evidence import SwapReceipt, SwapSelectionEvidence
-from scratchpad_transactions import swap
+from scratchpad_transactions import SwapTarget, observe_swap_target, swap
 from tests.test_contracts import introspection_api, validate_result
 from tests.widget_fixture import WidgetTestCase
 
@@ -48,6 +48,31 @@ class SwapScopeTests(WidgetTestCase):
         self.assertIsNone(result.selection)
         self.assertEqual(result.caret_after, 2)
         self.assertEqual(self.editor.contents(), b"xy")
+
+    # The intermediate observation must compare against immutable evidence,
+    # not accidentally compare the mutable caller's range list to itself.
+    def test_swap_target_observation(self) -> None:
+        """Reject changed intervals, selection or document independently."""
+        ranges = [(1, 2)]
+        self.document(b"abcde", ranges)
+        expected = SwapTarget(b"abcde", tuple(ranges), tuple(ranges))
+        self.assertEqual(
+            observe_swap_target(self.window, self.editor, ranges, expected),
+            expected,
+        )
+        ranges[:] = [(2, 3)]
+        self.assertIsNone(
+            observe_swap_target(self.window, self.editor, ranges, expected)
+        )
+        ranges[:] = [(1, 2)]
+        self.editor.set_ranges([(3, 4)])
+        self.assertIsNone(
+            observe_swap_target(self.window, self.editor, ranges, expected)
+        )
+        self.document(b"axcde", ranges)
+        self.assertIsNone(
+            observe_swap_target(self.window, self.editor, ranges, expected)
+        )
 
     # The scope flag must be Boolean and selected ranges must be live.
     def test_scope_preconditions(self) -> None:

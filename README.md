@@ -414,7 +414,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 197 test methods, including real Qt/Scintilla integration,
+There are 199 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The complete contract inventory is in
@@ -478,7 +478,7 @@ The standalone implementation was exercised on Debian 13, Python
 platform. All 187 tests also passed under the pinned Qt 6 wheel stack
 on Linux in cycle 25. The cycle 26 expanded gate was tested with
 190 passing tests on native Qt5 offscreen; cycle 27 increased this to
-194 passing tests; cycle 28 increased this to 197. Offscreen tests do not
+194 passing tests; cycle 28 increased this to 197 and cycle 29 to 199. Offscreen tests do not
 establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -638,11 +638,13 @@ source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the original binary screenshot is supplied by the project owner, and the
 current screenshot was captured from the running app. The scope regression
-audits **all 69 executable named production and development functions**:
-67 have at least fifteen contracts; two remain below the requested
-target. There are **1146 individually commented production/development
+audits **all 71 executable named production and development functions**:
+69 have at least fifteen contracts; two remain below the requested
+target. There are **1183 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
+Cycle 29 isolates MIME observation and shares immutable swap-target
+validation across reentrant clipboard boundaries.
 Cycle 28 adds two independently contracted analyzer-evidence helpers
 and hardens installed analyzer execution against module shadowing.
 Cycle 27 adds a 17-contract shell-free shared Python process runner,
@@ -678,7 +680,8 @@ latest measured counts in [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md).
 Cycle 27 reduces grade C-F complexity findings from 14 to 7,
 Vulture candidates from 240 to 102 and Bandit warnings from 7 to 3.
 Cycle 28 reduces Radon C-F findings from 7 to 3 and Vulture from
-102 to zero. By owner direction all three low-severity Bandit warnings
+102 to zero. Cycle 29 reduces Radon C-F findings from 3 to 1.
+By owner direction all three low-severity Bandit warnings
 remain unapproved; the pinned analyzer rules remain unchanged.
 No new exemptions, suppressed checks or removed negative controls
 are used. The developer-only gate reports raw and unapproved counts. Radon

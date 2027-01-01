@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 28 isolated analyzer boundary, 2027-01-01)
+## Current contract policy (cycle 29 shared clipboard observations, 2027-01-01)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 67 | 356 | 706 | 36 | 27 | 5 | 1130 |
+| 15+ target reached | 69 | 370 | 727 | 38 | 27 | 5 | 1167 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 69 | 362 | 712 | 38 | 28 | 6 | 1146 |
+| **Total** | 71 | 376 | 733 | 40 | 28 | 6 | 1183 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -143,6 +143,18 @@ run with Python isolated mode; the local startup test uses -E so that
 it can still import the working tree. The existing process receipt
 contract verifies the mode and full argv.
 
+Cycle 29 separates native MIME observation from clipboard mutation,
+and shares the same immutable source-target verification across the
+read and write boundaries of a swap. The MIME observer applies the
+same 21 direct contracts as the outer transfer boundary to its own
+receipt; the swap target observer has ten preconditions, five
+postconditions and one effects declaration. The 37 new attachments
+are checks at actual callable boundaries, not 37 newly independent
+semantic properties. All 1146 parent decorators retain their exact ASTs
+and order. There are now 1183 direct contracts and 69 of 71 functions
+meet 15+. Two eight-contract shortfalls remain. New native regression
+tests cover empty/missing MIME observations and changed swap targets.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -161,6 +173,7 @@ contract verifies the mode and full argv.
 | `scratchpad.Scratchpad.set_shortcuts_enabled` | 4 | 12 | 0 | 0 | 0 | 16 |
 | `scratchpad.start_application` | 5 | 13 | 1 | 0 | 0 | 19 |
 | `scratchpad_clipboard.clipboard_transfer` | 4 | 16 | 1 | 0 | 0 | 21 |
+| `scratchpad_clipboard.observe_clipboard` | 4 | 16 | 1 | 0 | 0 | 21 |
 | `scratchpad_clipboard.verified_text_write` | 3 | 13 | 1 | 1 | 0 | 18 |
 | `scratchpad_core.complement` | 7 | 6 | 1 | 1 | 0 | 15 |
 | `scratchpad_core.merge_ranges` | 4 | 11 | 0 | 0 | 0 | 15 |
@@ -212,6 +225,7 @@ contract verifies the mode and full argv.
 | `scratchpad_transactions._copy_selection` | 15 | 12 | 0 | 0 | 0 | 27 |
 | `scratchpad_transactions._paste` | 14 | 11 | 0 | 0 | 0 | 25 |
 | `scratchpad_transactions.perform_selection_action` | 11 | 4 | 0 | 0 | 0 | 15 |
+| `scratchpad_transactions.observe_swap_target` | 10 | 5 | 1 | 0 | 0 | 16 |
 | `scratchpad_transactions.swap` | 19 | 17 | 0 | 0 | 0 | 36 |
 | `scratchpad_zoom.change_zoom` | 4 | 12 | 0 | 0 | 0 | 16 |
 
@@ -231,7 +245,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | Module | Named functions | 15+ | Below 15 | Contracts |
 |---|---:|---:|---:|---:|
 | `scratchpad` | 14 | 13 | 1 | 221 |
-| `scratchpad_clipboard` | 2 | 2 | 0 | 39 |
+| `scratchpad_clipboard` | 3 | 3 | 0 | 60 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
 | `scratchpad_editor` | 13 | 13 | 0 | 210 |
@@ -246,9 +260,9 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_reports` | 4 | 4 | 0 | 68 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
-| `scratchpad_transactions` | 4 | 4 | 0 | 103 |
+| `scratchpad_transactions` | 5 | 5 | 0 | 119 |
 | `scratchpad_zoom` | 1 | 1 | 0 | 16 |
-| **Total** | 69 | 67 | 2 | 1146 |
+| **Total** | 71 | 69 | 2 | 1183 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -271,7 +285,7 @@ are not Python/source-comment artifacts.
 | File | Named functions or declarations | Predicate lambdas | Individual Deal decorators |
 |---|---:|---:|---:|
 | `scratchpad.py` | 14 | 1 | 221 |
-| `scratchpad_clipboard.py` | 2 | 34 | 39 |
+| `scratchpad_clipboard.py` | 3 | 34 | 60 |
 | `scratchpad_compat.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.pyi` | 3 | 0 | 0 |
@@ -293,14 +307,14 @@ are not Python/source-comment artifacts.
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
 | `scratchpad_specifications.py` | 4 | 54 | 61 |
 | `scratchpad_swap_evidence.py` | 0 | 28 | 0 |
-| `scratchpad_transactions.py` | 4 | 0 | 103 |
+| `scratchpad_transactions.py` | 5 | 13 | 119 |
 | `scratchpad_types.py` | 0 | 0 | 0 |
 | `scratchpad_types.pyi` | 7 | 0 | 0 |
 | `scratchpad_window_contracts.py` | 0 | 60 | 0 |
 | `scratchpad_window_invariants.py` | 0 | 76 | 0 |
 | `scratchpad_zoom.py` | 1 | 14 | 16 |
 | `tests/__init__.py` | 0 | 0 | 0 |
-| `tests/test_clipboard.py` | 21 | 0 | 0 |
+| `tests/test_clipboard.py` | 22 | 0 | 0 |
 | `tests/test_contract_scope.py` | 17 | 0 | 0 |
 | `tests/test_contracts.py` | 22 | 0 | 0 |
 | `tests/test_copy_contracts.py` | 6 | 0 | 0 |
@@ -316,15 +330,15 @@ are not Python/source-comment artifacts.
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_startup.py` | 6 | 0 | 0 |
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
-| `tests/test_swap_scope.py` | 7 | 0 | 0 |
+| `tests/test_swap_scope.py` | 8 | 0 | 0 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/test_zoom.py` | 7 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 334 | 854 | 1156 |
+| **Total** | 338 | 867 | 1193 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1146 direct contracts apply to production/development functions.
+1183 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 

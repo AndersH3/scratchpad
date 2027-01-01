@@ -1939,3 +1939,58 @@ startup, the full source/runtime contract audit, the existing negative
 witnesses, and three new regressions covering analyzer module shadowing
 and direct analyzer-evidence checks. Python compilation passes.
 Native Qt6, Windows and live desktop behavior were not retested.
+
+## Cycle 29: shared clipboard observation and swap targets (2027-01-01)
+
+Parent: `feacbba7487a95f77472be5d640c33c8b51d02f5740f341163118851fc627c1b`.
+
+The owner supplied the computer10 cycle 28 transcript: 197 tests passed
+in 10.290 seconds; the same six unapproved findings and gate status 1
+were independently reproduced. The cycle 29 implementation does not
+change any analyzer invocation, rule, scope, exclusion, review threshold
+or existing approval.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 3 | 1 | 0 | 1 | 0 | 66.7% |
+| Vulture | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Bandit | 3 | 3 | 0 | 3 | 1 | 0% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+The combined unapproved count falls from six to four (33.3%); these
+heterogeneous metrics are not a defect count. Radon meets the requested
+50% reduction. Bandit does not. The gate continues to exit 1. The raw
+Pylint score is 9.99771793701506/10.
+
+- Radon: separate the native mutation and one-MIME-observation stages
+  (clipboard_transfer 19 to 6; observe_clipboard 9). Share fresh
+  native target validation around each reentrant transfer (swap 20
+  to 10; observe_swap_target 6). The shared target uses original
+  document bytes, immutable target intervals and optionally the
+  selected union; a moved active tab, changed document, mutated
+  caller interval sequence or moved selected union rejects the swap.
+  Reuse the contracted byte extraction policy over the canonicalized
+  interval union. This adds pure contract checks, not native edit
+  steps. The solitary remaining C-grade block is report_value (17).
+  Distribution: 390 A, 49 B, one C, no D-F.
+- Bandit: B404 and B603 remain at the existing shell-free and
+  isolated-interpreter developer subprocess boundary, and B311 at
+  the reproducibly seeded, noncryptographic interval regression.
+  All three remain low severity, high confidence and unapproved;
+  zero medium/high results. No security fix is claimed this cycle.
+  Replacing these operations merely to avoid diagnostics would not
+  demonstrate an improvement in security.
+
+The 21-contract MIME observer and 16-contract swap observation helper
+retain direct checks at their actual invocation boundaries. All 1146
+previous decorator ASTs and order were independently compared unchanged;
+the current inventory is 1183. All 199 tests pass (10.645 seconds) under
+real Qt5 offscreen, including the complete runtime/source contract audit,
+all original negative witnesses and two new targeted regressions.
+Python compilation passes. Native Qt6, Windows and live desktop
+integration were not retested.

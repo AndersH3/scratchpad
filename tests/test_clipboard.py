@@ -17,6 +17,11 @@ from scratchpad import (
     merge_ranges,
     normalize,
 )
+from scratchpad_clipboard import (
+    ClipboardRequest,
+    ClipboardResult,
+    observe_clipboard,
+)
 from scratchpad_keys import ModifierFlags
 from tests.widget_fixture import (
     WidgetTestCase,
@@ -255,6 +260,21 @@ class ClipboardTests(WidgetTestCase):
                     clipboard_transfer(payload).verified, expected
                 )
                 observed.assert_called_once_with()
+
+    # A missing native MIME object and an empty MIME object represent a
+    # genuinely empty clipboard, not an absent text-only transfer.
+    def test_empty_mime_observation(self) -> None:
+        """Distinguish reading, clearing and writing empty bytes."""
+        for mime in (None, QtCore.QMimeData()):
+            self.assertEqual(
+                observe_clipboard(None, mime),
+                ClipboardResult(False, False, b"", None, False),
+            )
+            for request in ("clear", b""):
+                self.assertEqual(
+                    observe_clipboard(cast(ClipboardRequest, request), mime),
+                    ClipboardResult(False, False, b"", True, False),
+                )
 
     # Inspect exactly one MIME snapshot, and never set text for inspection.
     def test_single_clipboard_observation(self) -> None:

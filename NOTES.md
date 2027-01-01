@@ -950,3 +950,30 @@ and PYTHONPATH against the real installed Ruff. This reduces interpreter
 module-shadowing risk, not all risks of executing developer tools on
 untrusted code. The seeded, noncryptographic interval test remains
 unchanged. No Bandit finding is suppressed or approved.
+
+
+## Cycle 29: shared clipboard observation and immutable swap targets
+
+The computer10 transcript confirmed the cycle 28 results at feacbba.
+Keep the native MIME acquisition and optional clipboard mutation in
+clipboard_transfer; derive the receipt in observe_clipboard from exactly
+one MIME object. A missing or format-less MIME object yields empty bytes.
+Read, explicit clear and text write retain their different verification
+outcomes, including Windows newline-only comparison.
+
+Capture the original document, target intervals and (for selected scope)
+native selected union in a SwapTarget record. Observe the active page,
+document, caller range sequence and selection in that order before
+accepting either reentrant clipboard boundary. Reject a stale page before
+touching it; do not read its selection for whole-tab scope. Preserve the
+actual observations in the original successful swap receipt. Canonicalize
+the ordered non-overlapping target for the existing contracted byte
+extraction policy, including zero-width whole-tab targets. This introduces
+additional pure validation work; it does not change native edit ordering.
+
+Both helpers have direct runtime contracts; the existing outer boundaries
+retain their contracts unchanged. Real Qt offscreen regressions challenge
+missing and empty MIME objects, mutated caller ranges, moved selections
+and changed document bytes. The native clipboard is not a transactional
+storage system: a successful write followed by a stale target still
+leaves the outgoing clipboard value, as in the previous design.

@@ -4,15 +4,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from collections.abc import Callable, Sequence
+from itertools import pairwise
+from typing import TYPE_CHECKING, NamedTuple, TypedDict, cast
 
 import scratchpad_contracts as deal
 import scratchpad_native_contracts as native
 import scratchpad_window_contracts as window_contracts
 import scratchpad_window_invariants as wi
 from scratchpad_clipboard import verified_text_write
-from scratchpad_core import Range, normalize, selection_bytes
+from scratchpad_core import Range, normalize, selection_bytes, union_ranges
 from scratchpad_editor import Editor
 from scratchpad_qt import S
 from scratchpad_swap_evidence import (
@@ -326,6 +327,141 @@ def _paste(
     )
 
 
+class SwapTarget(NamedTuple):
+    """Document, intervals and optional selected union at a swap boundary."""
+
+    document: bytes
+    target: tuple[Range, ...]
+    selection: tuple[Range, ...] | None
+
+
+class _SwapTargetCheck(TypedDict):
+    """Expected and observed target around one potentially reentrant call."""
+
+    self: TransactionWindow
+    editor: Editor
+    ranges: Sequence[Range]
+    expected: SwapTarget
+    result: SwapTarget | None
+
+
+_SWAP_TARGET_CHECKS: tuple[Callable[[_SwapTargetCheck], bool], ...] = (
+    # Source evidence is an immutable record, not a live selection list.
+    lambda _: isinstance(cast(object, _["expected"]), SwapTarget),
+    # The original document uses the byte-oriented API.
+    lambda _: isinstance(cast(object, _["expected"].document), bytes),
+    # The original range snapshot cannot change during the transfer.
+    lambda _: isinstance(cast(object, _["expected"].target), tuple),
+    # Even whole-tab scope has a replacement interval.
+    lambda _: bool(_["expected"].target),
+    # The snapshot's endpoints are within the original document.
+    lambda _: all(
+        0 <= a <= b <= len(_["expected"].document)
+        for a, b in _["expected"].target
+    ),
+    # Distinct intervals cannot overlap.
+    lambda _: all(
+        left[1] <= right[0]
+        for left, right in pairwise(_["expected"].target)
+    ),
+    # Selected scope records precisely the initial target; whole scope
+    # deliberately has no selection observation.
+    lambda _: (
+        _["expected"].selection is None
+        or _["expected"].selection == _["expected"].target
+    ),
+    # The mutable caller's ranges are reusable, not a one-shot iterator.
+    lambda _: isinstance(cast(object, _["ranges"]), Sequence),
+    # A successful check returns actual evidence, never only a status.
+    lambda _: (
+        _["result"] is None
+        or isinstance(cast(object, _["result"]), SwapTarget)
+    ),
+    # A successful check still refers to the originating active tab.
+    lambda _: (
+        _["result"] is None or _["self"].tabs.currentWidget() is _["editor"]
+    ),
+    # Document bytes agree with the original snapshot.
+    lambda _: (
+        _["result"] is None
+        or _["result"].document == _["expected"].document
+    ),
+    # The caller's ranges did not change.
+    lambda _: (
+        _["result"] is None or _["result"].target == _["expected"].target
+    ),
+    # Selection remains unchanged for selected scope.
+    lambda _: (
+        _["result"] is None
+        or _["result"].selection == _["expected"].selection
+    ),
+)
+
+
+# Observe native state, without mutating the editor or clipboard.
+@deal.has("io", "global")
+# Preserve the original selected union, or absence of selected scope.
+@deal.ensure(
+    _SWAP_TARGET_CHECKS[12], message="swap observed selection unchanged"
+)
+# The mutable input intervals must still match the captured target.
+@deal.ensure(_SWAP_TARGET_CHECKS[11], message="swap observed ranges unchanged")
+# The source bytes may not have changed.
+@deal.ensure(
+    _SWAP_TARGET_CHECKS[10], message="swap observed document unchanged"
+)
+# The observed page must still be active.
+@deal.ensure(_SWAP_TARGET_CHECKS[9], message="swap observed active origin")
+# Return a checked immutable observation or explicit failure.
+@deal.ensure(
+    _SWAP_TARGET_CHECKS[8], message="swap target observation or failure"
+)
+# Permit a reusable caller sequence whose values may have changed.
+@deal.pre(_SWAP_TARGET_CHECKS[7], message="swap ranges remain reusable")
+# Only selected scope requires matching initial native intervals.
+@deal.pre(_SWAP_TARGET_CHECKS[6], message="swap snapshot scope matches target")
+# Reject overlapping intervals in the immutable snapshot.
+@deal.pre(_SWAP_TARGET_CHECKS[5], message="swap snapshot intervals disjoint")
+# Snapshot intervals must remain within its document.
+@deal.pre(
+    _SWAP_TARGET_CHECKS[4], message="swap snapshot endpoints in document"
+)
+# A replacement interval is mandatory.
+@deal.pre(_SWAP_TARGET_CHECKS[3], message="swap snapshot target nonempty")
+# A snapshot must hold fixed intervals.
+@deal.pre(_SWAP_TARGET_CHECKS[2], message="swap snapshot target immutable")
+# The snapshot contains the original bytes.
+@deal.pre(_SWAP_TARGET_CHECKS[1], message="swap snapshot document bytes")
+# Require the complete immutable snapshot.
+@deal.pre(_SWAP_TARGET_CHECKS[0], message="swap target snapshot record")
+# Native inspection must run on the application thread.
+@deal.pre(
+    native.APP_PRE[1], message="swap observation on Qt application thread"
+)
+# Native inspection requires a running application.
+@deal.pre(native.APP_PRE[0], message="swap observation has Qt application")
+# Check the active tab before touching the potentially stale editor.
+def observe_swap_target(
+    self: TransactionWindow, editor: Editor, ranges: Sequence[Range],
+    expected: SwapTarget,
+) -> SwapTarget | None:
+    """Reject any stale target before returning its fresh native evidence."""
+    if self.tabs.currentWidget() is not editor:
+        return None
+    document = editor.contents()
+    if document != expected.document:
+        return None
+    target = tuple(ranges)
+    if target != expected.target:
+        return None
+    selection = (
+        tuple(editor.ranges()) if expected.selection is not None else None
+    )
+    if selection != expected.selection:
+        return None
+    return SwapTarget(document, target, selection)
+
+
 # Origin belongs to the scratchpad tabs.
 @deal.pre(wi.ORIGIN[0], message="origin belongs to the scratchpad tabs")
 # Origin is the active page at dispatch.
@@ -457,40 +593,37 @@ def swap(
     """Exchange text unless the original tab or selected target changed."""
     target = tuple(ranges)
     document_before = editor.contents()
-    before = tuple(editor.ranges()) if selected else ()
+    before = tuple(editor.ranges()) if selected else None
     if (
-        outgoing != b"".join(document_before[a:b] for a, b in target)
-        or selected and before != target
+        outgoing != selection_bytes(
+            document_before, union_ranges(target, False)
+        )
+        or before not in (None, target)
     ):
         return None
+    expected = SwapTarget(document_before, target, before)
     incoming = self.clipboard(None).payload
     if (
         not isinstance(incoming, bytes)
         or incoming.decode("utf-8", "replace").encode("utf-8") != incoming
-        or self.tabs.currentWidget() is not editor
-        or editor.contents() != document_before or tuple(ranges) != target
     ):
         return None
-    # A read may have reentered the widget; only selected scope observes
-    # the selected union. Whole-tab scope deliberately ignores selections.
-    after_read = tuple(editor.ranges()) if selected else ()
-    if after_read != before:
+    after_read = observe_swap_target(self, editor, ranges, expected)
+    if after_read is None:
         return None
     normalized = normalize(outgoing)
     written = self.clipboard(normalized)
-    if (
-        not verified_text_write(normalized, written)
-        or self.tabs.currentWidget() is not editor
-        or editor.contents() != document_before or tuple(ranges) != target
-    ):
+    if not verified_text_write(normalized, written):
         return None
-    after_write = tuple(editor.ranges()) if selected else ()
-    if after_write != before:
+    after_write = observe_swap_target(self, editor, ranges, expected)
+    if after_write is None:
         return None
     editor.replace_ranges(target, normalize(incoming))
     return SwapReceipt(
         document_before, incoming, editor.contents(), written,
-        SwapSelectionEvidence(before, after_read, after_write)
-        if selected else None,
+        SwapSelectionEvidence(
+            before, cast(tuple[Range, ...], after_read.selection),
+            cast(tuple[Range, ...], after_write.selection),
+        ) if before is not None else None,
         editor.SendScintilla(S.SCI_GETCURRENTPOS),
     )
