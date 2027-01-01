@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 29 shared clipboard observations, 2027-01-01)
+## Current contract policy (cycle 30 indexed report validation, 2027-01-01)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 69 | 370 | 727 | 38 | 27 | 5 | 1167 |
+| 15+ target reached | 70 | 371 | 740 | 39 | 27 | 5 | 1182 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 71 | 376 | 733 | 40 | 28 | 6 | 1183 |
+| **Total** | 72 | 377 | 746 | 41 | 28 | 6 | 1198 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -155,6 +155,20 @@ and order. There are now 1183 direct contracts and 69 of 71 functions
 meet 15+. Two eight-contract shortfalls remain. New native regression
 tests cover empty/missing MIME observations and changed swap targets.
 
+Cycle 30 adds one direct report-schema observation boundary:
+first_record_issue identifies the first non-mapping entry or the first
+non-textual key within a mapping. Its list-domain precondition, 13
+postconditions and effects declaration preserve first-failure ordering
+and require actual in-bounds integer coordinates. The original
+report_value still validates the supported kinds, exact integer counts,
+nonblank configuration, result identity, and error class. All 1183
+parent decorator ASTs and their order are unchanged; the 15 new
+attachments yield 1198, with 70 of 72 functions meeting 15+. Each new
+pre/postcondition has a direct negative witness. The two eight-contract
+shortfalls remain. The 300 original seeded interval inputs and their
+original per-case assertions are preserved; a new systematic test covers
+all 1089 ordered pairs of byte endpoints.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -212,6 +226,7 @@ tests cover empty/missing MIME observations and changed swap targets.
 | `scratchpad_quality.analysis_files` | 0 | 15 | 1 | 0 | 0 | 16 |
 | `scratchpad_quality.main` | 3 | 12 | 1 | 0 | 0 | 16 |
 | `scratchpad_quality.run_analyzer` | 14 | 1 | 1 | 0 | 0 | 16 |
+| `scratchpad_report_values.first_record_issue` | 1 | 13 | 1 | 0 | 0 | 15 |
 | `scratchpad_report_values.report_value` | 1 | 10 | 1 | 1 | 2 | 15 |
 | `scratchpad_reports.prospector_evidence` | 0 | 13 | 1 | 1 | 0 | 15 |
 | `scratchpad_reports.radon_count` | 0 | 13 | 1 | 1 | 0 | 15 |
@@ -256,13 +271,13 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_process` | 1 | 1 | 0 | 17 |
 | `scratchpad_qt` | 1 | 1 | 0 | 15 |
 | `scratchpad_quality` | 3 | 3 | 0 | 48 |
-| `scratchpad_report_values` | 1 | 1 | 0 | 15 |
+| `scratchpad_report_values` | 2 | 2 | 0 | 30 |
 | `scratchpad_reports` | 4 | 4 | 0 | 68 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
 | `scratchpad_transactions` | 5 | 5 | 0 | 119 |
 | `scratchpad_zoom` | 1 | 1 | 0 | 16 |
-| **Total** | 71 | 69 | 2 | 1183 |
+| **Total** | 72 | 70 | 2 | 1198 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -302,7 +317,7 @@ are not Python/source-comment artifacts.
 | `scratchpad_process.py` | 1 | 16 | 17 |
 | `scratchpad_qt.py` | 1 | 13 | 15 |
 | `scratchpad_quality.py` | 3 | 45 | 48 |
-| `scratchpad_report_values.py` | 1 | 13 | 15 |
+| `scratchpad_report_values.py` | 2 | 27 | 30 |
 | `scratchpad_reports.py` | 4 | 60 | 68 |
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
 | `scratchpad_specifications.py` | 4 | 54 | 61 |
@@ -316,13 +331,13 @@ are not Python/source-comment artifacts.
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 22 | 0 | 0 |
 | `tests/test_contract_scope.py` | 17 | 0 | 0 |
-| `tests/test_contracts.py` | 22 | 0 | 0 |
+| `tests/test_contracts.py` | 24 | 0 | 0 |
 | `tests/test_copy_contracts.py` | 6 | 0 | 0 |
 | `tests/test_deletion.py` | 18 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
 | `tests/test_mixed_swaps.py` | 3 | 5 | 5 |
 | `tests/test_native_reads.py` | 6 | 0 | 0 |
-| `tests/test_new_contracts.py` | 17 | 0 | 0 |
+| `tests/test_new_contracts.py` | 19 | 0 | 0 |
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
 | `tests/test_process.py` | 5 | 0 | 0 |
 | `tests/test_qt_compat.py` | 13 | 0 | 0 |
@@ -335,10 +350,10 @@ are not Python/source-comment artifacts.
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/test_zoom.py` | 7 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 338 | 867 | 1193 |
+| **Total** | 343 | 881 | 1208 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1183 direct contracts apply to production/development functions.
+1198 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 

@@ -8,11 +8,12 @@ reject invalid values; they are not a formal proof of logical independence.
 """
 
 import itertools
-import random
+import json
 import unittest
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
 from enum import Enum, IntEnum
+from pathlib import Path
 from typing import Protocol, cast
 from unittest.mock import Mock
 
@@ -588,51 +589,67 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(union_ranges([(0, 1)], False), [(0, 1)])
         self.assertEqual(typing_carets([], 0, 1), TypingPlan([], 1))
 
-    # Compare contracted interval policies with independent byte coverage
-    # across seeded cases.
-    def test_random_interval_union_complement_and_extraction(self) -> None:
-        """Verify random interval union complement and extraction."""
-        rng = random.Random(231)
+    # Compare every frozen and systematic case against the independent
+    # byte coverage and edit-result oracles used by the historic test.
+    def _assert_interval_case(self, raw: list[Range]) -> None:
+        """Exercise the original union, complement and typing assertions."""
         data = bytes(range(32))
-        for _ in range(300):
-            raw = [
-                (rng.randrange(33), rng.randrange(33))
-                for _ in range(rng.randrange(15))
-            ]
-            expected = covered_bytes((min(a, b), max(a, b)) for a, b in raw)
-            ranges = union_ranges(raw, False)
-            self.assertEqual(
-                covered_bytes(ranges), expected
-            )
-            gaps = complement(ranges, len(data))
-            self.assertEqual(
-                covered_bytes(gaps),
-                set(range(32)) - expected,
-            )
-            self.assertEqual(
-                selection_bytes(data, ranges),
-                bytes(data[i] for i in sorted(expected)),
-            )
-            with_carets = union_ranges(raw, True)
-            for a, b in raw:
-                self.assertTrue(
-                    any(
-                        c <= min(a, b) <= max(a, b) <= d
-                        for c, d in with_carets
-                    )
+        expected = covered_bytes((min(a, b), max(a, b)) for a, b in raw)
+        ranges = union_ranges(raw, False)
+        self.assertEqual(
+            covered_bytes(ranges), expected
+        )
+        gaps = complement(ranges, len(data))
+        self.assertEqual(
+            covered_bytes(gaps),
+            set(range(32)) - expected,
+        )
+        self.assertEqual(
+            selection_bytes(data, ranges),
+            bytes(data[i] for i in sorted(expected)),
+        )
+        with_carets = union_ranges(raw, True)
+        for a, b in raw:
+            self.assertTrue(
+                any(
+                    c <= min(a, b) <= max(a, b) <= d
+                    for c, d in with_carets
                 )
-            self.assertEqual(
-                covered_bytes(with_carets), expected
             )
-            replacement = b"XYZ"
-            output = data
-            for a, b in reversed(with_carets):
-                output = output[:a] + replacement + output[b:]
-            plan = typing_carets(with_carets, len(replacement), len(data))
-            self.assertEqual(plan.final_length, len(output))
-            for a, b in plan.carets:
-                self.assertEqual(a, b)
-                self.assertEqual(output[a - len(replacement):a], replacement)
+        self.assertEqual(
+            covered_bytes(with_carets), expected
+        )
+        replacement = b"XYZ"
+        output = data
+        for a, b in reversed(with_carets):
+            output = output[:a] + replacement + output[b:]
+        plan = typing_carets(with_carets, len(replacement), len(data))
+        self.assertEqual(plan.final_length, len(output))
+        for a, b in plan.carets:
+            self.assertEqual(a, b)
+            self.assertEqual(output[a - len(replacement):a], replacement)
+
+    # Freeze the exact historic inputs so a future Python version cannot
+    # silently change the sampled cases or their order.
+    def test_frozen_interval_union_complement_and_extraction(self) -> None:
+        """Replay all 300 formerly seeded interval cases."""
+        fixture = Path(__file__).with_name("interval_cases.json")
+        corpus = cast(
+            dict[str, object], json.loads(fixture.read_text(encoding="utf-8"))
+        )
+        cases = cast(list[list[list[int]]], corpus["cases"])
+        self.assertEqual(len(cases), 300)
+        self.assertEqual(sum(map(len, cases)), 2177)
+        for case in cases:
+            self.assertTrue(all(len(pair) == 2 for pair in case))
+            self._assert_interval_case([(pair[0], pair[1]) for pair in case])
+
+    # Cover every possible single directed interval in the 32-byte
+    # document, including reversed endpoints and every empty caret.
+    def test_all_directed_single_intervals(self) -> None:
+        """Guarantee coverage of every ordered pair of byte endpoints."""
+        for a, b in itertools.product(range(33), repeat=2):
+            self._assert_interval_case([(a, b)])
 
     # Check predicted caret positions and final length for edits at both byte
     # boundaries.

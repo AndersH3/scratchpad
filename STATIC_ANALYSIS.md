@@ -1994,3 +1994,66 @@ real Qt5 offscreen, including the complete runtime/source contract audit,
 all original negative witnesses and two new targeted regressions.
 Python compilation passes. Native Qt6, Windows and live desktop
 integration were not retested.
+
+## Cycle 30: indexed report errors and frozen interval cases (2027-01-01)
+
+Parent: `74db2a9ad9297f955101988d7081346e49872e689f0e6e20b9059ef3a16b0a1e`.
+
+The owner supplied computer10's cycle 29 archive: 199 tests passed in
+10.342 seconds and the four unapproved analyzer findings matched the
+local validation. Cycle 30 preserves the nine pinned analyzer
+invocations, 49 analyzed Python paths, rule selections, thresholds
+and existing exact Qt naming approvals.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 1 | 0 | 0 | 0 | 0 | 100% |
+| Vulture | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Bandit | 3 | 2 | 0 | 2 | 1 | 33.3% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+The aggregate unapproved count falls from four to two (50%).
+Radon reaches zero C-F findings, Bandit does not meet the requested
+50% per-analyzer reduction. The combined gate continues to exit 1.
+These heterogeneous metrics are not counts of independent defects.
+Pylint score: 9.997743173098623/10.
+
+- Radon: replace the duplicate record/key validators with a shared
+  ordered first-failure observation boundary. Complexity of report_value
+  drops from 17 (C) to 10 (B); first_record_issue has complexity 5 (A).
+  Preserve all successful return identities, supported shapes, exact
+  integer and nonblank text policies, and exception types. The two
+  container-related TypeError messages now append zero-based record
+  and key coordinates without exposing input values. Distribution:
+  397 A, 50 B, no C-F.
+- Bandit: retain B404 and B603 at the trusted shell-free, isolated
+  interpreter subprocess boundary, both low severity/high confidence
+  and unapproved. B311 disappears because the previously seeded test
+  now replays an exact frozen data corpus and separately covers all
+  1089 ordered single-interval endpoint pairs in the 32-byte input.
+  The 300 original cases, including 2177 intervals and 19 empty cases,
+  were compared to the original Random(231) generator. Every original
+  per-case operation and assertion was compared by AST and preserved.
+  Corpus SHA-256:
+  `d15c697cc3990e991fcbefbc6d61bc2f18a84d1446c578c01ac8505ed78a4b14`.
+  This change improves reproducibility and coverage, not security;
+  no security vulnerability is claimed fixed. No Bandit rules are
+  excluded, suppressed or approved.
+
+All 1183 original direct decorators remain AST-identical and in their
+original order; the new first_record_issue function has 15 direct
+contracts, including one precondition, 13 postconditions and an
+effects declaration. The new tests independently challenge every
+pre/postcondition with false input or evidence. The new inventory is
+1198 direct attachments, 70 of 72 functions at 15+, with two recorded
+eight-contract shortfalls unchanged.
+
+All 202 unit tests passed (10.610 seconds) under real Qt5 offscreen.
+Compilation passed. Native Qt6, Windows and live desktop behavior
+were not retested. The Python source scope is unchanged; the new JSON
+file is inert test data, not an excluded Python source file.

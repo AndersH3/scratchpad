@@ -977,3 +977,29 @@ missing and empty MIME objects, mutated caller ranges, moved selections
 and changed document bytes. The native clipboard is not a transactional
 storage system: a successful write followed by a stale target still
 leaves the outgoing clipboard value, as in the previous design.
+
+
+## Cycle 30: indexed report errors and reproducible interval coverage
+
+The computer10 cycle 29 archive reproduced all four unapproved findings
+and all 199 passing tests at 74db2a9. The report parser now scans a
+single mapping or array through a common first-failure boundary. A
+non-mapping record is identified by its zero-based record position;
+a non-textual key is also identified by its zero-based position in
+mapping iteration order. Error messages retain their original type
+and prefix with these coordinates appended (key=None means the
+record is not a mapping). No report values or key contents are
+printed. The successful report-value API still returns the original
+object unchanged. The 15 new direct contracts include a specific
+negative witness for every precondition and postcondition.
+
+Freeze the 300 historical Random(231) interval inputs as a data
+fixture, independently comparing the 2177 original pairs and 19 empty
+cases to the old generator. All earlier per-case assertions are
+retained by AST comparison. The systematic additional test explicitly
+tries all 33 by 33 ordered endpoint pairs, including every reversed
+interval and every empty caret in the 32-byte document. The fixture
+removes dependence on the runtime PRNG sequence for reproduction; it
+is a test-coverage and repeatability improvement, not a security fix.
+Neither subprocess warning is suppressed or approved.
+

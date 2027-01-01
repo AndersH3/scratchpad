@@ -35,7 +35,9 @@ from scratchpad_native_contracts import within
 from scratchpad_quality import ANALYZERS, GateResult, main
 from scratchpad_report_values import (
     ReportObject,
+    ReportRecordIssue,
     ReportRecords,
+    first_record_issue,
     report_value,
 )
 from scratchpad_route_contracts import validate_route
@@ -239,6 +241,90 @@ class SpecificationTests(unittest.TestCase):
         self.assertTrue(route(("ignore", None)))
         self.assertFalse(route(("unknown", None)))
         self.assertFalse(route(("text",)))
+
+    # Record and key coordinates are real first-failure witnesses, not
+    # merely an invalid-report flag.
+    def test_report_record_issue_locations(self) -> None:
+        """Find the first failure and keep original mappings untouched."""
+        good = {"ok": 1}
+        bad = {"ok": 2, 3: "bad", 5: "later"}
+        self.assertIsNone(first_record_issue([good, {}]))
+        self.assertEqual(
+            first_record_issue([good, bad, False]),
+            ReportRecordIssue(1, 1),
+        )
+        self.assertEqual(
+            first_record_issue([good, False, bad]),
+            ReportRecordIssue(1, None),
+        )
+        self.assertEqual(tuple(bad), ("ok", 3, 5))
+        with self.assertRaisesRegex(
+            TypeError, r"record=1, key=1"
+        ):
+            _ = report_value([good, bad, False], ReportRecords)
+        with self.assertRaisesRegex(
+            TypeError, r"record=0, key=1"
+        ):
+            _ = report_value(bad, ReportObject)
+        with self.assertRaisesRegex(
+            deal.PreContractError, "report records are a list"
+        ):
+            _ = first_record_issue(cast(list[object], cast(object, ())))
+
+    # Every postcondition of the precise failure witness is challenged
+    # independently, including both integer-coordinate contracts.
+    def test_report_record_issue_negative_witnesses(self) -> None:
+        """Reject false success, wrong coordinates and later violations."""
+        cases: tuple[tuple[str, list[object], object], ...] = (
+            ("record issue or no failure", [], False),
+            ("valid report records mappings", [0], None),
+            ("valid report keys textual", [{1: 0}], None),
+            (
+                "reported record index integer", [0],
+                ReportRecordIssue(True, None),
+            ),
+            (
+                "reported record index in bounds", [0],
+                ReportRecordIssue(1, None),
+            ),
+            (
+                "earlier records are mappings", [0, 1],
+                ReportRecordIssue(1, None),
+            ),
+            (
+                "earlier record keys textual", [{1: 0}, 0],
+                ReportRecordIssue(1, None),
+            ),
+            ("record issue is nonmapping", [{}], ReportRecordIssue(0, None)),
+            ("key issue belongs to mapping", [0], ReportRecordIssue(0, 0)),
+            (
+                "reported key index integer", [{1: 0}],
+                ReportRecordIssue(0, False),
+            ),
+            (
+                "reported key index in bounds", [{1: 0}],
+                ReportRecordIssue(0, 1),
+            ),
+            (
+                "reported key is nontextual", [{"ok": 0}],
+                ReportRecordIssue(0, 0),
+            ),
+            (
+                "earlier keys are textual", [{1: 0, 2: 0}],
+                ReportRecordIssue(0, 1),
+            ),
+        )
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(first_record_issue)
+            if isinstance(item, Ensure)
+        }
+        self.assertEqual(set(checks), {label for label, _, _ in cases})
+        for label, records, result in cases:
+            with self.subTest(label=label), self.assertRaises(
+                deal.PostContractError
+            ):
+                validate_result(checks[label], (records,), result)
 
     # Every payload type is tested independently from the keyboard policy.
     def test_route_payload_validation(self) -> None:
