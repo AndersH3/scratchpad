@@ -547,6 +547,14 @@ _RoutePre = Callable[[KeyEvent], bool]
 _RoutePost = Callable[[KeyEvent, object], bool]
 
 
+# Index native movement by the complete modifier mask, not a Boolean
+# shift projection which could accept an unsupported modifier combination.
+_NATIVE_ROUTES: dict[tuple[int, ModifierFlags], int] = {
+    (key, _PLAIN[shifted]): message
+    for (key, shifted), message in NATIVE_COMMANDS.items()
+}
+
+
 # Fixed-order immutable predicate table; each slot retains its signature.
 _ROUTE_KEY_PREDICATES: tuple[
     Callable[[object], bool],
@@ -831,17 +839,10 @@ def route_key(event: KeyEvent) -> Route:
         if event.enabled and (action == "backspace" or not event.repeat):
             return "action", action
     elif (
-        event.modifier_flags in _PLAIN
-        and (
-            message := NATIVE_COMMANDS.get(
-                (
-                    event.key,
-                    cast(bool, event.modifier_flags == Mod.ShiftModifier),
-                )
-            )
+        message := _NATIVE_ROUTES.get(
+            (event.key, event.modifier_flags)
         )
-        is not None
-    ):
+    ) is not None:
         return "native", message
     elif accepts_text(event.value, event.key, event.modifier_flags):
         return "text", event.value

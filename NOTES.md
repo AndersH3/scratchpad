@@ -926,3 +926,27 @@ captured text streams and invokes Python directly without a shell.
 Twelve input and four output checks have independent negative witnesses;
 the 17th direct contract declares I/O effects. No editor behavior or
 dependency changes, new suppressions or changes to the analysis policy.
+
+
+## Cycle 28: isolated analyzer launches and complete predicate-table cleanup
+
+The owner confirmed the cycle 27 computer10 transcript and directed that
+the three remaining low-severity Bandit findings stay unapproved.
+Convert all 33 remaining numbered predicate dictionaries to immutable
+fixed-arity tuples, preserving each callable and all 197 individual
+decorator references. Share the single delete-tab predicate between
+window policy tables without losing any attachment. Use an explicit
+native route lookup keyed by the full modifier mask, and divide the
+developer report parser into distinct Prospector evidence and Radon
+counting boundaries. Separate effect/exception metadata inspection in
+the tests, retaining all previous witnesses.
+
+Harden the analyzer runner by using Python -I for installed analyzer
+modules and -E for the local startup module, whose imports must still
+resolve the actual working tree. Retain the fixed module roster,
+shell=False, exact argv observation, captured output and timeout
+interface. Test a same-named shadow module in the working directory
+and PYTHONPATH against the real installed Ruff. This reduces interpreter
+module-shadowing risk, not all risks of executing developer tools on
+untrusted code. The seeded, noncryptographic interval test remains
+unchanged. No Bandit finding is suppressed or approved.

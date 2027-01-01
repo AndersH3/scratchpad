@@ -95,6 +95,8 @@ FIFTEEN = frozenset(
         "scratchpad_quality.main",
         "scratchpad_report_values.report_value",
         "scratchpad_reports.report_counts",
+        "scratchpad_reports.prospector_evidence",
+        "scratchpad_reports.radon_count",
         "scratchpad_reports.validate_summary",
         "scratchpad_route_contracts.validate_route",
         "scratchpad_specifications.active",

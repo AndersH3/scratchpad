@@ -314,11 +314,11 @@ _TRANSFER: tuple[Callable[[_TransferArgs], bool], ...] = (
 @deal.pre(_TRANSFER[0], message="clipboard request is read, bytes or clear")
 # Native access must occur on the application thread.
 @deal.pre(
-    native.APP_PRE["p_02"],
+    native.APP_PRE[1],
     message="clipboard access runs on the Qt application thread",
 )
 # The native application must exist.
-@deal.pre(native.APP_PRE["p_01"], message="Qt application exists")
+@deal.pre(native.APP_PRE[0], message="Qt application exists")
 # Acquire the native clipboard once, optionally write, inspect MIME once
 # and return the evidence consumed by the command transaction.
 def clipboard_transfer(data: ClipboardRequest = None) -> ClipboardResult:

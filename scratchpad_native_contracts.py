@@ -225,66 +225,50 @@ class _OutcomeArgs(TypedDict):
     result: object
 
 
-class _WidgetPrePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WidgetArgs], bool]
-    p_02: Callable[[_WidgetArgs], bool]
-
-
-WIDGET_PRE: _WidgetPrePredicates = {
+WIDGET_PRE: tuple[
+    Callable[[_WidgetArgs], bool],
+    Callable[[_WidgetArgs], bool],
+] = (
     # Native widget is still alive.
-    "p_01": lambda _: not sip.isdeleted(_["self"]),
+    lambda _: not sip.isdeleted(_["self"]),
     # Native widget belongs to the calling Qt thread.
-    "p_02": lambda _: _["self"].thread() == QtCore.QThread.currentThread(),
-}
+    lambda _: _["self"].thread() == QtCore.QThread.currentThread(),
+)
 
 
-class _AppPrePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[object], bool]
-    p_02: Callable[[object], bool]
-
-
-APP_PRE: _AppPrePredicates = {
+APP_PRE: tuple[
+    Callable[[object], bool],
+    Callable[[object], bool],
+] = (
     # Qt application exists.
-    "p_01": lambda _: isinstance(
+    lambda _: isinstance(
         QtWidgets.QApplication.instance(), QtWidgets.QApplication
     ),
     # Construction runs on the Qt application thread.
-    "p_02": lambda _: (
+    lambda _: (
         (app := QtWidgets.QApplication.instance()) is not None
         and app.thread() == QtCore.QThread.currentThread()
     ),
-}
+)
 
 
-class _OriginPrePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_OriginArgs], bool]
-    p_02: Callable[[_OriginArgs], bool]
-
-
-ORIGIN_PRE: _OriginPrePredicates = {
+ORIGIN_PRE: tuple[
+    Callable[[_OriginArgs], bool],
+    Callable[[_OriginArgs], bool],
+] = (
     # Originating native editor is alive.
-    "p_01": lambda _: not sip.isdeleted(_["editor"]),
+    lambda _: not sip.isdeleted(_["editor"]),
     # Originating editor belongs to the current Qt thread.
-    "p_02": lambda _: _["editor"].thread() == QtCore.QThread.currentThread(),
-}
+    lambda _: _["editor"].thread() == QtCore.QThread.currentThread(),
+)
 
 
-class _OutcomePostPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_OutcomeArgs], bool]
-
-
-OUTCOME_POST: _OutcomePostPredicates = {
+OUTCOME_POST: tuple[
+    Callable[[_OutcomeArgs], bool],
+] = (
     # Explicit Boolean command outcome.
-    "p_01": lambda _: isinstance(_["result"], bool),
-}
+    lambda _: isinstance(_["result"], bool),
+)
 
 
 class _EditorInitArgs(TypedDict):
@@ -295,36 +279,32 @@ class _EditorInitArgs(TypedDict):
     tab_container: QtWidgets.QTabWidget | None
 
 
-class _EditorInitPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorInitArgs], bool]
-    p_02: Callable[[_EditorInitArgs], bool]
-    p_03: Callable[[_EditorInitArgs], bool]
-    p_04: Callable[[_EditorInitArgs], bool]
-    p_05: Callable[[_EditorInitArgs], bool]
-    p_06: Callable[[_EditorInitArgs], bool]
-
-
-EDITOR_INIT_PREDICATES: _EditorInitPredicates = {
+EDITOR_INIT_PREDICATES: tuple[
+    Callable[[_EditorInitArgs], bool],
+    Callable[[_EditorInitArgs], bool],
+    Callable[[_EditorInitArgs], bool],
+    Callable[[_EditorInitArgs], bool],
+    Callable[[_EditorInitArgs], bool],
+    Callable[[_EditorInitArgs], bool],
+] = (
     # Command dispatcher is callable.
-    "p_01": lambda _: callable(_["dispatch"]),
+    lambda _: callable(_["dispatch"]),
     # Editor is standalone or has a native tab owner.
-    "p_02": lambda _: (
+    lambda _: (
         _["tab_container"] is None
         or isinstance(cast(object, _["tab_container"]), QtWidgets.QTabWidget)
     ),
     # Native document uses UTF-8 code page.
-    "p_03": lambda _: (
+    lambda _: (
         _["self"].SendScintilla(S.SCI_GETCODEPAGE) == S.SC_CP_UTF8
     ),
     # Native undo collection is disabled.
-    "p_04": lambda _: not _["self"].SendScintilla(S.SCI_GETUNDOCOLLECTION),
+    lambda _: not _["self"].SendScintilla(S.SCI_GETUNDOCOLLECTION),
     # Editor starts with no document text.
-    "p_05": lambda _: _["self"].SendScintilla(S.SCI_GETLENGTH) == 0,
+    lambda _: _["self"].SendScintilla(S.SCI_GETLENGTH) == 0,
     # Editor refuses native drops.
-    "p_06": lambda _: not _["self"].acceptDrops(),
-}
+    lambda _: not _["self"].acceptDrops(),
+)
 
 
 class _EditorPaletteArgs(TypedDict):
@@ -333,32 +313,28 @@ class _EditorPaletteArgs(TypedDict):
     self: S
 
 
-class _EditorPalettePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorPaletteArgs], bool]
-    p_02: Callable[[_EditorPaletteArgs], bool]
-    p_03: Callable[[_EditorPaletteArgs], bool]
-
-
-EDITOR_PALETTE_PREDICATES: _EditorPalettePredicates = {
+EDITOR_PALETTE_PREDICATES: tuple[
+    Callable[[_EditorPaletteArgs], bool],
+    Callable[[_EditorPaletteArgs], bool],
+    Callable[[_EditorPaletteArgs], bool],
+] = (
     # Default style has a usable positive font size.
-    "p_01": lambda _: (
+    lambda _: (
         _["self"].SendScintilla(S.SCI_STYLEGETSIZE, S.STYLE_DEFAULT) > 0
     ),
     # Default foreground uses a valid RGB COLORREF.
-    "p_02": lambda _: (
+    lambda _: (
         0
         <= _["self"].SendScintilla(S.SCI_STYLEGETFORE, S.STYLE_DEFAULT)
         <= 0xFFFFFF
     ),
     # Default background uses a valid RGB COLORREF.
-    "p_03": lambda _: (
+    lambda _: (
         0
         <= _["self"].SendScintilla(S.SCI_STYLEGETBACK, S.STYLE_DEFAULT)
         <= 0xFFFFFF
     ),
-}
+)
 
 
 class _MainArgs(TypedDict):
@@ -367,37 +343,33 @@ class _MainArgs(TypedDict):
     result: object
 
 
-class _MainPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_MainArgs], bool]
-    p_02: Callable[[_MainArgs], bool]
-    p_03: Callable[[_MainArgs], bool]
-    p_04: Callable[[_MainArgs], bool]
-    p_05: Callable[[_MainArgs], bool]
-    p_06: Callable[[_MainArgs], bool]
-    p_07: Callable[[_MainArgs], bool]
-
-
-MAIN_PREDICATES: _MainPredicates = {
+MAIN_PREDICATES: tuple[
+    Callable[[_MainArgs], bool],
+    Callable[[_MainArgs], bool],
+    Callable[[_MainArgs], bool],
+    Callable[[_MainArgs], bool],
+    Callable[[_MainArgs], bool],
+    Callable[[_MainArgs], bool],
+    Callable[[_MainArgs], bool],
+] = (
     # Entry point starts without an existing Qt application.
-    "p_01": lambda _: QtCore.QCoreApplication.instance() is None,
+    lambda _: QtCore.QCoreApplication.instance() is None,
     # Process has an executable argument.
-    "p_02": lambda _: bool(sys.argv),
+    lambda _: bool(sys.argv),
     # Executable argument is a string.
-    "p_03": lambda _: isinstance(cast(object, sys.argv[0]), str),
+    lambda _: isinstance(cast(object, sys.argv[0]), str),
     # Qt exit status is an integer.
-    "p_04": lambda _: is_(type(_["result"]), int),
+    lambda _: is_(type(_["result"]), int),
     # Native application construction must occur on Python's main thread.
-    "p_05": lambda _: current_thread() is main_thread(),
+    lambda _: current_thread() is main_thread(),
     # Process arguments must be a sequence of arguments, not a single path.
-    "p_06": lambda _: (
+    lambda _: (
         isinstance(cast(object, sys.argv), Sequence)
         and not isinstance(cast(object, sys.argv), (str, bytes))
     ),
     # Qt's exec() returns a native C++ int, not an arbitrary-size Python int.
-    "p_07": lambda _: (
+    lambda _: (
         isinstance(_["result"], int)
         and c_int(_["result"]).value == _["result"]
     ),
-}
+)

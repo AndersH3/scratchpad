@@ -9,7 +9,11 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import cast
 from unittest.mock import patch
+
+import deal
+from deal.introspection import Ensure
 
 from scratchpad_process import ProcessResult
 from scratchpad_quality import (
@@ -23,6 +27,12 @@ from scratchpad_quality import (
     report_counts,
     run_analyzer,
 )
+from scratchpad_reports import (
+    ProspectorEvidence,
+    prospector_evidence,
+    radon_count,
+)
+from tests.test_contracts import introspection_api, validate_result
 
 
 # Build an independent fixture that represents the exact permitted raw
@@ -474,6 +484,68 @@ class QualityTests(unittest.TestCase):
                 self.assertRaises((TypeError, ValueError)),
             ):
                 _ = report_counts(analyzer, invalid, None)
+
+    # Challenge the extracted Radon counter directly, including false
+    # counts and malformed individual records.
+    def test_radon_counter_evidence_and_negative_controls(self) -> None:
+        """Check review-boundary counts and malformed record data."""
+        valid: list[dict[str, object]] = [
+            {"rank": "B", "complexity": 10},
+            {"rank": "C", "complexity": 11},
+            {"rank": "F", "complexity": 40},
+        ]
+        self.assertEqual(radon_count(valid), 2)
+        self.assertEqual(radon_count([]), 0)
+        invalid: tuple[dict[str, object], ...] = (
+            {"rank": "AB", "complexity": 3},
+            {"rank": "C", "complexity": 10},
+            {"rank": "B", "complexity": 11},
+            {"rank": "A", "complexity": True},
+            {"rank": "A", "complexity": -1},
+        )
+        for bad in invalid:
+            with (
+                self.subTest(record=bad),
+                self.assertRaises(ValueError),
+            ):
+                _ = radon_count([bad])
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(radon_count)
+            if isinstance(item, Ensure)
+        }
+        for name in ("rank review count", "complexity complement count"):
+            with (
+                self.subTest(contract=name),
+                self.assertRaises(deal.PostContractError),
+            ):
+                validate_result(checks[name], (valid,), 1)
+
+    # Verify Prospector evidence against the independently constructed JSON
+    # fixture, and falsify each of the observed result fields.
+    def test_prospector_evidence_preserves_observed_fields(self) -> None:
+        """Require actual summary count, sequence and Qt profile evidence."""
+        payload = cast(dict[str, object], json.loads(valid_reports([])[1]))
+        evidence = prospector_evidence(payload)
+        self.assertEqual(evidence.message_count, 0)
+        self.assertEqual(
+            evidence.extension_allowlist, ",".join(NATIVE_QT_MODULES)
+        )
+        checks = {
+            item.message: item
+            for item in introspection_api.get_contracts(prospector_evidence)
+            if isinstance(item, Ensure)
+        }
+        for name, bad in (
+            ("observed message count", evidence._replace(message_count=1)),
+            ("observed tool sequence", evidence._replace(tools=())),
+            ("observed Pylint options", ProspectorEvidence(0, (), "other")),
+        ):
+            with (
+                self.subTest(contract=name),
+                self.assertRaises(deal.PostContractError),
+            ):
+                validate_result(checks[name], (payload,), bad)
 
     # Fail closed when Bandit omits scanned files, errors, or severity counts.
     def test_bandit_requires_complete_results_and_metrics(self) -> None:

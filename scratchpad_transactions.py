@@ -60,31 +60,31 @@ SELECTION_REQUIRED = frozenset(
 )
 # Explicit Boolean command outcome.
 @deal.ensure(
-    native.OUTCOME_POST["p_01"], message="explicit Boolean command outcome"
+    native.OUTCOME_POST[0], message="explicit Boolean command outcome"
 )
 # Selection command name is textual.
 @deal.pre(
-    window_contracts.WINDOW_SELECTION_PREDICATES["p_01"],
+    window_contracts.WINDOW_SELECTION_PREDICATES[0],
     message="selection command name is textual",
 )
 # Only its native owner thread may inspect the editor.
 @deal.pre(
-    native.ORIGIN_PRE["p_02"],
+    native.ORIGIN_PRE[1],
     message="originating editor belongs to the current Qt thread",
 )
 # Avoid stale native pages during clipboard command orchestration.
 @deal.pre(
-    native.ORIGIN_PRE["p_01"], message="originating native editor is alive"
+    native.ORIGIN_PRE[0], message="originating native editor is alive"
 )
 # Prevent accesses from the wrong Qt thread.
 @deal.pre(
-    native.WIDGET_PRE["p_02"],
+    native.WIDGET_PRE[1],
     message="native widget belongs to the calling Qt thread",
 )
 # Reject a destroyed SIP wrapper before other native method calls.
-@deal.pre(native.WIDGET_PRE["p_01"], message="native widget is still alive")
+@deal.pre(native.WIDGET_PRE[0], message="native widget is still alive")
 # Native widget calls require a GUI application.
-@deal.pre(native.APP_PRE["p_01"], message="Qt application exists")
+@deal.pre(native.APP_PRE[0], message="Qt application exists")
 # Route range-based commands through the originating editor snapshot.
 def perform_selection_action(
     self: TransactionWindow, editor: Editor, action: str
@@ -154,37 +154,37 @@ def perform_selection_action(
 @deal.ensure(COPY_EVIDENCE[0], message="copy receipt or explicit failure")
 # Cut is an explicit Boolean flag.
 @deal.pre(
-    window_contracts.WINDOW_COPY_PREDICATES["p_03"],
+    window_contracts.WINDOW_COPY_PREDICATES[2],
     message="cut is an explicit Boolean flag",
 )
 # Selection stays within the originating document.
 @deal.pre(
-    window_contracts.WINDOW_COPY_PREDICATES["p_02"],
+    window_contracts.WINDOW_COPY_PREDICATES[1],
     message="selection stays within the originating document",
 )
 # Copy and cut receive a nonempty selected union.
 @deal.pre(
-    window_contracts.WINDOW_COPY_PREDICATES["p_01"],
+    window_contracts.WINDOW_COPY_PREDICATES[0],
     message="copy and cut receive a nonempty selected union",
 )
 # Only its native owner thread may inspect the editor.
 @deal.pre(
-    native.ORIGIN_PRE["p_02"],
+    native.ORIGIN_PRE[1],
     message="originating editor belongs to the current Qt thread",
 )
 # Avoid stale native pages during clipboard command orchestration.
 @deal.pre(
-    native.ORIGIN_PRE["p_01"], message="originating native editor is alive"
+    native.ORIGIN_PRE[0], message="originating native editor is alive"
 )
 # Prevent accesses from the wrong Qt thread.
 @deal.pre(
-    native.WIDGET_PRE["p_02"],
+    native.WIDGET_PRE[1],
     message="native widget belongs to the calling Qt thread",
 )
 # Reject a destroyed SIP wrapper before other native method calls.
-@deal.pre(native.WIDGET_PRE["p_01"], message="native widget is still alive")
+@deal.pre(native.WIDGET_PRE[0], message="native widget is still alive")
 # Native widget calls require a GUI application.
-@deal.pre(native.APP_PRE["p_01"], message="Qt application exists")
+@deal.pre(native.APP_PRE[0], message="Qt application exists")
 # Verify the clipboard write before removing text and check the original
 # tab.
 def _copy_selection(
@@ -273,32 +273,32 @@ def _copy_selection(
 @deal.ensure(PASTE_EVIDENCE[0], message="paste receipt or explicit failure")
 # Replacement endpoints stay within the originating document.
 @deal.pre(
-    window_contracts.WINDOW_PASTE_PREDICATES["p_02"],
+    window_contracts.WINDOW_PASTE_PREDICATES[1],
     message="replacement endpoints stay within the originating document",
 )
 # Clipboard operation receives reusable ranges.
 @deal.pre(
-    window_contracts.WINDOW_PASTE_PREDICATES["p_01"],
+    window_contracts.WINDOW_PASTE_PREDICATES[0],
     message="clipboard operation receives reusable ranges",
 )
 # Only its native owner thread may inspect the editor.
 @deal.pre(
-    native.ORIGIN_PRE["p_02"],
+    native.ORIGIN_PRE[1],
     message="originating editor belongs to the current Qt thread",
 )
 # Avoid stale native pages during clipboard command orchestration.
 @deal.pre(
-    native.ORIGIN_PRE["p_01"], message="originating native editor is alive"
+    native.ORIGIN_PRE[0], message="originating native editor is alive"
 )
 # Prevent accesses from the wrong Qt thread.
 @deal.pre(
-    native.WIDGET_PRE["p_02"],
+    native.WIDGET_PRE[1],
     message="native widget belongs to the calling Qt thread",
 )
 # Reject a destroyed SIP wrapper before other native method calls.
-@deal.pre(native.WIDGET_PRE["p_01"], message="native widget is still alive")
+@deal.pre(native.WIDGET_PRE[0], message="native widget is still alive")
 # Native widget calls require a GUI application.
-@deal.pre(native.APP_PRE["p_01"], message="Qt application exists")
+@deal.pre(native.APP_PRE[0], message="Qt application exists")
 # Reject nontext or normalized-empty clipboard data before replacing
 # ranges.
 def _paste(
@@ -397,54 +397,54 @@ def _paste(
 )
 # A selected swap uses the currently selected union.
 @deal.pre(
-    window_contracts.WINDOW_SWAP_PREDICATES["p_06"],
+    window_contracts.WINDOW_SWAP_PREDICATES[5],
     message="selected swap targets current selection",
 )
 # Selection-only scope excludes empty caret intervals.
 @deal.pre(
-    window_contracts.WINDOW_SWAP_PREDICATES["p_05"],
+    window_contracts.WINDOW_SWAP_PREDICATES[4],
     message="selected swap contains selected bytes",
 )
 # Scope is explicit even when the selection covers an entire tab.
 @deal.pre(
-    window_contracts.WINDOW_SWAP_PREDICATES["p_04"],
+    window_contracts.WINDOW_SWAP_PREDICATES[3],
     message="swap scope is explicit Boolean",
 )
 # A valid whole or selected swap has a replacement interval.
 @deal.pre(SWAP_EVIDENCE[0], message="swap has an explicit replacement range")
 # Outgoing swap payload is bytes.
 @deal.pre(
-    window_contracts.WINDOW_SWAP_PREDICATES["p_03"],
+    window_contracts.WINDOW_SWAP_PREDICATES[2],
     message="outgoing swap payload is bytes",
 )
 # Replacement endpoints stay within the originating document.
 @deal.pre(
-    window_contracts.WINDOW_SWAP_PREDICATES["p_02"],
+    window_contracts.WINDOW_SWAP_PREDICATES[1],
     message="replacement endpoints stay within the originating document",
 )
 # Clipboard operation receives reusable ranges.
 @deal.pre(
-    window_contracts.WINDOW_SWAP_PREDICATES["p_01"],
+    window_contracts.WINDOW_SWAP_PREDICATES[0],
     message="clipboard operation receives reusable ranges",
 )
 # Only its native owner thread may inspect the editor.
 @deal.pre(
-    native.ORIGIN_PRE["p_02"],
+    native.ORIGIN_PRE[1],
     message="originating editor belongs to the current Qt thread",
 )
 # Avoid stale native pages during clipboard command orchestration.
 @deal.pre(
-    native.ORIGIN_PRE["p_01"], message="originating native editor is alive"
+    native.ORIGIN_PRE[0], message="originating native editor is alive"
 )
 # Prevent accesses from the wrong Qt thread.
 @deal.pre(
-    native.WIDGET_PRE["p_02"],
+    native.WIDGET_PRE[1],
     message="native widget belongs to the calling Qt thread",
 )
 # Reject a destroyed SIP wrapper before other native method calls.
-@deal.pre(native.WIDGET_PRE["p_01"], message="native widget is still alive")
+@deal.pre(native.WIDGET_PRE[0], message="native widget is still alive")
 # Native widget calls require a GUI application.
-@deal.pre(native.APP_PRE["p_01"], message="Qt application exists")
+@deal.pre(native.APP_PRE[0], message="Qt application exists")
 # Preserve transaction ordering and verify the page before committing the
 # replacement.
 def swap(

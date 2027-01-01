@@ -12,7 +12,7 @@ from scratchpad_key_helpers import ARROW_ACTIONS, INSERTABLE_TEXT
 from scratchpad_keys import ARROWS
 from scratchpad_native_contracts import within
 from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
-from scratchpad_window_invariants import COMMANDS
+from scratchpad_window_invariants import COMMANDS, delete_tab_enabled
 
 if TYPE_CHECKING:
     from scratchpad_editor import Editor
@@ -26,35 +26,31 @@ class _WindowInitArgs(TypedDict):
     clipboard: ClipboardAccess | None
 
 
-class _WindowInitPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowInitArgs], bool]
-    p_02: Callable[[_WindowInitArgs], bool]
-    p_03: Callable[[_WindowInitArgs], bool]
-    p_04: Callable[[_WindowInitArgs], bool]
-    p_05: Callable[[_WindowInitArgs], bool]
-    p_06: Callable[[_WindowInitArgs], bool]
-
-
-WINDOW_INIT_PREDICATES: _WindowInitPredicates = {
+WINDOW_INIT_PREDICATES: tuple[
+    Callable[[_WindowInitArgs], bool],
+    Callable[[_WindowInitArgs], bool],
+    Callable[[_WindowInitArgs], bool],
+    Callable[[_WindowInitArgs], bool],
+    Callable[[_WindowInitArgs], bool],
+    Callable[[_WindowInitArgs], bool],
+] = (
     # Provided clipboard exposes the unified transfer operation.
-    "p_01": lambda _: (
+    lambda _: (
         _["clipboard"] is None or callable(_["clipboard"])
     ),
     # Constructor preserves the exact caller-supplied clipboard backend.
-    "p_02": lambda _: (
+    lambda _: (
         _["clipboard"] is None or _["self"].clipboard is _["clipboard"]
     ),
     # Fresh scratchpad contains one native page.
-    "p_03": lambda _: _["self"].tabs.count() == 1,
+    lambda _: _["self"].tabs.count() == 1,
     # Fresh scratchpad starts with an empty document.
-    "p_04": lambda _: _["self"].editor.length() == 0,
+    lambda _: _["self"].editor.length() == 0,
     # Fresh shortcut toggle defaults to on.
-    "p_05": lambda _: _["self"].shortcut_toggle.isChecked(),
+    lambda _: _["self"].shortcut_toggle.isChecked(),
     # Scratchpad window refuses native drops.
-    "p_06": lambda _: not cast(QtWidgets.QWidget, _["self"]).acceptDrops(),
-}
+    lambda _: not cast(QtWidgets.QWidget, _["self"]).acceptDrops(),
+)
 
 
 class _WindowEditorArgs(TypedDict):
@@ -64,22 +60,18 @@ class _WindowEditorArgs(TypedDict):
     result: S
 
 
-class _WindowEditorPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowEditorArgs], bool]
-    p_02: Callable[[_WindowEditorArgs], bool]
-
-
-WINDOW_EDITOR_PREDICATES: _WindowEditorPredicates = {
+WINDOW_EDITOR_PREDICATES: tuple[
+    Callable[[_WindowEditorArgs], bool],
+    Callable[[_WindowEditorArgs], bool],
+] = (
     # Returned page is the current Qt widget.
-    "p_01": lambda _: _["result"] is _["self"].tabs.currentWidget(),
+    lambda _: _["result"] is _["self"].tabs.currentWidget(),
     # Returned page is a live Scintilla widget.
-    "p_02": lambda _: (
+    lambda _: (
         isinstance(cast(object, _["result"]), S)
         and not sip.isdeleted(_["result"])
     ),
-}
+)
 
 
 ACTIVE_PAGE: tuple[Callable[[_WindowEditorArgs], bool], ...] = (
@@ -163,25 +155,21 @@ class _WindowConfigureArgs(TypedDict):
     self: WindowState
 
 
-class _WindowConfigurePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowConfigureArgs], bool]
-    p_02: Callable[[_WindowConfigureArgs], bool]
-    p_03: Callable[[_WindowConfigureArgs], bool]
-    p_04: Callable[[_WindowConfigureArgs], bool]
-
-
-WINDOW_CONFIGURE_PREDICATES: _WindowConfigurePredicates = {
+WINDOW_CONFIGURE_PREDICATES: tuple[
+    Callable[[_WindowConfigureArgs], bool],
+    Callable[[_WindowConfigureArgs], bool],
+    Callable[[_WindowConfigureArgs], bool],
+    Callable[[_WindowConfigureArgs], bool],
+] = (
     # Native tabs cannot be closed by inline buttons.
-    "p_01": lambda _: not _["self"].tabs.tabsClosable(),
+    lambda _: not _["self"].tabs.tabsClosable(),
     # Native tab reorder is disabled.
-    "p_02": lambda _: not _["self"].tabs.isMovable(),
+    lambda _: not _["self"].tabs.isMovable(),
     # Tab container refuses native drops.
-    "p_03": lambda _: not _["self"].tabs.acceptDrops(),
+    lambda _: not _["self"].tabs.acceptDrops(),
     # Native tab container cannot steal editor keyboard focus.
-    "p_04": lambda _: _["self"].tabs.focusPolicy() == NO_FOCUS,
-}
+    lambda _: _["self"].tabs.focusPolicy() == NO_FOCUS,
+)
 
 
 class _WindowToolbarArgs(TypedDict):
@@ -191,30 +179,26 @@ class _WindowToolbarArgs(TypedDict):
     layout: QtWidgets.QVBoxLayout
 
 
-class _WindowToolbarPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowToolbarArgs], bool]
-    p_02: Callable[[_WindowToolbarArgs], bool]
-    p_03: Callable[[_WindowToolbarArgs], bool]
-    p_04: Callable[[_WindowToolbarArgs], bool]
-
-
-WINDOW_TOOLBAR_PREDICATES: _WindowToolbarPredicates = {
+WINDOW_TOOLBAR_PREDICATES: tuple[
+    Callable[[_WindowToolbarArgs], bool],
+    Callable[[_WindowToolbarArgs], bool],
+    Callable[[_WindowToolbarArgs], bool],
+    Callable[[_WindowToolbarArgs], bool],
+] = (
     # Toolbar is installed in a vertical Qt layout.
-    "p_01": lambda _: isinstance(
+    lambda _: isinstance(
         cast(object, _["layout"]), QtWidgets.QVBoxLayout
     ),
     # Toolbar contains only the declared command names.
-    "p_02": lambda _: set(_["self"].buttons) == COMMANDS,
+    lambda _: set(_["self"].buttons) == COMMANDS,
     # Arrow controls cover all four directions.
-    "p_03": lambda _: (
+    lambda _: (
         set(_["self"].arrow_buttons)
         == {direction.lower() for _, direction, _ in ARROWS}
     ),
     # Shortcut control supports a toggle state.
-    "p_04": lambda _: _["self"].shortcut_toggle.isCheckable(),
-}
+    lambda _: _["self"].shortcut_toggle.isCheckable(),
+)
 
 
 class _WindowCreateArgs(TypedDict):
@@ -224,25 +208,21 @@ class _WindowCreateArgs(TypedDict):
     result: object
 
 
-class _WindowCreatePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowCreateArgs], bool]
-    p_02: Callable[[_WindowCreateArgs], bool]
-    p_03: Callable[[_WindowCreateArgs], bool]
-
-
-WINDOW_CREATE_PREDICATES: _WindowCreatePredicates = {
+WINDOW_CREATE_PREDICATES: tuple[
+    Callable[[_WindowCreateArgs], bool],
+    Callable[[_WindowCreateArgs], bool],
+    Callable[[_WindowCreateArgs], bool],
+] = (
     # Tab creation reports success.
-    "p_01": lambda _: _["result"] is True,
+    lambda _: _["result"] is True,
     # Newly active tab starts empty.
-    "p_02": lambda _: _["self"].editor.length() == 0,
+    lambda _: _["self"].editor.length() == 0,
     # New tab inherits window shortcut mode.
-    "p_03": lambda _: (
+    lambda _: (
         _["self"].editor.shortcuts_enabled
         == _["self"].shortcut_toggle.isChecked()
     ),
-}
+)
 
 
 class _WindowDeleteArgs(TypedDict):
@@ -252,19 +232,15 @@ class _WindowDeleteArgs(TypedDict):
     result: object
 
 
-class _WindowDeletePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowDeleteArgs], bool]
-    p_02: Callable[[_WindowDeleteArgs], bool]
-
-
-WINDOW_DELETE_PREDICATES: _WindowDeletePredicates = {
+WINDOW_DELETE_PREDICATES: tuple[
+    Callable[[_WindowDeleteArgs], bool],
+    Callable[[_WindowDeleteArgs], bool],
+] = (
     # At least one tab remains.
-    "p_01": lambda _: _["self"].tabs.count() >= 1,
+    lambda _: _["self"].tabs.count() >= 1,
     # Refusal means the final tab was retained.
-    "p_02": lambda _: _["result"] is not False or _["self"].tabs.count() == 1,
-}
+    lambda _: _["result"] is not False or _["self"].tabs.count() == 1,
+)
 
 
 class _WindowActivateArgs(TypedDict):
@@ -274,19 +250,15 @@ class _WindowActivateArgs(TypedDict):
     index: int
 
 
-class _WindowActivatePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowActivateArgs], bool]
-    p_02: Callable[[_WindowActivateArgs], bool]
-
-
-WINDOW_ACTIVATE_PREDICATES: _WindowActivatePredicates = {
+WINDOW_ACTIVATE_PREDICATES: tuple[
+    Callable[[_WindowActivateArgs], bool],
+    Callable[[_WindowActivateArgs], bool],
+] = (
     # Qt currentChanged index is an integer.
-    "p_01": lambda _: is_(type(_["index"]), int),
+    lambda _: is_(type(_["index"]), int),
     # Activation index is minus one or an existing tab index.
-    "p_02": lambda _: -1 <= _["index"] < _["self"].tabs.count(),
-}
+    lambda _: -1 <= _["index"] < _["self"].tabs.count(),
+)
 
 
 class _WindowShortcutsArgs(TypedDict):
@@ -296,25 +268,21 @@ class _WindowShortcutsArgs(TypedDict):
     enabled: bool
 
 
-class _WindowShortcutsPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowShortcutsArgs], bool]
-    p_02: Callable[[_WindowShortcutsArgs], bool]
-    p_03: Callable[[_WindowShortcutsArgs], bool]
-
-
-WINDOW_SHORTCUTS_PREDICATES: _WindowShortcutsPredicates = {
+WINDOW_SHORTCUTS_PREDICATES: tuple[
+    Callable[[_WindowShortcutsArgs], bool],
+    Callable[[_WindowShortcutsArgs], bool],
+    Callable[[_WindowShortcutsArgs], bool],
+] = (
     # Shortcut state is an explicit Boolean.
-    "p_01": lambda _: isinstance(cast(object, _["enabled"]), bool),
+    lambda _: isinstance(cast(object, _["enabled"]), bool),
     # Toggle checkbox reflects the requested state.
-    "p_02": lambda _: _["self"].shortcut_toggle.isChecked() == _["enabled"],
+    lambda _: _["self"].shortcut_toggle.isChecked() == _["enabled"],
     # Toggle label reflects the requested state.
-    "p_03": lambda _: (
+    lambda _: (
         _["self"].shortcut_toggle.text()
         == ("Shortcuts: On" if _["enabled"] else "Shortcuts: Off")
     ),
-}
+)
 
 
 class _WindowRefreshArgs(TypedDict):
@@ -323,26 +291,17 @@ class _WindowRefreshArgs(TypedDict):
     self: WindowState
 
 
-class _WindowRefreshPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowRefreshArgs], bool]
-    p_02: Callable[[_WindowRefreshArgs], bool]
-    p_03: Callable[[_WindowRefreshArgs], bool]
-    p_04: Callable[[_WindowRefreshArgs], bool]
-    p_05: Callable[[_WindowRefreshArgs], bool]
-
-
-WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
+WINDOW_REFRESH_PREDICATES: tuple[
+    Callable[[_WindowRefreshArgs], bool],
+    Callable[[_WindowRefreshArgs], bool],
+    Callable[[_WindowRefreshArgs], bool],
+    Callable[[_WindowRefreshArgs], bool],
+    Callable[[_WindowRefreshArgs], bool],
+] = (
     # Delete-tab control reflects the number of pages.
-    "p_01": lambda _: (
-        _["self"]
-        .buttons["delete_tab"]
-        .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
-        == (_["self"].tabs.count() > 1)
-    ),
+    delete_tab_enabled,
     # Cut depends only on a nonempty selection.
-    "p_02": lambda _: (
+    lambda _: (
         _["self"]
         .buttons["cut"]
         .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
@@ -352,7 +311,7 @@ WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
         )
     ),
     # Copy depends only on a nonempty selection.
-    "p_03": lambda _: (
+    lambda _: (
         _["self"]
         .buttons["copy"]
         .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
@@ -362,7 +321,7 @@ WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
         )
     ),
     # Delete selected depends only on a nonempty selection.
-    "p_04": lambda _: (
+    lambda _: (
         _["self"]
         .buttons["delete_selected"]
         .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
@@ -372,7 +331,7 @@ WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
         )
     ),
     # Swap selected depends only on a nonempty selection.
-    "p_05": lambda _: (
+    lambda _: (
         _["self"]
         .buttons["swap_selected"]
         .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
@@ -381,7 +340,7 @@ WINDOW_REFRESH_PREDICATES: _WindowRefreshPredicates = {
             and any(a != b for a, b in _["self"].editor.raw_ranges())
         )
     ),
-}
+)
 
 
 class _WindowPerformArgs(TypedDict):
@@ -391,22 +350,18 @@ class _WindowPerformArgs(TypedDict):
     _checked: bool
 
 
-class _WindowPerformPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowPerformArgs], bool]
-    p_02: Callable[[_WindowPerformArgs], bool]
-    p_03: Callable[[_WindowPerformArgs], bool]
-
-
-WINDOW_PERFORM_PREDICATES: _WindowPerformPredicates = {
+WINDOW_PERFORM_PREDICATES: tuple[
+    Callable[[_WindowPerformArgs], bool],
+    Callable[[_WindowPerformArgs], bool],
+    Callable[[_WindowPerformArgs], bool],
+] = (
     # Dispatch receives a command name string.
-    "p_01": lambda _: isinstance(cast(object, _["action"]), str),
+    lambda _: isinstance(cast(object, _["action"]), str),
     # Only Qt's Boolean clicked payload may reach the shared adapter.
-    "p_02": lambda _: isinstance(cast(object, _["_checked"]), bool),
+    lambda _: isinstance(cast(object, _["_checked"]), bool),
     # Arrow commands are only added to mouse dispatch, not to keyboard routing.
-    "p_03": lambda _: _["action"] in COMMANDS or _["action"] in ARROW_ACTIONS,
-}
+    lambda _: _["action"] in COMMANDS or _["action"] in ARROW_ACTIONS,
+)
 
 
 class _WindowRouteArgs(TypedDict):
@@ -415,16 +370,12 @@ class _WindowRouteArgs(TypedDict):
     action: str
 
 
-class _WindowRoutePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowRouteArgs], bool]
-
-
-WINDOW_ROUTE_PREDICATES: _WindowRoutePredicates = {
+WINDOW_ROUTE_PREDICATES: tuple[
+    Callable[[_WindowRouteArgs], bool],
+] = (
     # Dispatch receives a command name string.
-    "p_01": lambda _: isinstance(cast(object, _["action"]), str),
-}
+    lambda _: isinstance(cast(object, _["action"]), str),
+)
 
 
 class _WindowSelectionArgs(TypedDict):
@@ -433,16 +384,12 @@ class _WindowSelectionArgs(TypedDict):
     action: str
 
 
-class _WindowSelectionPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowSelectionArgs], bool]
-
-
-WINDOW_SELECTION_PREDICATES: _WindowSelectionPredicates = {
+WINDOW_SELECTION_PREDICATES: tuple[
+    Callable[[_WindowSelectionArgs], bool],
+] = (
     # Selection command name is textual.
-    "p_01": lambda _: isinstance(cast(object, _["action"]), str),
-}
+    lambda _: isinstance(cast(object, _["action"]), str),
+)
 
 
 class _WindowCopyArgs(TypedDict):
@@ -453,24 +400,20 @@ class _WindowCopyArgs(TypedDict):
     cut: bool
 
 
-class _WindowCopyPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowCopyArgs], bool]
-    p_02: Callable[[_WindowCopyArgs], bool]
-    p_03: Callable[[_WindowCopyArgs], bool]
-
-
-WINDOW_COPY_PREDICATES: _WindowCopyPredicates = {
+WINDOW_COPY_PREDICATES: tuple[
+    Callable[[_WindowCopyArgs], bool],
+    Callable[[_WindowCopyArgs], bool],
+    Callable[[_WindowCopyArgs], bool],
+] = (
     # Copy and cut receive a nonempty selected union.
-    "p_01": lambda _: bool(_["ranges"]),
+    lambda _: bool(_["ranges"]),
     # Selection stays within the originating document.
-    "p_02": lambda _: within(
+    lambda _: within(
         _["ranges"], _["editor"].SendScintilla(S.SCI_GETLENGTH), ordered=True
     ),
     # Cut is an explicit Boolean flag.
-    "p_03": lambda _: isinstance(cast(object, _["cut"]), bool),
-}
+    lambda _: isinstance(cast(object, _["cut"]), bool),
+)
 
 
 class _WindowPasteArgs(TypedDict):
@@ -480,21 +423,17 @@ class _WindowPasteArgs(TypedDict):
     ranges: Sequence[Range]
 
 
-class _WindowPastePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowPasteArgs], bool]
-    p_02: Callable[[_WindowPasteArgs], bool]
-
-
-WINDOW_PASTE_PREDICATES: _WindowPastePredicates = {
+WINDOW_PASTE_PREDICATES: tuple[
+    Callable[[_WindowPasteArgs], bool],
+    Callable[[_WindowPasteArgs], bool],
+] = (
     # Clipboard operation receives reusable ranges.
-    "p_01": lambda _: isinstance(cast(object, _["ranges"]), Sequence),
+    lambda _: isinstance(cast(object, _["ranges"]), Sequence),
     # Replacement endpoints stay within the originating document.
-    "p_02": lambda _: within(
+    lambda _: within(
         _["ranges"], _["editor"].SendScintilla(S.SCI_GETLENGTH), ordered=True
     ),
-}
+)
 
 
 class _WindowSwapArgs(TypedDict):
@@ -506,34 +445,30 @@ class _WindowSwapArgs(TypedDict):
     selected: bool
 
 
-class _WindowSwapPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_WindowSwapArgs], bool]
-    p_02: Callable[[_WindowSwapArgs], bool]
-    p_03: Callable[[_WindowSwapArgs], bool]
-    p_04: Callable[[_WindowSwapArgs], bool]
-    p_05: Callable[[_WindowSwapArgs], bool]
-    p_06: Callable[[_WindowSwapArgs], bool]
-
-
-WINDOW_SWAP_PREDICATES: _WindowSwapPredicates = {
+WINDOW_SWAP_PREDICATES: tuple[
+    Callable[[_WindowSwapArgs], bool],
+    Callable[[_WindowSwapArgs], bool],
+    Callable[[_WindowSwapArgs], bool],
+    Callable[[_WindowSwapArgs], bool],
+    Callable[[_WindowSwapArgs], bool],
+    Callable[[_WindowSwapArgs], bool],
+] = (
     # Clipboard operation receives reusable ranges.
-    "p_01": lambda _: isinstance(cast(object, _["ranges"]), Sequence),
+    lambda _: isinstance(cast(object, _["ranges"]), Sequence),
     # Replacement endpoints stay within the originating document.
-    "p_02": lambda _: within(
+    lambda _: within(
         _["ranges"], _["editor"].SendScintilla(S.SCI_GETLENGTH), ordered=True
     ),
     # Outgoing swap payload is bytes.
-    "p_03": lambda _: isinstance(cast(object, _["outgoing"]), bytes),
+    lambda _: isinstance(cast(object, _["outgoing"]), bytes),
     # Scope must be an explicit flag rather than inferred from full coverage.
-    "p_04": lambda _: isinstance(cast(object, _["selected"]), bool),
+    lambda _: isinstance(cast(object, _["selected"]), bool),
     # Selected-only swaps cannot use empty caret intervals.
-    "p_05": lambda _: (
+    lambda _: (
         not _["selected"] or all(a < b for a, b in _["ranges"])
     ),
     # The selection snapshot must be the current native selected union.
-    "p_06": lambda _: (
+    lambda _: (
         not _["selected"] or tuple(_["ranges"]) == tuple(_["editor"].ranges())
     ),
-}
+)

@@ -4,9 +4,10 @@
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import chain
 from json import JSONDecodeError
 from operator import is_
-from typing import TypedDict, cast
+from typing import NamedTuple, TypedDict, cast
 
 import scratchpad_contracts as deal
 from scratchpad_diagnostics import (
@@ -80,6 +81,121 @@ class Analyzer:
     args: tuple[str, ...]
     json_key: str | None
     finding_status: int = 1
+
+
+class ProspectorEvidence(NamedTuple):
+    """Observed count, enabled tools and native extension profile."""
+
+    message_count: int
+    tools: tuple[object, ...]
+    extension_allowlist: str
+
+
+class _ProspectorEvidenceSpec(TypedDict):
+    """Original analyzer JSON and its validated summary evidence."""
+
+    payload: dict[str, object]
+    result: ProspectorEvidence
+
+
+_PROSPECTOR_EVIDENCE_CHECKS: tuple[
+    Callable[[_ProspectorEvidenceSpec], bool], ...
+] = (
+    # Return the immutable evidence record, not an inferred gate status.
+    lambda _: isinstance(cast(object, _["result"]), ProspectorEvidence),
+    # The summary is a JSON object.
+    lambda _: isinstance(_["payload"]["summary"], dict),
+    # The profile is a JSON object.
+    lambda _: isinstance(_["payload"]["profile"], dict),
+    # The message count is an exact integer.
+    lambda _: is_(type(_["result"].message_count), int),
+    # A successful analyzer summary cannot have a negative count.
+    lambda _: _["result"].message_count >= 0,
+    # The count comes from the original summary without coercion.
+    lambda _: _["result"].message_count == report_value(
+        _["payload"]["summary"], ReportObject
+    )["message_count"],
+    # The tool roster is retained as an immutable tuple.
+    lambda _: isinstance(cast(object, _["result"].tools), tuple),
+    # The input roster is a JSON array.
+    lambda _: isinstance(
+        report_value(_["payload"]["summary"], ReportObject)["tools"], list
+    ),
+    # Preserve the original tool roster and its order.
+    lambda _: _["result"].tools == tuple(cast(
+        list[object],
+        report_value(_["payload"]["summary"], ReportObject)["tools"],
+    )),
+    # Every configured tool must appear in the evidence.
+    lambda _: PROSPECTOR_TOOLS.issubset(_["result"].tools),
+    # The allow-list is text.
+    lambda _: isinstance(cast(object, _["result"].extension_allowlist), str),
+    # The allow-list exactly preserves the native Qt introspection policy.
+    lambda _: _["result"].extension_allowlist == ",".join(NATIVE_QT_MODULES),
+    # The profile evidence matches the reported Pylint options.
+    lambda _: _["result"].extension_allowlist == report_value(
+        report_value(
+            report_value(_["payload"]["profile"], ReportObject)["pylint"],
+            ReportObject,
+        )["options"],
+        ReportObject,
+    )["extension-pkg-allow-list"],
+)
+
+
+# Summary extraction reads only the supplied JSON.
+@deal.has()
+# Incomplete, inconsistent or malformed reports never certify a count.
+@deal.raises(TypeError, ValueError, KeyError)
+# Retain the actual reported extension configuration.
+@deal.ensure(
+    _PROSPECTOR_EVIDENCE_CHECKS[12], message="observed Pylint options"
+)
+# Require the exact configured native extension roster.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[11], message="exact Qt allow-list")
+# The reported allow-list must contain text.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[10], message="textual allow-list")
+# Every expected analyzer component must have run.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[9], message="complete tool roster")
+# Preserve the actual sequence of reported tools.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[8], message="observed tool sequence")
+# Check the array representation of the input tools.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[7], message="JSON tool array")
+# Expose the roster as an immutable observation.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[6], message="immutable tool roster")
+# Retain the actual count observed in the summary.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[5], message="observed message count")
+# Reject negative counts.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[4], message="nonnegative count")
+# Preserve exact integer count type.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[3], message="integer count")
+# The source profile must be a mapping.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[2], message="JSON profile object")
+# The source summary must be a mapping.
+@deal.ensure(_PROSPECTOR_EVIDENCE_CHECKS[1], message="JSON summary object")
+# Return complete typed observations.
+@deal.ensure(
+    _PROSPECTOR_EVIDENCE_CHECKS[0], message="typed Prospector evidence"
+)
+# Isolate Prospector's special completion and Qt profile requirements.
+def prospector_evidence(payload: dict[str, object]) -> ProspectorEvidence:
+    """Read exact Prospector completion evidence or reject the report."""
+    summary = report_value(payload["summary"], ReportObject)
+    count = report_value(summary["message_count"], int)
+    tools = summary["tools"]
+    if not isinstance(tools, list) or not PROSPECTOR_TOOLS.issubset(
+        cast(list[object], tools)
+    ):
+        raise ValueError("Prospector did not report all expected tools")
+    profile = report_value(payload["profile"], ReportObject)
+    pylint = report_value(profile["pylint"], ReportObject)
+    options = report_value(pylint["options"], ReportObject)
+    allowlist = report_value(options["extension-pkg-allow-list"], str)
+    if allowlist != ",".join(NATIVE_QT_MODULES):
+        raise ValueError("Prospector Qt extension allow-list differs")
+    return ProspectorEvidence(
+        count, tuple(cast(list[object], tools)), allowlist
+    )
 
 
 class _ValidateSummarySpec(TypedDict):
@@ -265,32 +381,27 @@ def validate_summary(
     finished and did not silently omit work. They do not prove coverage
     of every line: Pylint may count imported modules in addition to files.
     """
-    if name == "pylint":
-        summary = report_value(payload["statistics"], ReportObject)
-        counts = report_value(summary["messageTypeCount"], ReportObject)
-        total = sum(report_value(counts[k], int) for k in PYLINT_MESSAGE_TYPES)
-        files = report_value(summary["modulesLinted"], int)
-    elif name == "basedpyright":
-        summary = report_value(payload["summary"], ReportObject)
-        total = sum(
-            report_value(summary[k], int) for k in PYRIGHT_MESSAGE_TYPES
+    if name in ("pylint", "basedpyright"):
+        # Both tools provide a complete vector of diagnostic categories.
+        # Pylint nests its vector, whereas BasedPyright uses its summary.
+        section, nested, categories, scope_key = {
+            "pylint": (
+                "statistics", "messageTypeCount", PYLINT_MESSAGE_TYPES,
+                "modulesLinted",
+            ),
+            "basedpyright": (
+                "summary", None, PYRIGHT_MESSAGE_TYPES, "filesAnalyzed",
+            ),
+        }[name]
+        summary = report_value(payload[section], ReportObject)
+        counts = (
+            summary if nested is None
+            else report_value(summary[nested], ReportObject)
         )
-        files = report_value(summary["filesAnalyzed"], int)
+        total = sum(report_value(counts[k], int) for k in categories)
+        files = report_value(summary[scope_key], int)
     elif name == "prospector":
-        summary = report_value(payload["summary"], ReportObject)
-        total = report_value(summary["message_count"], int)
-        tools = summary["tools"]
-        if not isinstance(tools, list) or not PROSPECTOR_TOOLS.issubset(
-            cast(list[object], tools)
-        ):
-            raise ValueError("Prospector did not report all expected tools")
-        profile = report_value(payload["profile"], ReportObject)
-        pylint = report_value(profile["pylint"], ReportObject)
-        options = report_value(pylint["options"], ReportObject)
-        if report_value(options["extension-pkg-allow-list"], str) != ",".join(
-            NATIVE_QT_MODULES
-        ):
-            raise ValueError("Prospector Qt extension allow-list differs")
+        total = prospector_evidence(payload).message_count
         # The pinned Prospector summary reports tools, not file count.
         files = minimum_files
     elif name == "bandit":
@@ -309,6 +420,101 @@ def validate_summary(
         raise ValueError("Analyzer summary and diagnostic list disagree")
     if files < minimum_files:
         raise ValueError("Analyzer reports fewer modules/files than requested")
+
+
+class _RadonCountSpec(TypedDict):
+    """Flat, once-per-block Radon diagnostic records and their review count."""
+
+    blocks: list[dict[str, object]]
+    result: int
+
+
+_RADON_COUNT_CHECKS: tuple[Callable[[_RadonCountSpec], bool], ...] = (
+    # The output is an ordinary integer rather than a Boolean.
+    lambda _: is_(type(_["result"]), int),
+    # Counts cannot be negative.
+    lambda _: _["result"] >= 0,
+    # At most one review finding can arise per record.
+    lambda _: _["result"] <= len(_["blocks"]),
+    # Each block includes a reported rank.
+    lambda _: all("rank" in block for block in _["blocks"]),
+    # Each block includes a reported complexity.
+    lambda _: all("complexity" in block for block in _["blocks"]),
+    # Every successful rank belongs to the supported A-F vocabulary.
+    lambda _: all(block["rank"] in frozenset("ABCDEF") for block in _["blocks"]
+                  if isinstance(block["rank"], str)),
+    # Every rank is actually a string.
+    lambda _: all(isinstance(block["rank"], str) for block in _["blocks"]),
+    # Complexity values are exact JSON integers.
+    lambda _: all(
+        is_(type(block["complexity"]), int) for block in _["blocks"]
+    ),
+    # Complexity values cannot be negative.
+    lambda _: all(
+        cast(int, block["complexity"]) >= 0 for block in _["blocks"]
+    ),
+    # A/B entries are below or at the review boundary.
+    lambda _: all(cast(int, block["complexity"]) <= 10
+                  for block in _["blocks"] if block["rank"] in ("A", "B")),
+    # C-F entries exceed the review boundary.
+    lambda _: all(
+        cast(int, block["complexity"]) > 10
+        for block in _["blocks"] if block["rank"] in RADON_REVIEW_RANKS
+    ),
+    # Independently count all reported review ranks.
+    lambda _: _["result"] == sum(
+        block["rank"] in RADON_REVIEW_RANKS for block in _["blocks"]
+    ),
+    # Independently count the complement of the low-complexity blocks.
+    lambda _: _["result"] == len(_["blocks"]) - sum(
+        cast(int, block["complexity"]) <= 10 for block in _["blocks"]
+    ),
+)
+
+
+# The counting policy is deterministic and read-only.
+@deal.has()
+# Missing fields or invalid complexity/rank values cannot look clean.
+@deal.raises(TypeError, ValueError, KeyError)
+# Count the complement of all low-complexity entries.
+@deal.ensure(_RADON_COUNT_CHECKS[12], message="complexity complement count")
+# Check the count using the independent grade vocabulary.
+@deal.ensure(_RADON_COUNT_CHECKS[11], message="rank review count")
+# Each C-F rank must be above the review boundary.
+@deal.ensure(_RADON_COUNT_CHECKS[10], message="C-F above boundary")
+# Each A/B rank must be at or below the review boundary.
+@deal.ensure(_RADON_COUNT_CHECKS[9], message="A-B below boundary")
+# Negative complexity is malformed.
+@deal.ensure(_RADON_COUNT_CHECKS[8], message="nonnegative complexity")
+# Complexity must be an exact JSON integer.
+@deal.ensure(_RADON_COUNT_CHECKS[7], message="integer complexity")
+# Rank must be text.
+@deal.ensure(_RADON_COUNT_CHECKS[6], message="textual rank")
+# Rank must be in the known A-F vocabulary.
+@deal.ensure(_RADON_COUNT_CHECKS[5], message="known rank")
+# Every block has a numeric complexity field.
+@deal.ensure(_RADON_COUNT_CHECKS[4], message="complexity present")
+# Every block has a reported grade.
+@deal.ensure(_RADON_COUNT_CHECKS[3], message="rank present")
+# No block contributes twice.
+@deal.ensure(_RADON_COUNT_CHECKS[2], message="at most one finding per block")
+# A finding count is nonnegative.
+@deal.ensure(_RADON_COUNT_CHECKS[1], message="nonnegative findings")
+# The count is an exact integer.
+@deal.ensure(_RADON_COUNT_CHECKS[0], message="exact integer findings")
+# Cross-check grade and complexity for each independently enumerated block.
+def radon_count(blocks: list[dict[str, object]]) -> int:
+    """Count C-F blocks only after validating the grade against complexity."""
+    count = 0
+    for block in blocks:
+        complexity = report_value(block["complexity"], int)
+        rank = report_value(block["rank"], str)
+        if rank not in frozenset("ABCDEF") or (
+            rank in RADON_REVIEW_RANKS
+        ) != (complexity > 10):
+            raise ValueError("Radon rank and complexity disagree")
+        count += int(complexity > 10)
+    return count
 
 
 class _ReportCountsSpec(TypedDict):
@@ -499,21 +705,11 @@ def report_counts(
     if analyzer.name == "radon":
         # Radon repeats method records inside classes; the outer lists
         # already contain those methods, so do not count the nested copies.
-        blocks = [
-            record
+        blocks = list(chain.from_iterable(
+            report_value(group, ReportRecords)
             for group in report_value(payload, ReportObject).values()
-            for record in report_value(group, ReportRecords)
-        ]
-        complexities = [
-            report_value(record["complexity"], int) for record in blocks
-        ]
-        if any(
-            report_value(record["rank"], str) not in frozenset("ABCDEF")
-            or (record["rank"] in RADON_REVIEW_RANKS) != (cc > 10)
-            for record, cc in zip(blocks, complexities, strict=True)
-        ):
-            raise ValueError("Radon rank and complexity disagree")
-        return sum(cc > 10 for cc in complexities), 0
+        ))
+        return radon_count(blocks), 0
     if analyzer.json_key is not None:
         report = report_value(payload, ReportObject)
         payload = report[analyzer.json_key]

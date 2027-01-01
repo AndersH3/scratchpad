@@ -29,6 +29,18 @@ class WindowArgs(TypedDict):
     self: WindowState
 
 
+# Delete-tab enablement is the same invariant after all window mutations
+# and after a toolbar-specific refresh.
+delete_tab_enabled: Callable[[WindowArgs], bool] = (
+    # The native control is enabled precisely when another page exists.
+    lambda _: (
+        _["self"].buttons["delete_tab"].isEnabledTo(
+            cast(QtWidgets.QWidget, _["self"])
+        ) == (_["self"].tabs.count() > 1)
+    )
+)
+
+
 STATE: tuple[Callable[[WindowArgs], bool], ...] = (
     # Tab container remains owned by window.
     lambda _: _["self"].tabs.parent() is cast(QtWidgets.QWidget, _["self"]),
@@ -139,12 +151,7 @@ STATE: tuple[Callable[[WindowArgs], bool], ...] = (
     # Shortcut control can represent both modes.
     lambda _: _["self"].shortcut_toggle.isCheckable(),
     # Delete tab enabled only with multiple pages.
-    lambda _: (
-        _["self"]
-        .buttons["delete_tab"]
-        .isEnabledTo(cast(QtWidgets.QWidget, _["self"]))
-        == (_["self"].tabs.count() > 1)
-    ),
+    delete_tab_enabled,
     # Selection tools reflect live native ranges.
     lambda _: all(
         _["self"].buttons[name].isEnabledTo(cast(QtWidgets.QWidget, _["self"]))

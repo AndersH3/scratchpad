@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 27 shared process boundary, 2027-01-01)
+## Current contract policy (cycle 28 isolated analyzer boundary, 2027-01-01)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 65 | 356 | 680 | 34 | 25 | 5 | 1100 |
+| 15+ target reached | 67 | 356 | 706 | 36 | 27 | 5 | 1130 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 67 | 362 | 686 | 36 | 26 | 6 | 1116 |
+| **Total** | 69 | 362 | 712 | 38 | 28 | 6 | 1146 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -128,6 +128,21 @@ effects, for 17 direct Deal attachments. Existing functions and contracts
 are retained: 65 of 67 functions meet 15+, with 1116 direct contracts and
 the same two documented eight-contract shortfalls.
 
+
+Cycle 28 converts the remaining 33 numbered predicate dictionaries
+(102 fields) in native, window and editor contracts into immutable
+fixed-arity typed tuples; 197 existing decorator references were
+checked against the original predicate ASTs and messages. The shared
+delete-tab predicate replaces one duplicate expression without
+removing either contract attachment. Two new report-evidence functions
+each declare 13 individually explained postconditions, one effects
+contract and one exception contract. The source/runtime audit now
+covers 69 named functions, 67 at 15+, and 1146 direct contracts; the
+same two eight-contract shortfalls remain. Installed analyzer modules
+run with Python isolated mode; the local startup test uses -E so that
+it can still import the working tree. The existing process receipt
+contract verifies the mode and full argv.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -185,6 +200,8 @@ the same two documented eight-contract shortfalls.
 | `scratchpad_quality.main` | 3 | 12 | 1 | 0 | 0 | 16 |
 | `scratchpad_quality.run_analyzer` | 14 | 1 | 1 | 0 | 0 | 16 |
 | `scratchpad_report_values.report_value` | 1 | 10 | 1 | 1 | 2 | 15 |
+| `scratchpad_reports.prospector_evidence` | 0 | 13 | 1 | 1 | 0 | 15 |
+| `scratchpad_reports.radon_count` | 0 | 13 | 1 | 1 | 0 | 15 |
 | `scratchpad_reports.report_counts` | 5 | 12 | 1 | 1 | 0 | 19 |
 | `scratchpad_reports.validate_summary` | 6 | 11 | 1 | 1 | 0 | 19 |
 | `scratchpad_route_contracts.validate_route` | 0 | 18 | 1 | 1 | 0 | 20 |
@@ -226,12 +243,12 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_qt` | 1 | 1 | 0 | 15 |
 | `scratchpad_quality` | 3 | 3 | 0 | 48 |
 | `scratchpad_report_values` | 1 | 1 | 0 | 15 |
-| `scratchpad_reports` | 2 | 2 | 0 | 38 |
+| `scratchpad_reports` | 4 | 4 | 0 | 68 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
 | `scratchpad_transactions` | 4 | 4 | 0 | 103 |
 | `scratchpad_zoom` | 1 | 1 | 0 | 16 |
-| **Total** | 67 | 65 | 2 | 1116 |
+| **Total** | 69 | 67 | 2 | 1146 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -272,20 +289,20 @@ are not Python/source-comment artifacts.
 | `scratchpad_qt.py` | 1 | 13 | 15 |
 | `scratchpad_quality.py` | 3 | 45 | 48 |
 | `scratchpad_report_values.py` | 1 | 13 | 15 |
-| `scratchpad_reports.py` | 2 | 34 | 38 |
+| `scratchpad_reports.py` | 4 | 60 | 68 |
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
 | `scratchpad_specifications.py` | 4 | 54 | 61 |
 | `scratchpad_swap_evidence.py` | 0 | 28 | 0 |
 | `scratchpad_transactions.py` | 4 | 0 | 103 |
 | `scratchpad_types.py` | 0 | 0 | 0 |
 | `scratchpad_types.pyi` | 7 | 0 | 0 |
-| `scratchpad_window_contracts.py` | 0 | 61 | 0 |
+| `scratchpad_window_contracts.py` | 0 | 60 | 0 |
 | `scratchpad_window_invariants.py` | 0 | 76 | 0 |
 | `scratchpad_zoom.py` | 1 | 14 | 16 |
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 21 | 0 | 0 |
 | `tests/test_contract_scope.py` | 17 | 0 | 0 |
-| `tests/test_contracts.py` | 21 | 0 | 0 |
+| `tests/test_contracts.py` | 22 | 0 | 0 |
 | `tests/test_copy_contracts.py` | 6 | 0 | 0 |
 | `tests/test_deletion.py` | 18 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
@@ -293,9 +310,9 @@ are not Python/source-comment artifacts.
 | `tests/test_native_reads.py` | 6 | 0 | 0 |
 | `tests/test_new_contracts.py` | 17 | 0 | 0 |
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
-| `tests/test_process.py` | 4 | 0 | 0 |
+| `tests/test_process.py` | 5 | 0 | 0 |
 | `tests/test_qt_compat.py` | 13 | 0 | 0 |
-| `tests/test_quality.py` | 20 | 0 | 0 |
+| `tests/test_quality.py` | 22 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_startup.py` | 6 | 0 | 0 |
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
@@ -304,10 +321,10 @@ are not Python/source-comment artifacts.
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/test_zoom.py` | 7 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 328 | 829 | 1126 |
+| **Total** | 334 | 854 | 1156 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1116 direct contracts apply to production/development functions.
+1146 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 

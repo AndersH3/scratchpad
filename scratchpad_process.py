@@ -72,9 +72,12 @@ _INVOCATION_CHECKS: tuple[Callable[[_InvocationSpec], bool], ...] = (
     lambda _: _["timeout"] is None or (
         is_(type(_["timeout"]), int) and _["timeout"] > 0
     ),
-    # A result records the actual arguments observed from subprocess.
+    # Installed analyzers run in isolated Python; the local startup test
+    # ignores Python environment variables but retains the project import path.
     lambda _: _["result"].argv == (
-        sys.executable, "-m", _["module"], *_["args"]
+        sys.executable,
+        "-E" if _["module"] == "tests.test_startup" else "-I",
+        "-m", _["module"], *_["args"]
     ),
     # Return status is the native integer rather than a truth value.
     lambda _: is_(type(_["result"].returncode), int),
@@ -125,8 +128,12 @@ def run_python_module(
     env: dict[str, str] | None = None, timeout: int | None = None,
 ) -> ProcessResult:
     """Launch one known module and retain its independent process results."""
+    # Do not allow a same-named module in the analyzed directory or
+    # PYTHONPATH to shadow an installed analyzer. The isolated startup test
+    # intentionally imports local project code, but ignores PYTHON* settings.
+    isolation = "-E" if module == "tests.test_startup" else "-I"
     child = subprocess.run(
-        [sys.executable, "-m", module, *args],
+        [sys.executable, isolation, "-m", module, *args],
         cwd=cwd,
         env=env,
         timeout=timeout,

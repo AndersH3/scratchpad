@@ -1875,3 +1875,67 @@ system Qt5 offscreen environment, including the previous 118
 predicate negative controls, the ten test-only sequence checks and
 the complete source/runtime inventory. Python compilation passes.
 Native Qt6, Windows and live desktop interactions were not retested.
+
+## Cycle 28: zero Vulture findings, isolated analyzer execution (2027-01-01)
+
+Parent: `4a9d4925210c84cdf489dc65f2a92f1d77c3e0cd2479945d4d86e8c035a6bdb2`.
+
+The owner supplied a computer10 transcript independently confirming the
+cycle 27 results (194 passing tests). The owner explicitly directed that
+all three remaining Bandit warnings stay unapproved and that security
+be improved where justified. No tool profile, selected rule, confidence
+or severity threshold, file scope, C-F complexity boundary or approval
+was changed. All nine pinned analyzers still run on the same 49 files.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 7 | 3 | 0 | 3 | 0 | 57.1% |
+| Vulture | 102 | 0 | 0 | 0 | 0 | 100% |
+| Bandit | 3 | 3 | 0 | 3 | 1 | 0% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+The combined unapproved count falls from 112 to 6 (94.6%); these
+heterogeneous measurements are not a single defect measure. Radon and
+Vulture exceed the requested 50% reduction and all previously clean
+tools stay clean. Bandit does not meet the per-analyzer reduction
+target. The combined gate still exits 1, faithfully reporting all six
+remaining unapproved findings. Raw Pylint score: 9.997688929974577/10.
+
+- Vulture: all 102 remaining declaration candidates were fields of
+  33 numbered predicate dictionaries in editor, native and window
+  contracts. Replace them with fixed-arity, per-slot typed immutable
+  tuples. Independently compare 102 predicate ASTs and the 197
+  original decorator references, preserving order and messages.
+  Share the equivalent delete-tab enablement predicate across window
+  contract tables with no removed attachment. No whitelist or changed
+  confidence threshold is used.
+- Radon: use a complete-modifier native key lookup, separate the
+  original metadata test assertions into a helper, isolate Prospector
+  configuration evidence and the Radon counting policy, and flatten
+  Radon records via the standard iterator primitive. The remaining
+  C-grade blocks are report_value (17), clipboard_transfer (19) and
+  swap (20); no D-F blocks. Current review distribution: 386 A, 45 B,
+  three C. The two new production helpers each have 15 direct
+  contracts; all previous direct contracts remain attached.
+- Bandit: retain B404 and B603 at the single shell-free process
+  boundary, and B311 at the deliberately seeded interval regression.
+  All remain low severity and high confidence, with no medium or high
+  findings. Installed analyzer modules now launch under Python -I,
+  preventing accidental or adversarial import shadowing through the
+  current directory or PYTHONPATH. The local startup fixture uses -E
+  to ignore PYTHON* environment settings without hiding its own source.
+  The fixed roster, shell=False and actual argv receipt remain intact.
+  This hardening is not a sandbox or a guarantee of safe analysis of
+  hostile projects. No rule is suppressed; the noncryptographic
+  deterministic test is retained.
+
+All 197 unit tests pass (12.415 seconds), including real Qt5 offscreen
+startup, the full source/runtime contract audit, the existing negative
+witnesses, and three new regressions covering analyzer module shadowing
+and direct analyzer-evidence checks. Python compilation passes.
+Native Qt6, Windows and live desktop behavior were not retested.

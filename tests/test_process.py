@@ -1,10 +1,12 @@
 # Verify the shared shell-free Python process boundary and its Deal contracts.
 """Exercise the process receipt and challenge each input/output predicate."""
 
+import os
 import sys
 import unittest
 from collections.abc import Callable
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import patch
@@ -39,7 +41,7 @@ class ProcessTests(unittest.TestCase):
     def test_exact_arguments_and_independent_outputs(self) -> None:
         """Keep CLI arguments, environment, timeout and errors independent."""
         args = ("check", "source file;name.py")
-        argv = (sys.executable, "-m", "ruff", *args)
+        argv = (sys.executable, "-I", "-m", "ruff", *args)
         env = {"QT_QPA_PLATFORM": "offscreen"}
         child = SimpleNamespace(
             args=list(argv), returncode=3, stdout="out", stderr="err"
@@ -53,6 +55,23 @@ class ProcessTests(unittest.TestCase):
                 capture_output=True, text=True, check=False, shell=False,
             )
         self.assertEqual(result, ProcessResult(argv, 3, "out", "err"))
+
+    # Exercise a real installed analyzer against an adversarial same-named
+    # source module in both the working directory and PYTHONPATH.
+    def test_analyzer_cannot_import_shadow_module(self) -> None:
+        """Isolated Python must prefer the actual installed analyzer."""
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            shadow = root / "ruff.py"
+            _ = shadow.write_text(
+                'raise RuntimeError("shadow module executed")\n',
+                encoding="utf-8",
+            )
+            env = {**os.environ, "PYTHONPATH": str(root)}
+            result = run_python_module("ruff", ("--version",), root, env, 30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("ruff ", result.stdout)
+            self.assertNotIn("shadow module executed", result.stderr)
 
     # Each malformed argument is rejected at the Deal boundary before the
     # process implementation can be called.
@@ -97,7 +116,7 @@ class ProcessTests(unittest.TestCase):
             if isinstance(item, Ensure)
         }
         args = ("ruff", ("check",), ROOT, None, None)
-        argv = (sys.executable, "-m", "ruff", "check")
+        argv = (sys.executable, "-I", "-m", "ruff", "check")
         result = ProcessResult(argv, 0, "", "")
         for name, incorrect in (
             ("exact executed argv", result._replace(argv=("other",))),

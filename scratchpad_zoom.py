@@ -169,13 +169,13 @@ ZOOM_POST: tuple[Callable[[_ZoomArgs], bool], ...] = (
 # A Boolean specifies the direction explicitly.
 @deal.pre(zoom_pre, message="zoom direction is Boolean")
 # Prevent accesses from the wrong Qt thread.
-@deal.pre(native.ORIGIN_PRE['p_02'],
+@deal.pre(native.ORIGIN_PRE[1],
           message='native widget belongs to the calling Qt thread')
 # Reject a destroyed SIP wrapper before other native method calls.
-@deal.pre(native.ORIGIN_PRE['p_01'],
+@deal.pre(native.ORIGIN_PRE[0],
           message='native widget is still alive')
 # Native widget calls require a GUI application.
-@deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+@deal.pre(native.APP_PRE[0], message='Qt application exists')
 # Delegate visual resizing entirely to Scintilla's view commands.
 def change_zoom(editor: S, increase: bool) -> ZoomReceipt:
     """Move one native zoom step; collect transient view-only evidence."""

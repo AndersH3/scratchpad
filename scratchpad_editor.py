@@ -76,28 +76,28 @@ class Editor(S):
     # Editor retains strong typing focus.
     @deal.ensure(inv.STATE[18], message='editor retains strong typing focus')
     # Editor refuses native drops.
-    @deal.ensure(native.EDITOR_INIT_PREDICATES['p_06'],
+    @deal.ensure(native.EDITOR_INIT_PREDICATES[5],
                  message='editor refuses native drops')
     # Editor starts with no document text.
-    @deal.ensure(native.EDITOR_INIT_PREDICATES['p_05'],
+    @deal.ensure(native.EDITOR_INIT_PREDICATES[4],
                  message='editor starts with no document text')
     # Native undo collection is disabled.
-    @deal.ensure(native.EDITOR_INIT_PREDICATES['p_04'],
+    @deal.ensure(native.EDITOR_INIT_PREDICATES[3],
                  message='native undo collection is disabled')
     # Native document uses UTF-8 code page.
-    @deal.ensure(native.EDITOR_INIT_PREDICATES['p_03'],
+    @deal.ensure(native.EDITOR_INIT_PREDICATES[2],
                  message='native document uses UTF-8 code page')
     # Tab owner is a native widget or absent.
-    @deal.pre(native.EDITOR_INIT_PREDICATES['p_02'],
+    @deal.pre(native.EDITOR_INIT_PREDICATES[1],
               message='tab container is native or absent')
     # Command dispatcher is callable.
-    @deal.pre(native.EDITOR_INIT_PREDICATES['p_01'],
+    @deal.pre(native.EDITOR_INIT_PREDICATES[0],
               message='command dispatcher is callable')
     # Construction must occur on the application's owning thread.
-    @deal.pre(native.APP_PRE['p_02'],
+    @deal.pre(native.APP_PRE[1],
               message='construction runs on the Qt application thread')
     # Require the QApplication before constructing native objects.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Configure a native memory-only editor and intercept forbidden GUI
     # commands.
     def __init__(
@@ -167,22 +167,22 @@ class Editor(S):
     @deal.ensure(inv.PALETTE[4],
                  message='style size uses desktop fixed font minimum')
     # Default background uses a valid RGB COLORREF.
-    @deal.ensure(native.EDITOR_PALETTE_PREDICATES['p_03'],
+    @deal.ensure(native.EDITOR_PALETTE_PREDICATES[2],
                  message='default background uses a valid RGB COLORREF')
     # Default foreground uses a valid RGB COLORREF.
-    @deal.ensure(native.EDITOR_PALETTE_PREDICATES['p_02'],
+    @deal.ensure(native.EDITOR_PALETTE_PREDICATES[1],
                  message='default foreground uses a valid RGB COLORREF')
     # Default style has a usable positive font size.
-    @deal.ensure(native.EDITOR_PALETTE_PREDICATES['p_01'],
+    @deal.ensure(native.EDITOR_PALETTE_PREDICATES[0],
                  message='default style has a usable positive font size')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Keep native editor colors and fixed-width font aligned with desktop
     # settings.
     def apply_palette(self) -> None:
@@ -251,19 +251,19 @@ class Editor(S):
     # Final native line ends exactly at EOF.
     @deal.ensure(inv.LENGTH[6], message='final native line ends at EOF')
     # Native document length is nonnegative.
-    @deal.ensure(editor_contracts.EDITOR_LENGTH_PREDICATES['p_02'],
+    @deal.ensure(editor_contracts.EDITOR_LENGTH_PREDICATES[1],
                  message='native document length is nonnegative')
     # Native byte length is an integer.
-    @deal.ensure(editor_contracts.EDITOR_LENGTH_PREDICATES['p_01'],
+    @deal.ensure(editor_contracts.EDITOR_LENGTH_PREDICATES[0],
                  message='native byte length is an integer')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Use the editor engine's byte count rather than a decoded character count.
     def length(self) -> int:
         """Return the native document byte length."""
@@ -278,10 +278,10 @@ class Editor(S):
     @deal.ensure(inv.BYTES[2],
                  message='document snapshot includes each native line ending')
     # Snapshot preserves the exact requested byte length.
-    @deal.ensure(editor_contracts.EDITOR_CONTENTS_PREDICATES['p_02'],
+    @deal.ensure(editor_contracts.EDITOR_CONTENTS_PREDICATES[1],
                  message='snapshot preserves the complete native byte length')
     # Document snapshot is immutable bytes.
-    @deal.ensure(editor_contracts.EDITOR_CONTENTS_PREDICATES['p_01'],
+    @deal.ensure(editor_contracts.EDITOR_CONTENTS_PREDICATES[0],
                  message='document snapshot is immutable bytes')
     # A forward or empty range is required for the native reader.
     @deal.pre(editor_contracts.CONTENTS_PRE[6],
@@ -305,13 +305,13 @@ class Editor(S):
     @deal.pre(editor_contracts.CONTENTS_PRE[0],
               message='read range is a tuple or None')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Ask Scintilla for exactly the requested bytes, including embedded NULs.
     def contents(self, span: Range | None = None) -> bytes:
         """Read a half-open native byte span or the whole document."""
@@ -361,27 +361,27 @@ class Editor(S):
                  message='document retains at least one logical line')
     # Native selection endpoints are ordered and inside the document.
     @deal.ensure(
-        editor_contracts.EDITOR_RAW_RANGES_PREDICATES["p_03"],
+        editor_contracts.EDITOR_RAW_RANGES_PREDICATES[2],
         message=(
             "native selection endpoints are ordered and inside the document"
         ),
     )
     # Snapshot has one pair per native selection.
-    @deal.ensure(editor_contracts.EDITOR_RAW_RANGES_PREDICATES['p_02'],
+    @deal.ensure(editor_contracts.EDITOR_RAW_RANGES_PREDICATES[1],
                  message='snapshot has one pair per native selection')
     # Native selection snapshot includes at least one caret.
     @deal.ensure(
-        editor_contracts.EDITOR_RAW_RANGES_PREDICATES["p_01"],
+        editor_contracts.EDITOR_RAW_RANGES_PREDICATES[0],
         message="native selection snapshot includes at least one caret",
     )
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Read the engine's original selection direction and offsets before
     # canonicalizing.
     def raw_ranges(self) -> list[Range]:
@@ -418,24 +418,24 @@ class Editor(S):
         message="canonical selection snapshot matches native empty flag",
     )
     # Canonical ranges never overlap or touch.
-    @deal.ensure(editor_contracts.EDITOR_RANGES_PREDICATES['p_03'],
+    @deal.ensure(editor_contracts.EDITOR_RANGES_PREDICATES[2],
                  message='canonical ranges never overlap or touch')
     # Canonical ranges omit empty carets.
-    @deal.ensure(editor_contracts.EDITOR_RANGES_PREDICATES['p_02'],
+    @deal.ensure(editor_contracts.EDITOR_RANGES_PREDICATES[1],
                  message='canonical ranges omit empty carets')
     # Canonical selection endpoints are inside the document.
     @deal.ensure(
-        editor_contracts.EDITOR_RANGES_PREDICATES["p_01"],
+        editor_contracts.EDITOR_RANGES_PREDICATES[0],
         message="canonical selection endpoints are inside the document",
     )
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Every output offset is an exact integer.
     @deal.ensure(inv.CANONICAL[5],
                  message="canonical offsets are exact integers")
@@ -475,25 +475,25 @@ class Editor(S):
     @deal.ensure(inv.STATE[24],
                  message='selection reset disables movement extension')
     # Native selection mode is stream.
-    @deal.ensure(editor_contracts.EDITOR_SET_RANGES_PREDICATES['p_04'],
+    @deal.ensure(editor_contracts.EDITOR_SET_RANGES_PREDICATES[3],
                  message='native selection mode is stream')
     # Native stream selection retains at least one caret.
-    @deal.ensure(editor_contracts.EDITOR_SET_RANGES_PREDICATES['p_03'],
+    @deal.ensure(editor_contracts.EDITOR_SET_RANGES_PREDICATES[2],
                  message='native stream selection retains at least one caret')
     # Selection endpoints are valid document byte positions.
-    @deal.pre(editor_contracts.EDITOR_SET_RANGES_PREDICATES['p_02'],
+    @deal.pre(editor_contracts.EDITOR_SET_RANGES_PREDICATES[1],
               message='selection endpoints are valid document byte positions')
     # Native selection input is a reusable sequence.
-    @deal.pre(editor_contracts.EDITOR_SET_RANGES_PREDICATES['p_01'],
+    @deal.pre(editor_contracts.EDITOR_SET_RANGES_PREDICATES[0],
               message='native selection input is a reusable sequence')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Translate application half-open range pairs back into native selections.
     def set_ranges(self, ranges: Sequence[Range]) -> None:
         """Replace the widget selection set with the supplied byte ranges."""
@@ -535,28 +535,28 @@ class Editor(S):
     @deal.ensure(inv.STATE[11],
                  message='main selection index identifies a caret')
     # Replacement leaves at least one native caret.
-    @deal.ensure(editor_contracts.EDITOR_REPLACE_PREDICATES['p_05'],
+    @deal.ensure(editor_contracts.EDITOR_REPLACE_PREDICATES[4],
                  message='replacement leaves at least one native caret')
     # Replacement data is explicit bytes.
-    @deal.pre(editor_contracts.EDITOR_REPLACE_PREDICATES['p_04'],
+    @deal.pre(editor_contracts.EDITOR_REPLACE_PREDICATES[3],
               message='replacement data is explicit bytes')
     # Right-to-left edits require disjoint ascending ranges.
-    @deal.pre(editor_contracts.EDITOR_REPLACE_PREDICATES['p_03'],
+    @deal.pre(editor_contracts.EDITOR_REPLACE_PREDICATES[2],
               message='right-to-left edits require disjoint ascending ranges')
     # Replacement ranges have ordered valid byte endpoints.
-    @deal.pre(editor_contracts.EDITOR_REPLACE_PREDICATES['p_02'],
+    @deal.pre(editor_contracts.EDITOR_REPLACE_PREDICATES[1],
               message='replacement ranges have ordered valid byte endpoints')
     # Replacement input is a reusable sequence.
-    @deal.pre(editor_contracts.EDITOR_REPLACE_PREDICATES['p_01'],
+    @deal.pre(editor_contracts.EDITOR_REPLACE_PREDICATES[0],
               message='replacement input is a reusable sequence')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Remove disjoint ranges from right to left and insert once at the earliest
     # range.
     def replace_ranges(self, ranges: Sequence[Range], data: bytes) -> None:
@@ -607,19 +607,19 @@ class Editor(S):
     @deal.ensure(inv.STATE[21],
                  message='selection carets stay inside document')
     # Explicit Boolean command outcome.
-    @deal.ensure(native.OUTCOME_POST['p_01'],
+    @deal.ensure(native.OUTCOME_POST[0],
                  message='explicit Boolean command outcome')
     # Deletion direction is a Boolean flag.
-    @deal.pre(editor_contracts.EDITOR_DELETE_PREDICATES['p_01'],
+    @deal.pre(editor_contracts.EDITOR_DELETE_PREDICATES[0],
               message='deletion direction is a Boolean flag')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Use native Unicode position movement without deleting unrelated
     # selections.
     def delete_character(self, backwards: bool) -> bool:
@@ -678,19 +678,19 @@ class Editor(S):
     @deal.ensure(inv.STATE[21],
                  message='selection carets stay inside document')
     # Typing text contains no unpaired surrogate code point.
-    @deal.pre(editor_contracts.EDITOR_TYPE_PREDICATES['p_02'],
+    @deal.pre(editor_contracts.EDITOR_TYPE_PREDICATES[1],
               message='typing text contains no unpaired surrogate code point')
     # Typing receives Unicode text.
-    @deal.pre(editor_contracts.EDITOR_TYPE_PREDICATES['p_01'],
+    @deal.pre(editor_contracts.EDITOR_TYPE_PREDICATES[0],
               message='typing receives Unicode text')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Plan every resulting caret and verify native byte counts before restoring
     # them.
     def type_text(self, text: str) -> None:
@@ -762,19 +762,19 @@ class Editor(S):
     @deal.ensure(inv.STATE[21],
                  message='selection carets stay inside document')
     # Selection extension is an explicit Boolean.
-    @deal.pre(editor_contracts.EDITOR_MOVE_PREDICATES['p_02'],
+    @deal.pre(editor_contracts.EDITOR_MOVE_PREDICATES[1],
               message='selection extension is an explicit Boolean')
     # Cursor command is a supported native navigation key.
-    @deal.pre(editor_contracts.EDITOR_MOVE_PREDICATES['p_01'],
+    @deal.pre(editor_contracts.EDITOR_MOVE_PREDICATES[0],
               message='cursor command is a supported native navigation key')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Map the requested arrow or navigation key to the existing native
     # operation.
     def move_cursor(self, key: int, extend: bool = False) -> None:
@@ -804,23 +804,23 @@ class Editor(S):
                  message='ordinary mouse movement is not swallowed')
     # Key press callbacks cannot fall through to native binding.
     @deal.ensure(
-        editor_contracts.EDITOR_FILTER_PREDICATES["p_06"],
+        editor_contracts.EDITOR_FILTER_PREDICATES[5],
         message="key press callbacks cannot fall through to native binding",
     )
     # Context menus cannot fall through to native editing.
-    @deal.ensure(editor_contracts.EDITOR_FILTER_PREDICATES['p_05'],
+    @deal.ensure(editor_contracts.EDITOR_FILTER_PREDICATES[4],
                  message='context menus cannot fall through to native editing')
     # Absent events are not consumed.
-    @deal.ensure(editor_contracts.EDITOR_FILTER_PREDICATES['p_04'],
+    @deal.ensure(editor_contracts.EDITOR_FILTER_PREDICATES[3],
                  message='absent events are not consumed')
     # Qt event filter returns a Boolean decision.
-    @deal.ensure(editor_contracts.EDITOR_FILTER_PREDICATES['p_03'],
+    @deal.ensure(editor_contracts.EDITOR_FILTER_PREDICATES[2],
                  message='Qt event filter returns a Boolean decision')
     # Delivered event is a Qt event or absent.
-    @deal.pre(editor_contracts.EDITOR_FILTER_PREDICATES['p_02'],
+    @deal.pre(editor_contracts.EDITOR_FILTER_PREDICATES[1],
               message='delivered event is a Qt event or absent')
     # Watched object is a Qt object or absent.
-    @deal.pre(editor_contracts.EDITOR_FILTER_PREDICATES['p_01'],
+    @deal.pre(editor_contracts.EDITOR_FILTER_PREDICATES[0],
               message='watched object is a Qt object or absent')
     # Prevent restricted events from falling through to built-in Scintilla
     # behavior.
@@ -887,19 +887,19 @@ class Editor(S):
     @deal.ensure(inv.STATE[21],
                  message='selection carets stay inside document')
     # Routed key event is accepted even when ignored.
-    @deal.ensure(editor_contracts.EDITOR_KEY_PREDICATES['p_02'],
+    @deal.ensure(editor_contracts.EDITOR_KEY_PREDICATES[1],
                  message='routed key event is accepted even when ignored')
     # Keyboard routing receives a native key event.
-    @deal.pre(editor_contracts.EDITOR_KEY_PREDICATES['p_01'],
+    @deal.pre(editor_contracts.EDITOR_KEY_PREDICATES[0],
               message='keyboard routing receives a native key event')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Classify physical and logical keys before the editor executes one allowed
     # route.
     def _route_key_event(self, event: QtGui.QKeyEvent) -> None:

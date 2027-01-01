@@ -118,30 +118,30 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(wi.STATE[37],
                  message='window caption remains the scratchpad name')
     # Scratchpad window refuses native drops.
-    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES['p_06'],
+    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES[5],
                  message='scratchpad window refuses native drops')
     # Fresh shortcut toggle defaults to on.
-    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES['p_05'],
+    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES[4],
                  message='fresh shortcut toggle defaults to on')
     # Fresh scratchpad starts with an empty document.
-    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES['p_04'],
+    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES[3],
                  message='fresh scratchpad starts with an empty document')
     # Fresh scratchpad contains one native page.
-    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES['p_03'],
+    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES[2],
                  message='fresh scratchpad contains one native page')
     # Constructor preserves the exact caller-supplied clipboard backend.
-    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES['p_02'],
+    @deal.ensure(window_contracts.WINDOW_INIT_PREDICATES[1],
                  message='provided clipboard backend identity is preserved')
     # Provided clipboard exposes a callable transfer operation.
     @deal.pre(
-        window_contracts.WINDOW_INIT_PREDICATES['p_01'],
+        window_contracts.WINDOW_INIT_PREDICATES[0],
         message='provided clipboard exposes a callable transfer operation',
     )
     # Construction must occur on the application's owning thread.
-    @deal.pre(native.APP_PRE['p_02'],
+    @deal.pre(native.APP_PRE[1],
               message='construction runs on the Qt application thread')
     # Require the QApplication before constructing native objects.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Build one shared toolbar and memory-only tab container with an initial
     # empty page.
     def __init__(self, clipboard: ClipboardAccess | None = None) -> None:
@@ -187,10 +187,10 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(window_contracts.ACTIVE_PAGE[6],
                  message="active page rejects native drops")
     # Returned page is a live Scintilla widget.
-    @deal.ensure(window_contracts.WINDOW_EDITOR_PREDICATES['p_02'],
+    @deal.ensure(window_contracts.WINDOW_EDITOR_PREDICATES[1],
                  message='returned page is a live Scintilla widget')
     # Returned page is the current Qt widget.
-    @deal.ensure(window_contracts.WINDOW_EDITOR_PREDICATES['p_01'],
+    @deal.ensure(window_contracts.WINDOW_EDITOR_PREDICATES[0],
                  message='returned page is the current Qt widget')
     # The tab container belongs to this window.
     @deal.pre(wi.STATE[0], message="active tab container belongs to window")
@@ -199,13 +199,13 @@ class Scratchpad(QtWidgets.QWidget):
     # Validate native liveness before dereferencing the tab container.
     @deal.pre(wi.STATE[1], message="active tab container is live")
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Resolve the current page from Qt rather than maintaining competing tab
     # state.
     def editor(self) -> Editor:
@@ -235,26 +235,26 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(wi.STATE[6], message='removal selects the right neighbor')
     # Native tab container cannot steal editor keyboard focus.
     @deal.ensure(
-        window_contracts.WINDOW_CONFIGURE_PREDICATES["p_04"],
+        window_contracts.WINDOW_CONFIGURE_PREDICATES[3],
         message="native tab container cannot steal editor keyboard focus",
     )
     # Tab container refuses native drops.
-    @deal.ensure(window_contracts.WINDOW_CONFIGURE_PREDICATES['p_03'],
+    @deal.ensure(window_contracts.WINDOW_CONFIGURE_PREDICATES[2],
                  message='tab container refuses native drops')
     # Native tab reorder is disabled.
-    @deal.ensure(window_contracts.WINDOW_CONFIGURE_PREDICATES['p_02'],
+    @deal.ensure(window_contracts.WINDOW_CONFIGURE_PREDICATES[1],
                  message='native tab reorder is disabled')
     # Native tabs cannot be closed by inline buttons.
-    @deal.ensure(window_contracts.WINDOW_CONFIGURE_PREDICATES['p_01'],
+    @deal.ensure(window_contracts.WINDOW_CONFIGURE_PREDICATES[0],
                  message='native tabs cannot be closed by inline buttons')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Disable native focus and drop behaviors that could bypass toolbar policy.
     def _configure_tabs(self) -> None:
         """Use native mouse-operated tabs, without close icons."""
@@ -299,25 +299,25 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(wi.STATE[28],
                  message='shortcut toggle has no native accelerator')
     # Shortcut control supports a toggle state.
-    @deal.ensure(window_contracts.WINDOW_TOOLBAR_PREDICATES['p_04'],
+    @deal.ensure(window_contracts.WINDOW_TOOLBAR_PREDICATES[3],
                  message='shortcut control supports a toggle state')
     # Arrow controls cover all four directions.
-    @deal.ensure(window_contracts.WINDOW_TOOLBAR_PREDICATES['p_03'],
+    @deal.ensure(window_contracts.WINDOW_TOOLBAR_PREDICATES[2],
                  message='arrow controls cover all four directions')
     # Toolbar contains only the declared command names.
-    @deal.ensure(window_contracts.WINDOW_TOOLBAR_PREDICATES['p_02'],
+    @deal.ensure(window_contracts.WINDOW_TOOLBAR_PREDICATES[1],
                  message='toolbar contains only the declared command names')
     # Toolbar is installed in a vertical Qt layout.
-    @deal.pre(window_contracts.WINDOW_TOOLBAR_PREDICATES['p_01'],
+    @deal.pre(window_contracts.WINDOW_TOOLBAR_PREDICATES[0],
               message='toolbar is installed in a vertical Qt layout')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Create controls from the shared command table without adding
     # accelerators.
     def _build_toolbar(self, layout: QtWidgets.QVBoxLayout) -> None:
@@ -402,22 +402,22 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(wi.STATE[31],
                  message='selection tools reflect live native ranges')
     # New tab inherits window shortcut mode.
-    @deal.ensure(window_contracts.WINDOW_CREATE_PREDICATES['p_03'],
+    @deal.ensure(window_contracts.WINDOW_CREATE_PREDICATES[2],
                  message='new tab inherits window shortcut mode')
     # Newly active tab starts empty.
-    @deal.ensure(window_contracts.WINDOW_CREATE_PREDICATES['p_02'],
+    @deal.ensure(window_contracts.WINDOW_CREATE_PREDICATES[1],
                  message='newly active tab starts empty')
     # Tab creation reports success.
-    @deal.ensure(window_contracts.WINDOW_CREATE_PREDICATES['p_01'],
+    @deal.ensure(window_contracts.WINDOW_CREATE_PREDICATES[0],
                  message='tab creation reports success')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Attach a separate native document and activate it while preserving other
     # pages.
     def _create_tab(self) -> bool:
@@ -463,22 +463,22 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(wi.STATE[31],
                  message='selection tools reflect live native ranges')
     # Refusal means the final tab was retained.
-    @deal.ensure(window_contracts.WINDOW_DELETE_PREDICATES['p_02'],
+    @deal.ensure(window_contracts.WINDOW_DELETE_PREDICATES[1],
                  message='refusal means the final tab was retained')
     # At least one tab remains.
-    @deal.ensure(window_contracts.WINDOW_DELETE_PREDICATES['p_01'],
+    @deal.ensure(window_contracts.WINDOW_DELETE_PREDICATES[0],
                  message='at least one tab remains')
     # Explicit Boolean command outcome.
-    @deal.ensure(native.OUTCOME_POST['p_01'],
+    @deal.ensure(native.OUTCOME_POST[0],
                  message='explicit Boolean command outcome')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Retain the final scratchpad and defer destruction of removed native
     # pages.
     def _delete_tab(self) -> bool:
@@ -531,7 +531,7 @@ class Scratchpad(QtWidgets.QWidget):
     # Active tab index is within membership.
     @deal.ensure(wi.STATE[11], message="active tab index is within membership")
     # A rename has an explicit success or cancellation/refusal result.
-    @deal.ensure(native.OUTCOME_POST["p_01"], message="rename outcome")
+    @deal.ensure(native.OUTCOME_POST[0], message="rename outcome")
     # The tab container belongs to the window.
     @deal.pre(wi.STATE[0], message="rename container belongs to window")
     # Native access must be on the tab container's thread.
@@ -539,11 +539,11 @@ class Scratchpad(QtWidgets.QWidget):
     # Reject a destroyed container before accessing it.
     @deal.pre(wi.STATE[1], message="rename container is live")
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE["p_02"], message="rename on widget thread")
+    @deal.pre(native.WIDGET_PRE[1], message="rename on widget thread")
     # Reject a destroyed window before opening the dialog.
-    @deal.pre(native.WIDGET_PRE["p_01"], message="rename window is live")
+    @deal.pre(native.WIDGET_PRE[0], message="rename window is live")
     # Native dialogs require a QApplication.
-    @deal.pre(native.APP_PRE["p_01"], message="Qt application exists")
+    @deal.pre(native.APP_PRE[0], message="Qt application exists")
     # Ask Qt for plain text and recheck page identity after the nested loop.
     def _rename_tab(self) -> bool:
         """Rename only the active tab, preserving native editor state."""
@@ -597,19 +597,19 @@ class Scratchpad(QtWidgets.QWidget):
     # Container cannot steal keyboard focus.
     @deal.pre(wi.STATE[10], message='container cannot steal keyboard focus')
     # Activation index is minus one or an existing tab index.
-    @deal.pre(window_contracts.WINDOW_ACTIVATE_PREDICATES['p_02'],
+    @deal.pre(window_contracts.WINDOW_ACTIVATE_PREDICATES[1],
               message='activation index is minus one or an existing tab index')
     # Qt currentChanged index is an integer.
-    @deal.pre(window_contracts.WINDOW_ACTIVATE_PREDICATES['p_01'],
+    @deal.pre(window_contracts.WINDOW_ACTIVATE_PREDICATES[0],
               message='Qt currentChanged index is an integer')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Reconcile active-page controls and focus after Qt changes its current
     # index.
     def _activate_tab(self, index: int) -> None:
@@ -649,22 +649,22 @@ class Scratchpad(QtWidgets.QWidget):
         message="every native editor has the requested shortcut state",
     )
     # Toggle label reflects the requested state.
-    @deal.ensure(window_contracts.WINDOW_SHORTCUTS_PREDICATES['p_03'],
+    @deal.ensure(window_contracts.WINDOW_SHORTCUTS_PREDICATES[2],
                  message='toggle label reflects the requested state')
     # Toggle checkbox reflects the requested state.
-    @deal.ensure(window_contracts.WINDOW_SHORTCUTS_PREDICATES['p_02'],
+    @deal.ensure(window_contracts.WINDOW_SHORTCUTS_PREDICATES[1],
                  message='toggle checkbox reflects the requested state')
     # Shortcut state is an explicit Boolean.
-    @deal.pre(window_contracts.WINDOW_SHORTCUTS_PREDICATES['p_01'],
+    @deal.pre(window_contracts.WINDOW_SHORTCUTS_PREDICATES[0],
               message='shortcut state is an explicit Boolean')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Synchronize the window-wide toggle with every existing native editor.
     def set_shortcuts_enabled(self, enabled: bool) -> None:
         """Toggle keyboard commands; leave mouse-operated commands active."""
@@ -709,35 +709,35 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(wi.STATE[34], message='shortcut toggle remains enabled')
     # Cut availability follows the current document's selection.
     @deal.ensure(
-        window_contracts.WINDOW_REFRESH_PREDICATES["p_02"],
+        window_contracts.WINDOW_REFRESH_PREDICATES[1],
         message="cut availability reflects active selection",
     )
     # Copy availability follows the current document's selection.
     @deal.ensure(
-        window_contracts.WINDOW_REFRESH_PREDICATES["p_03"],
+        window_contracts.WINDOW_REFRESH_PREDICATES[2],
         message="copy availability reflects active selection",
     )
     # Delete selected availability follows the current document's selection.
     @deal.ensure(
-        window_contracts.WINDOW_REFRESH_PREDICATES["p_04"],
+        window_contracts.WINDOW_REFRESH_PREDICATES[3],
         message="delete selected availability reflects active selection",
     )
     # Swap selected availability follows the current document's selection.
     @deal.ensure(
-        window_contracts.WINDOW_REFRESH_PREDICATES["p_05"],
+        window_contracts.WINDOW_REFRESH_PREDICATES[4],
         message="swap selected availability reflects active selection",
     )
     # Delete-tab control reflects the number of pages.
-    @deal.ensure(window_contracts.WINDOW_REFRESH_PREDICATES['p_01'],
+    @deal.ensure(window_contracts.WINDOW_REFRESH_PREDICATES[0],
                  message='delete-tab control reflects the number of pages')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Read the active selection to prevent stale hidden-page signals driving
     # controls.
     def refresh_buttons(self, *_: object) -> None:
@@ -780,29 +780,29 @@ class Scratchpad(QtWidgets.QWidget):
     # Mouse cursor buttons remain enabled.
     @deal.ensure(wi.STATE[33], message='mouse cursor buttons remain enabled')
     # Explicit Boolean command outcome.
-    @deal.ensure(native.OUTCOME_POST['p_01'],
+    @deal.ensure(native.OUTCOME_POST[0],
                  message='explicit Boolean command outcome')
     # Qt clicked carries a Boolean; its check state never changes dispatch.
     @deal.pre(
-        window_contracts.WINDOW_PERFORM_PREDICATES["p_02"],
+        window_contracts.WINDOW_PERFORM_PREDICATES[1],
         message="Qt clicked payload is a Boolean check state",
     )
     # Only actual command and mouse-direction names can dispatch.
     @deal.pre(
-        window_contracts.WINDOW_PERFORM_PREDICATES["p_03"],
+        window_contracts.WINDOW_PERFORM_PREDICATES[2],
         message="dispatch command is declared",
     )
     # Dispatch receives a command name string.
-    @deal.pre(window_contracts.WINDOW_PERFORM_PREDICATES['p_01'],
+    @deal.pre(window_contracts.WINDOW_PERFORM_PREDICATES[0],
               message='dispatch receives a command name string')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Refresh toolbar state even if a command fails or raises while
     # dispatching.
     def perform(self, action: str, _checked: bool = False) -> bool:
@@ -842,23 +842,23 @@ class Scratchpad(QtWidgets.QWidget):
     @deal.ensure(wi.STATE[35],
                  message='window clipboard exposes a transfer operation')
     # Explicit Boolean command outcome.
-    @deal.ensure(native.OUTCOME_POST['p_01'],
+    @deal.ensure(native.OUTCOME_POST[0],
                  message='explicit Boolean command outcome')
     # Even a direct invocation of the inner dispatcher must use a declared
     # command; do not rely on the toolbar's separate validation.
-    @deal.pre(window_contracts.WINDOW_PERFORM_PREDICATES["p_03"],
+    @deal.pre(window_contracts.WINDOW_PERFORM_PREDICATES[2],
               message="dispatch command is declared")
     # Dispatch receives a command name string.
-    @deal.pre(window_contracts.WINDOW_ROUTE_PREDICATES['p_01'],
+    @deal.pre(window_contracts.WINDOW_ROUTE_PREDICATES[0],
               message='dispatch receives a command name string')
     # Prevent accesses from the wrong Qt thread.
-    @deal.pre(native.WIDGET_PRE['p_02'],
+    @deal.pre(native.WIDGET_PRE[1],
               message='native widget belongs to the calling Qt thread')
     # Reject a destroyed SIP wrapper before other native method calls.
-    @deal.pre(native.WIDGET_PRE['p_01'],
+    @deal.pre(native.WIDGET_PRE[0],
               message='native widget is still alive')
     # Native widget calls require a GUI application.
-    @deal.pre(native.APP_PRE['p_01'], message='Qt application exists')
+    @deal.pre(native.APP_PRE[0], message='Qt application exists')
     # Handle tab and whole-document operations before consulting selected
     # ranges.
     def _perform(self, action: str) -> bool:
@@ -967,25 +967,25 @@ def start_application(arguments: Sequence[str]) -> LaunchSession:
 # Native GUI event loop mutates external application state.
 @deal.has('io', 'global')
 # The native event-loop status must fit the actual C integer width.
-@deal.ensure(native.MAIN_PREDICATES['p_07'],
+@deal.ensure(native.MAIN_PREDICATES[6],
              message='Qt exit status fits native integer')
 # Qt exit status is an integer.
-@deal.ensure(native.MAIN_PREDICATES['p_04'],
+@deal.ensure(native.MAIN_PREDICATES[3],
              message='Qt exit status is an integer')
 # Executable argument is a string.
-@deal.pre(native.MAIN_PREDICATES['p_03'],
+@deal.pre(native.MAIN_PREDICATES[2],
           message='executable argument is a string')
 # Process has an executable argument.
-@deal.pre(native.MAIN_PREDICATES['p_02'],
+@deal.pre(native.MAIN_PREDICATES[1],
           message='process has an executable argument')
 # Arguments must be a sequence rather than one string of path characters.
-@deal.pre(native.MAIN_PREDICATES['p_06'],
+@deal.pre(native.MAIN_PREDICATES[5],
           message='process arguments are a sequence')
 # Native GUI construction must occur on the main thread.
-@deal.pre(native.MAIN_PREDICATES['p_05'],
+@deal.pre(native.MAIN_PREDICATES[4],
           message='entry point runs on main thread')
 # Entry point starts without an existing Qt application.
-@deal.pre(native.MAIN_PREDICATES['p_01'],
+@deal.pre(native.MAIN_PREDICATES[0],
           message='entry point starts without an existing Qt application')
 # Start Qt with only the executable name so file arguments cannot load
 # documents.

@@ -18,19 +18,15 @@ class _EditorLengthArgs(TypedDict):
     result: object
 
 
-class _EditorLengthPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorLengthArgs], bool]
-    p_02: Callable[[_EditorLengthArgs], bool]
-
-
-EDITOR_LENGTH_PREDICATES: _EditorLengthPredicates = {
+EDITOR_LENGTH_PREDICATES: tuple[
+    Callable[[_EditorLengthArgs], bool],
+    Callable[[_EditorLengthArgs], bool],
+] = (
     # Native byte length is an integer.
-    "p_01": lambda _: is_(type(_["result"]), int),
+    lambda _: is_(type(_["result"]), int),
     # Native document length is nonnegative.
-    "p_02": lambda _: isinstance(_["result"], int) and _["result"] >= 0,
-}
+    lambda _: isinstance(_["result"], int) and _["result"] >= 0,
+)
 
 
 class _EditorContentsArgs(TypedDict):
@@ -41,25 +37,21 @@ class _EditorContentsArgs(TypedDict):
     result: object
 
 
-class _EditorContentsPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorContentsArgs], bool]
-    p_02: Callable[[_EditorContentsArgs], bool]
-
-
-EDITOR_CONTENTS_PREDICATES: _EditorContentsPredicates = {
+EDITOR_CONTENTS_PREDICATES: tuple[
+    Callable[[_EditorContentsArgs], bool],
+    Callable[[_EditorContentsArgs], bool],
+] = (
     # Document snapshot is immutable bytes.
-    "p_01": lambda _: isinstance(_["result"], bytes),
+    lambda _: isinstance(_["result"], bytes),
     # Whole and bounded snapshots preserve the requested byte length.
-    "p_02": lambda _: (
+    lambda _: (
         isinstance(_["result"], bytes)
         and len(_["result"]) == (
             _["self"].SendScintilla(S.SCI_GETLENGTH)
             if _["span"] is None else _["span"][1] - _["span"][0]
         )
     ),
-}
+)
 
 
 class _ContentsInput(TypedDict):
@@ -99,26 +91,22 @@ class _EditorRawRangesArgs(TypedDict):
     result: list[Range]
 
 
-class _EditorRawRangesPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorRawRangesArgs], bool]
-    p_02: Callable[[_EditorRawRangesArgs], bool]
-    p_03: Callable[[_EditorRawRangesArgs], bool]
-
-
-EDITOR_RAW_RANGES_PREDICATES: _EditorRawRangesPredicates = {
+EDITOR_RAW_RANGES_PREDICATES: tuple[
+    Callable[[_EditorRawRangesArgs], bool],
+    Callable[[_EditorRawRangesArgs], bool],
+    Callable[[_EditorRawRangesArgs], bool],
+] = (
     # Native selection snapshot includes at least one caret.
-    "p_01": lambda _: bool(_["result"]),
+    lambda _: bool(_["result"]),
     # Snapshot has one pair per native selection.
-    "p_02": lambda _: (
+    lambda _: (
         len(_["result"]) == _["self"].SendScintilla(S.SCI_GETSELECTIONS)
     ),
     # Native selection endpoints are ordered and inside the document.
-    "p_03": lambda _: within(
+    lambda _: within(
         _["result"], _["self"].SendScintilla(S.SCI_GETLENGTH), ordered=True
     ),
-}
+)
 
 
 class _EditorRangesArgs(TypedDict):
@@ -128,24 +116,20 @@ class _EditorRangesArgs(TypedDict):
     result: list[Range]
 
 
-class _EditorRangesPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorRangesArgs], bool]
-    p_02: Callable[[_EditorRangesArgs], bool]
-    p_03: Callable[[_EditorRangesArgs], bool]
-
-
-EDITOR_RANGES_PREDICATES: _EditorRangesPredicates = {
+EDITOR_RANGES_PREDICATES: tuple[
+    Callable[[_EditorRangesArgs], bool],
+    Callable[[_EditorRangesArgs], bool],
+    Callable[[_EditorRangesArgs], bool],
+] = (
     # Canonical selection endpoints are inside the document.
-    "p_01": lambda _: within(
+    lambda _: within(
         _["result"], _["self"].SendScintilla(S.SCI_GETLENGTH), ordered=True
     ),
     # Canonical ranges omit empty carets.
-    "p_02": lambda _: all(a < b for a, b in _["result"]),
+    lambda _: all(a < b for a, b in _["result"]),
     # Canonical ranges never overlap or touch.
-    "p_03": lambda _: all(a[1] < b[0] for a, b in pairwise(_["result"])),
-}
+    lambda _: all(a[1] < b[0] for a, b in pairwise(_["result"])),
+)
 
 
 class _EditorSetRangesArgs(TypedDict):
@@ -155,29 +139,25 @@ class _EditorSetRangesArgs(TypedDict):
     ranges: Sequence[Range]
 
 
-class _EditorSetRangesPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorSetRangesArgs], bool]
-    p_02: Callable[[_EditorSetRangesArgs], bool]
-    p_03: Callable[[_EditorSetRangesArgs], bool]
-    p_04: Callable[[_EditorSetRangesArgs], bool]
-
-
-EDITOR_SET_RANGES_PREDICATES: _EditorSetRangesPredicates = {
+EDITOR_SET_RANGES_PREDICATES: tuple[
+    Callable[[_EditorSetRangesArgs], bool],
+    Callable[[_EditorSetRangesArgs], bool],
+    Callable[[_EditorSetRangesArgs], bool],
+    Callable[[_EditorSetRangesArgs], bool],
+] = (
     # Native selection input is a reusable sequence.
-    "p_01": lambda _: isinstance(cast(object, _["ranges"]), Sequence),
+    lambda _: isinstance(cast(object, _["ranges"]), Sequence),
     # Selection endpoints are valid document byte positions.
-    "p_02": lambda _: within(
+    lambda _: within(
         _["ranges"], _["self"].SendScintilla(S.SCI_GETLENGTH)
     ),
     # Native stream selection retains at least one caret.
-    "p_03": lambda _: _["self"].SendScintilla(S.SCI_GETSELECTIONS) >= 1,
+    lambda _: _["self"].SendScintilla(S.SCI_GETSELECTIONS) >= 1,
     # Native selection mode is stream.
-    "p_04": lambda _: (
+    lambda _: (
         _["self"].SendScintilla(S.SCI_GETSELECTIONMODE) == S.SC_SEL_STREAM
     ),
-}
+)
 
 
 class _EditorReplaceArgs(TypedDict):
@@ -188,30 +168,26 @@ class _EditorReplaceArgs(TypedDict):
     data: bytes
 
 
-class _EditorReplacePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorReplaceArgs], bool]
-    p_02: Callable[[_EditorReplaceArgs], bool]
-    p_03: Callable[[_EditorReplaceArgs], bool]
-    p_04: Callable[[_EditorReplaceArgs], bool]
-    p_05: Callable[[_EditorReplaceArgs], bool]
-
-
-EDITOR_REPLACE_PREDICATES: _EditorReplacePredicates = {
+EDITOR_REPLACE_PREDICATES: tuple[
+    Callable[[_EditorReplaceArgs], bool],
+    Callable[[_EditorReplaceArgs], bool],
+    Callable[[_EditorReplaceArgs], bool],
+    Callable[[_EditorReplaceArgs], bool],
+    Callable[[_EditorReplaceArgs], bool],
+] = (
     # Replacement input is a reusable sequence.
-    "p_01": lambda _: isinstance(cast(object, _["ranges"]), Sequence),
+    lambda _: isinstance(cast(object, _["ranges"]), Sequence),
     # Replacement ranges have ordered valid byte endpoints.
-    "p_02": lambda _: within(
+    lambda _: within(
         _["ranges"], _["self"].SendScintilla(S.SCI_GETLENGTH), ordered=True
     ),
     # Right-to-left edits require disjoint ascending ranges.
-    "p_03": lambda _: all(a[1] <= b[0] for a, b in pairwise(_["ranges"])),
+    lambda _: all(a[1] <= b[0] for a, b in pairwise(_["ranges"])),
     # Replacement data is explicit bytes.
-    "p_04": lambda _: isinstance(cast(object, _["data"]), bytes),
+    lambda _: isinstance(cast(object, _["data"]), bytes),
     # Replacement leaves at least one native caret.
-    "p_05": lambda _: _["self"].SendScintilla(S.SCI_GETSELECTIONS) >= 1,
-}
+    lambda _: _["self"].SendScintilla(S.SCI_GETSELECTIONS) >= 1,
+)
 
 
 class _EditorDeleteArgs(TypedDict):
@@ -220,16 +196,12 @@ class _EditorDeleteArgs(TypedDict):
     backwards: bool
 
 
-class _EditorDeletePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorDeleteArgs], bool]
-
-
-EDITOR_DELETE_PREDICATES: _EditorDeletePredicates = {
+EDITOR_DELETE_PREDICATES: tuple[
+    Callable[[_EditorDeleteArgs], bool],
+] = (
     # Deletion direction is a Boolean flag.
-    "p_01": lambda _: isinstance(cast(object, _["backwards"]), bool),
-}
+    lambda _: isinstance(cast(object, _["backwards"]), bool),
+)
 
 
 class _EditorTypeArgs(TypedDict):
@@ -238,21 +210,17 @@ class _EditorTypeArgs(TypedDict):
     text: str
 
 
-class _EditorTypePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorTypeArgs], bool]
-    p_02: Callable[[_EditorTypeArgs], bool]
-
-
-EDITOR_TYPE_PREDICATES: _EditorTypePredicates = {
+EDITOR_TYPE_PREDICATES: tuple[
+    Callable[[_EditorTypeArgs], bool],
+    Callable[[_EditorTypeArgs], bool],
+] = (
     # Typing receives Unicode text.
-    "p_01": lambda _: isinstance(cast(object, _["text"]), str),
+    lambda _: isinstance(cast(object, _["text"]), str),
     # Typing text contains no unpaired surrogate code point.
-    "p_02": lambda _: all(
+    lambda _: all(
         not 0xD800 <= ord(char) <= 0xDFFF for char in _["text"]
     ),
-}
+)
 
 
 class _EditorMoveArgs(TypedDict):
@@ -262,19 +230,15 @@ class _EditorMoveArgs(TypedDict):
     extend: bool
 
 
-class _EditorMovePredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorMoveArgs], bool]
-    p_02: Callable[[_EditorMoveArgs], bool]
-
-
-EDITOR_MOVE_PREDICATES: _EditorMovePredicates = {
+EDITOR_MOVE_PREDICATES: tuple[
+    Callable[[_EditorMoveArgs], bool],
+    Callable[[_EditorMoveArgs], bool],
+] = (
     # Cursor command is a supported native navigation key.
-    "p_01": lambda _: _["key"] in NAVIGATION,
+    lambda _: _["key"] in NAVIGATION,
     # Selection extension is an explicit Boolean.
-    "p_02": lambda _: isinstance(cast(object, _["extend"]), bool),
-}
+    lambda _: isinstance(cast(object, _["extend"]), bool),
+)
 
 
 class _EditorFilterArgs(TypedDict):
@@ -285,43 +249,39 @@ class _EditorFilterArgs(TypedDict):
     result: object
 
 
-class _EditorFilterPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorFilterArgs], bool]
-    p_02: Callable[[_EditorFilterArgs], bool]
-    p_03: Callable[[_EditorFilterArgs], bool]
-    p_04: Callable[[_EditorFilterArgs], bool]
-    p_05: Callable[[_EditorFilterArgs], bool]
-    p_06: Callable[[_EditorFilterArgs], bool]
-
-
-EDITOR_FILTER_PREDICATES: _EditorFilterPredicates = {
+EDITOR_FILTER_PREDICATES: tuple[
+    Callable[[_EditorFilterArgs], bool],
+    Callable[[_EditorFilterArgs], bool],
+    Callable[[_EditorFilterArgs], bool],
+    Callable[[_EditorFilterArgs], bool],
+    Callable[[_EditorFilterArgs], bool],
+    Callable[[_EditorFilterArgs], bool],
+] = (
     # Watched object is a Qt object or absent.
-    "p_01": lambda _: (
+    lambda _: (
         _["a0"] is None or isinstance(cast(object, _["a0"]), QtCore.QObject)
     ),
     # Delivered event is a Qt event or absent.
-    "p_02": lambda _: (
+    lambda _: (
         _["a1"] is None or isinstance(cast(object, _["a1"]), QtCore.QEvent)
     ),
     # Qt event filter returns a Boolean decision.
-    "p_03": lambda _: isinstance(_["result"], bool),
+    lambda _: isinstance(_["result"], bool),
     # Absent events are not consumed.
-    "p_04": lambda _: _["a1"] is not None or _["result"] is False,
+    lambda _: _["a1"] is not None or _["result"] is False,
     # Context menus cannot fall through to native editing.
-    "p_05": lambda _: (
+    lambda _: (
         _["a1"] is None
         or _["a1"].type() != Event.ContextMenu
         or _["result"] is True
     ),
     # Key press callbacks cannot fall through to native binding.
-    "p_06": lambda _: (
+    lambda _: (
         not isinstance(_["a1"], QtGui.QKeyEvent)
         or _["a1"].type() != Event.KeyPress
         or _["result"] is True
     ),
-}
+)
 
 
 class _EditorKeyArgs(TypedDict):
@@ -330,16 +290,12 @@ class _EditorKeyArgs(TypedDict):
     event: QtGui.QKeyEvent
 
 
-class _EditorKeyPredicates(TypedDict):
-    """Typed boolean validators used by Deal."""
-
-    p_01: Callable[[_EditorKeyArgs], bool]
-    p_02: Callable[[_EditorKeyArgs], bool]
-
-
-EDITOR_KEY_PREDICATES: _EditorKeyPredicates = {
+EDITOR_KEY_PREDICATES: tuple[
+    Callable[[_EditorKeyArgs], bool],
+    Callable[[_EditorKeyArgs], bool],
+] = (
     # Keyboard routing receives a native key event.
-    "p_01": lambda _: isinstance(cast(object, _["event"]), QtGui.QKeyEvent),
+    lambda _: isinstance(cast(object, _["event"]), QtGui.QKeyEvent),
     # Routed key event is accepted even when ignored.
-    "p_02": lambda _: _["event"].isAccepted(),
-}
+    lambda _: _["event"].isAccepted(),
+)

@@ -475,6 +475,15 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(
             set(post), {name for name, _, _ in POST[function]}
         )
+        self._assert_effects_and_exceptions(contracts)
+        return post
+
+    # Independently inspect effect and exception metadata; do not infer
+    # these from the counts or names of the pre- and postconditions.
+    def _assert_effects_and_exceptions(
+        self, contracts: list[Contract]
+    ) -> None:
+        """Require exactly one pure effect and one empty exception contract."""
         self.assertEqual(
             [c.markers for c in contracts if isinstance(c, Has)],
             [frozenset()],
@@ -483,7 +492,6 @@ class ContractTests(unittest.TestCase):
             [c.exceptions for c in contracts if isinstance(c, Raises)],
             [()],
         )
-        return post
 
     # Run every original negative witness against its corresponding wrapper.
     def _challenge_predicates(
