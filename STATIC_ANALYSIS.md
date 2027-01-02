@@ -2165,3 +2165,53 @@ the native flag in both widget and window handles, button state,
 document preservation, local focus, visibility and maximized state;
 actual compositor policy and reactivation, native Qt6 and Windows
 were not tested. Screenshot: assets/scratchpad-controls.png.
+
+## Cycle 33: exact Bandit evidence and executable identity (2027-01-02)
+
+Parent: `08357c0949f9e9b4f474818851a5453bd317cca46c8736bd8050d4c0cf1f3bcb`.
+
+Computer10 reproduced the nine cycle 32 counts and all 214 unit
+tests passed in 14.958 seconds. The final cycle 33 analysis includes
+53 Python source paths, including the two new files, with unchanged
+tool invocations, rules, thresholds, and exception approvals.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Vulture | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Bandit | 2 | 2 | 0 | 2 | 1 | 0% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+The combined gate exits 1. Both raw and unapproved counts are
+unchanged (4 and 2 respectively); **the requested 50% reduction was
+not achieved**. Pylint score: 9.99795207864018/10. Radon top-level
+distribution: 426 A, 54 B, no C-F. Bandit retains B404 (subprocess
+import at line 4) and B603 (shell-free subprocess.run at line 153),
+both low severity/high confidence and unapproved. The initial run's
+additional C0206 in the new test fixture was reported by Pylint and
+Prospector and corrected using dict.items; the first raw log is
+retained separately. No suppression or new exemption was introduced.
+
+Bandit now verifies exact requested path identity and unique scope,
+all required nonnegative integer metrics, the consistency of file
+and aggregate metric vectors, absence of errors and a zero count of
+skipped/suppressed checks. The per-file severity and confidence
+metrics are reconciled independently with actual result records.
+An absolute interpreter path is required before subprocess creation,
+avoiding a search for a relative or empty sys.executable. This is a
+defense-in-depth change, not a claim to eliminate a security
+vulnerability or remove either generic Bandit finding.
+
+All 1222 prior direct Deal decorator ASTs and their ordering match
+the parent, and all 214 previous test-method ASTs are unchanged.
+The two added functions contribute 33 direct attachments, bringing
+the total to 1255 with 73 of 75 functions at 15+. The two prior
+eight-contract shortfalls remain. All 223 unit tests passed in
+13.937 seconds, including eight new Bandit-scope regression methods
+and a subprocess-path regression. Compilation passed. Native Qt6,
+Windows and actual desktop behavior were not retested.

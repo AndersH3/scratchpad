@@ -61,6 +61,14 @@ def valid_reports(
 ) -> tuple[str, ...]:
     """Independent fixture for each pinned tool's required report fields."""
     files = len(analysis_files())
+    # Independent complete metrics fixture, including suppression counters.
+    metrics = {
+        "SEVERITY.HIGH": 0, "SEVERITY.MEDIUM": 0,
+        "SEVERITY.LOW": 0, "SEVERITY.UNDEFINED": 0,
+        "CONFIDENCE.HIGH": 0, "CONFIDENCE.MEDIUM": 0,
+        "CONFIDENCE.LOW": 0, "CONFIDENCE.UNDEFINED": 0,
+        "loc": 0, "nosec": 0, "skipped_tests": 0,
+    }
     return (
         json.dumps(
             {
@@ -122,11 +130,8 @@ def valid_reports(
                 "results": [],
                 "errors": [],
                 "metrics": {
-                    **{path: {} for path in analysis_files()},
-                    "_totals": {
-                        "SEVERITY.HIGH": 0, "SEVERITY.MEDIUM": 0,
-                        "SEVERITY.LOW": 0, "SEVERITY.UNDEFINED": 0,
-                    },
+                    **{path: dict(metrics) for path in analysis_files()},
+                    "_totals": dict(metrics),
                 },
             }
         ),

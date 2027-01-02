@@ -89,6 +89,20 @@ class ProcessTests(unittest.TestCase):
             _ = invoke("foreign", (), ROOT)
         run.assert_not_called()
 
+    # Reject a missing or relative interpreter independently of Deal.
+    def test_unwrapped_launcher_rejects_relative_executable(self) -> None:
+        """Do not search PATH or the child directory for an interpreter."""
+        invoke = introspection_api.unwrap(run_python_module)
+        for executable in ("", "python"):
+            with (
+                self.subTest(executable=executable),
+                patch("scratchpad_process.sys.executable", executable),
+                patch("scratchpad_process.subprocess.run") as run,
+                self.assertRaisesRegex(OSError, "absolute path"),
+            ):
+                _ = invoke("ruff", (), ROOT)
+            run.assert_not_called()
+
     # Exercise a real child with an incomplete report and a bounded lifetime.
     def test_real_child_timeout_preserves_partial_output(self) -> None:
         """Propagate timeout evidence instead of returning a normal receipt."""

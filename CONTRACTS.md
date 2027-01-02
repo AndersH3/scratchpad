@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 32 zoom reset and topmost control, 2027-01-02)
+## Current contract policy (cycle 33 exact Bandit report evidence, 2027-01-02)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 71 | 377 | 758 | 39 | 27 | 5 | 1206 |
+| 15+ target reached | 73 | 386 | 778 | 41 | 29 | 5 | 1239 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 73 | 383 | 764 | 41 | 28 | 6 | 1222 |
+| **Total** | 75 | 392 | 784 | 43 | 30 | 6 | 1255 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -187,6 +187,15 @@ methods move to scratchpad_window.py with the public Scratchpad alias
 retained in scratchpad.py. The new total is 1222, with 71 of 73 functions
 meeting the target and neither existing shortfall padded.
 
+Cycle 33 adds two report-verification functions with 17 and 16 direct
+contracts. Their receipts preserve actual per-file metric vectors and
+independent classification counts; their checks require exact requested
+file identities, reconciled totals, no reported errors and no skipped
+or suppressed checks. Every parent decorator and test method is retained.
+There are 1255 direct attachments, 73 of 75 functions at 15+, and the
+same two eight-contract shortfalls. The new postconditions have individual
+negative witnesses.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -205,6 +214,8 @@ meeting the target and neither existing shortfall padded.
 | `scratchpad_window.Scratchpad.set_shortcuts_enabled` | 4 | 12 | 0 | 0 | 0 | 16 |
 | `scratchpad_window.Scratchpad._toggle_always_on_top` | 5 | 15 | 0 | 0 | 0 | 20 |
 | `scratchpad.start_application` | 5 | 13 | 1 | 0 | 0 | 19 |
+| `scratchpad_bandit.bandit_metrics` | 7 | 8 | 1 | 1 | 0 | 17 |
+| `scratchpad_bandit.bandit_evidence` | 2 | 12 | 1 | 1 | 0 | 16 |
 | `scratchpad_clipboard.clipboard_transfer` | 4 | 16 | 1 | 0 | 0 | 21 |
 | `scratchpad_clipboard.observe_clipboard` | 4 | 16 | 1 | 0 | 0 | 21 |
 | `scratchpad_clipboard.verified_text_write` | 3 | 13 | 1 | 1 | 0 | 18 |
@@ -279,6 +290,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | Module | Named functions | 15+ | Below 15 | Contracts |
 |---|---:|---:|---:|---:|
 | `scratchpad` | 2 | 1 | 1 | 27 |
+| `scratchpad_bandit` | 2 | 2 | 0 | 33 |
 | `scratchpad_clipboard` | 3 | 3 | 0 | 60 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
@@ -297,7 +309,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_transactions` | 5 | 5 | 0 | 119 |
 | `scratchpad_window` | 13 | 13 | 0 | 216 |
 | `scratchpad_zoom` | 1 | 1 | 0 | 18 |
-| **Total** | 73 | 71 | 2 | 1222 |
+| **Total** | 75 | 73 | 2 | 1255 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -320,6 +332,7 @@ are not Python/source-comment artifacts.
 | File | Named functions or declarations | Predicate lambdas | Individual Deal decorators |
 |---|---:|---:|---:|
 | `scratchpad.py` | 2 | 1 | 27 |
+| `scratchpad_bandit.py` | 2 | 29 | 33 |
 | `scratchpad_clipboard.py` | 3 | 34 | 60 |
 | `scratchpad_compat.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.py` | 0 | 0 | 0 |
@@ -350,6 +363,7 @@ are not Python/source-comment artifacts.
 | `scratchpad_window_invariants.py` | 0 | 76 | 0 |
 | `scratchpad_zoom.py` | 1 | 16 | 18 |
 | `tests/__init__.py` | 0 | 0 | 0 |
+| `tests/test_bandit_scope.py` | 9 | 0 | 0 |
 | `tests/test_clipboard.py` | 22 | 0 | 0 |
 | `tests/test_contract_scope.py` | 17 | 0 | 0 |
 | `tests/test_contracts.py` | 24 | 0 | 0 |
@@ -360,7 +374,7 @@ are not Python/source-comment artifacts.
 | `tests/test_native_reads.py` | 6 | 0 | 0 |
 | `tests/test_new_contracts.py` | 19 | 0 | 0 |
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
-| `tests/test_process.py` | 8 | 0 | 0 |
+| `tests/test_process.py` | 9 | 0 | 0 |
 | `tests/test_qt_compat.py` | 13 | 0 | 0 |
 | `tests/test_quality.py` | 23 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
@@ -372,10 +386,10 @@ are not Python/source-comment artifacts.
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/test_zoom.py` | 10 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 356 | 894 | 1232 |
+| **Total** | 368 | 923 | 1265 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1222 direct contracts apply to production/development functions.
+1255 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 

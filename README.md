@@ -425,7 +425,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 214 test methods, including real Qt/Scintilla integration,
+There are 223 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The frozen interval corpus in
@@ -493,7 +493,7 @@ platform. All 187 tests also passed under the pinned Qt 6 wheel stack
 on Linux in cycle 25. The cycle 26 expanded gate was tested with
 190 passing tests on native Qt5 offscreen; cycle 27 increased this to
 194 passing tests; cycle 28 increased this to 197, cycle 29 to 199,
-cycle 30 to 202, cycle 31 to 205, and cycle 32 to 214. Offscreen tests do not
+cycle 30 to 202, cycle 31 to 205, cycle 32 to 214, and cycle 33 to 223. Offscreen tests do not
 establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -531,6 +531,7 @@ behavior.
   `scratchpad_geometry_contracts.py`: shared value types and contracted
   independent byte/geometry specifications.
 - `scratchpad_types.pyi`: type-only structural Qt interfaces and the library descriptor signature.
+- `scratchpad_bandit.py`: exact Bandit file metrics and finding evidence.
 - `scratchpad_reports.py`: contracted analyzer-report parsing and validation.
 - `scratchpad_report_values.py`: typed validation of JSON report values.
 - `scratchpad_diagnostics.py`: exact approved Qt diagnostic identity.
@@ -654,11 +655,15 @@ source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the original binary screenshot is supplied by the project owner, and the
 current screenshot was captured from the running app. The scope regression
-audits **all 73 executable named production and development functions**:
-71 have at least fifteen contracts; two remain below the requested
-target. There are **1222 individually commented production/development
+audits **all 75 executable named production and development functions**:
+73 have at least fifteen contracts; two remain below the requested
+target. There are **1255 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
+Cycle 33 reconciles exact Bandit file scope, per-file severity and confidence
+counts, and rejects skipped/suppressed checks. It requires an absolute
+interpreter path before launching the developer analyzer. Both remaining
+Bandit warnings are still visible and unapproved.
 Cycle 32 adds the zoom reset and always-on-top controls, preserves all
 1198 prior direct decorator ASTs, and places the native window in its
 own module while retaining the historical Scratchpad import.

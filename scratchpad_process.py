@@ -134,6 +134,10 @@ def run_python_module(
     # Enforce the trusted roster even when runtime Deal checks are disabled.
     if module not in DEVELOPMENT_MODULES:
         raise ValueError("Unsupported development module")
+    # Never resolve a relative executable via the child directory or PATH.
+    # An embedded interpreter may provide an empty executable name.
+    if not Path(sys.executable).is_absolute():
+        raise OSError("Python executable must be an absolute path")
     # Do not allow a same-named module in the analyzed directory or
     # PYTHONPATH to shadow an installed analyzer. The isolated startup test
     # intentionally imports local project code, but ignores PYTHON* settings.

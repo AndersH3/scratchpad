@@ -42,6 +42,8 @@ REMAINING = {
 FIFTEEN = frozenset(
     {
         "scratchpad.start_application",
+        "scratchpad_bandit.bandit_metrics",
+        "scratchpad_bandit.bandit_evidence",
         "scratchpad_window.Scratchpad.__init__",
         "scratchpad_window.Scratchpad._activate_tab",
         "scratchpad_window.Scratchpad._build_toolbar",

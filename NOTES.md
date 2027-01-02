@@ -1070,3 +1070,20 @@ Use the pinned CLI's quiet JSON mode for report formatting only.
 A live clean/dirty test compares ordinary and quiet JSON reports
 apart from timestamps, including metrics, complete finding records
 and native exit statuses. No security check or finding is suppressed.
+
+## Cycle 33: exact Bandit scope and executable identity
+
+Computer10 independently reproduced cycle 32 at 08357c0: all 214
+tests passed in 14.958 seconds, and the nine raw analyzer counts matched.
+
+Require the Bandit report's normalized file identities to equal the
+invocation's requested scope, not merely meet a count. Read every
+per-file severity/confidence vector and independently reconcile both
+classifications against actual finding records. Require aggregate metric
+sums to agree and reject analysis errors, nosec counts and skipped
+tests. An incomplete or contradictory report fails the gate rather than
+becoming clean. No rule selection, exemption or threshold is changed.
+The development-only runner also rejects a relative or empty interpreter
+path before starting a child process. Neither generic subprocess finding
+is removed. The two small compatibility adapters remain below 15
+contracts; no padding or public API change was attempted.
