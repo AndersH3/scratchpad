@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 33 exact Bandit report evidence, 2027-01-02)
+## Current contract policy (cycle 34 independent Radon source inventory, 2027-01-02)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 73 | 386 | 778 | 41 | 29 | 5 | 1239 |
+| 15+ target reached | 76 | 392 | 816 | 44 | 31 | 5 | 1288 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 75 | 392 | 784 | 43 | 30 | 6 | 1255 |
+| **Total** | 78 | 398 | 822 | 46 | 32 | 6 | 1304 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -196,6 +196,17 @@ There are 1255 direct attachments, 73 of 75 functions at 15+, and the
 same two eight-contract shortfalls. The new postconditions have individual
 negative witnesses.
 
+Cycle 34 derives an independent Python AST inventory of Radon's outer
+functions, classes and methods and reconciles it with the raw CLI
+record identities. Three new functions contribute 49 direct attachments:
+15 for source inventory, 17 for measured records and exact grades, and
+17 for complete scope and count evidence. All 1255 parent decorators
+and all 223 parent test-method ASTs remain unchanged. With 1304
+attachments, 76 of 78 functions meet the target; the two documented
+shortfalls remain. Positive live CLI and negative witness tests challenge
+the new verification boundary. This is not an independent calculation
+of Radon's complexity scores or a mathematical proof of correctness.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -257,6 +268,9 @@ negative witnesses.
 | `scratchpad_quality.main` | 3 | 12 | 1 | 0 | 0 | 16 |
 | `scratchpad_quality.run_analyzer` | 14 | 1 | 1 | 0 | 0 | 16 |
 | `scratchpad_report_values.first_record_issue` | 1 | 13 | 1 | 0 | 0 | 15 |
+| `scratchpad_radon.radon_source_blocks` | 1 | 13 | 1 | 0 | 0 | 15 |
+| `scratchpad_radon.radon_report_blocks` | 1 | 14 | 1 | 1 | 0 | 17 |
+| `scratchpad_radon.radon_evidence` | 4 | 11 | 1 | 1 | 0 | 17 |
 | `scratchpad_report_values.report_value` | 1 | 10 | 1 | 1 | 2 | 15 |
 | `scratchpad_reports.prospector_evidence` | 0 | 13 | 1 | 1 | 0 | 15 |
 | `scratchpad_reports.radon_count` | 0 | 13 | 1 | 1 | 0 | 15 |
@@ -302,6 +316,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_process` | 1 | 1 | 0 | 17 |
 | `scratchpad_qt` | 1 | 1 | 0 | 15 |
 | `scratchpad_quality` | 3 | 3 | 0 | 48 |
+| `scratchpad_radon` | 3 | 3 | 0 | 49 |
 | `scratchpad_report_values` | 2 | 2 | 0 | 30 |
 | `scratchpad_reports` | 4 | 4 | 0 | 68 |
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
@@ -309,7 +324,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_transactions` | 5 | 5 | 0 | 119 |
 | `scratchpad_window` | 13 | 13 | 0 | 216 |
 | `scratchpad_zoom` | 1 | 1 | 0 | 18 |
-| **Total** | 75 | 73 | 2 | 1255 |
+| **Total** | 78 | 76 | 2 | 1304 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -350,6 +365,7 @@ are not Python/source-comment artifacts.
 | `scratchpad_process.py` | 1 | 16 | 17 |
 | `scratchpad_qt.py` | 1 | 13 | 15 |
 | `scratchpad_quality.py` | 3 | 45 | 48 |
+| `scratchpad_radon.py` | 3 | 44 | 49 |
 | `scratchpad_report_values.py` | 2 | 27 | 30 |
 | `scratchpad_reports.py` | 4 | 60 | 68 |
 | `scratchpad_route_contracts.py` | 1 | 18 | 20 |
@@ -376,7 +392,8 @@ are not Python/source-comment artifacts.
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
 | `tests/test_process.py` | 9 | 0 | 0 |
 | `tests/test_qt_compat.py` | 13 | 0 | 0 |
-| `tests/test_quality.py` | 23 | 0 | 0 |
+| `tests/test_quality.py` | 24 | 0 | 0 |
+| `tests/test_radon_scope.py` | 10 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_startup.py` | 6 | 0 | 0 |
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
@@ -386,10 +403,10 @@ are not Python/source-comment artifacts.
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/test_zoom.py` | 10 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 368 | 923 | 1265 |
+| **Total** | 382 | 967 | 1314 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1255 direct contracts apply to production/development functions.
+1304 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 

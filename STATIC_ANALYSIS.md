@@ -2215,3 +2215,55 @@ eight-contract shortfalls remain. All 223 unit tests passed in
 13.937 seconds, including eight new Bandit-scope regression methods
 and a subprocess-path regression. Compilation passed. Native Qt6,
 Windows and actual desktop behavior were not retested.
+
+## Cycle 34: independently verified Radon coverage (2027-01-02)
+
+Parent: `f2f9a21694283e765da0d4294cdb0885a9ed440bbe5b1861bed9687d60e3d19d`.
+
+Computer10 reproduced the preceding nine analyzer counts and passed
+all 223 cycle 33 tests in 15.702 seconds. Cycle 34 includes all 53
+prior paths plus two new Python files (55 requested files in total).
+All analyzer commands, checks, exclusions, thresholds and existing
+owner-approved diagnostic exceptions remain unchanged.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Vulture | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Bandit | 2 | 2 | 0 | 2 | 1 | 0% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+The gate exits 1. Both raw and unapproved counts remain unchanged
+(4 and 2 respectively); the 50% reduction target was not achieved.
+Pylint score: 9.998024496246543/10. Bandit retains B404 at line 4 and
+B603 at line 153 of scratchpad_process.py (low severity, high confidence).
+Radon outer block distribution: 442 A, 59 B and zero C-F.
+
+The enhanced gate builds an independent inventory of outer named
+functions, classes and methods from the actual source AST, including
+conditional declarations. Reconcile the exact multiset of identities
+(file, category, name, source line and source column), and the expected
+51 paths with declarations. Pinned Radon omits the four files with no
+outer blocks; their absence is legitimate, not a source exclusion.
+Verify all six letter-grade intervals against the observed numerical
+complexities. Nested copies of methods and function-local declarations
+are not counted as new outer blocks, preserving the existing policy.
+This verifies scope and internal consistency, not the correctness of
+the underlying complexity calculation or coverage of files with no
+outer blocks beyond invocation. The historical report_counts API remains
+available to direct callers; the live gate performs the stronger check.
+No rules were suppressed to obtain a lower finding count.
+
+All 1255 old direct Deal decorators and all 223 old test-method ASTs
+are preserved. The 49 additional direct attachments bring the total
+to 1304; 76 of 78 functions meet 15+. Nine new regression tests include
+a real Radon CLI invocation, contradictory raw reports, exact interval
+boundaries and direct source/record/evidence predicate challenges.
+All 232 tests passed in the final Qt5 offscreen run (38.558 seconds);
+compilation passed. Native Qt6, Windows and live desktop behavior were
+not retested. The two eight-contract shortfalls remain unresolved.

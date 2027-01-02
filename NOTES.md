@@ -1087,3 +1087,21 @@ The development-only runner also rejects a relative or empty interpreter
 path before starting a child process. Neither generic subprocess finding
 is removed. The two small compatibility adapters remain below 15
 contracts; no padding or public API change was attempted.
+
+## Cycle 34: independent Radon source inventory
+
+Computer10 independently reproduced cycle 33 at f2f9a21: all 223
+tests passed in 15.702 seconds, and the nine analyzer counts matched.
+A Radon report could omit a source file or substitute a declaration
+without the existing count parser detecting the change. Parse the actual
+requested Python sources into ASTs and reconcile the normalized outer
+function, class and method identities against the pinned CLI report,
+including kind, name, one-based line and zero-based column. Files with
+no outer blocks are omitted by Radon itself. Class methods repeated
+inside class records and function-local closures are not counted again.
+Validate the exact A-F grade boundaries against the raw numerical
+complexity scores without changing the C-F review threshold. Preserve
+the legacy report-count API for its existing direct callers. The
+stronger gate checks scope and internal consistency, not independent
+complexity computations. The two generic subprocess warnings remain unapproved; the two small
+compatibility-function contract shortfalls remain unresolved.

@@ -9,6 +9,7 @@ Qt extension introspection is limited to the bindings in use.
 This is a development tool; the scratchpad itself never imports it.
 """
 
+import ast
 import json
 import re
 import sys
@@ -21,6 +22,7 @@ from typing import NamedTuple, TypedDict, cast
 import scratchpad_contracts as deal
 from scratchpad_bandit import bandit_evidence
 from scratchpad_process import ProcessTimeout, run_python_module
+from scratchpad_radon import radon_evidence, radon_source_blocks
 from scratchpad_report_values import ReportObject, report_value
 from scratchpad_reports import (
     NATIVE_QT_MODULES,
@@ -399,12 +401,23 @@ def run_analyzer(
         raw, accepted = report_counts(
             analyzer, result.stdout, line, len(files)
         )
-        if analyzer.name == "bandit":
+        if analyzer.name in ("bandit", "radon"):
             payload = report_value(
                 cast(object, json.loads(result.stdout)), ReportObject
             )
-            _ = bandit_evidence(payload, tuple(files))
-    except (TypeError, ValueError, KeyError, AttributeError) as exc:
+            if analyzer.name == "bandit":
+                _ = bandit_evidence(payload, tuple(files))
+            else:
+                expected = {
+                    path: radon_source_blocks(ast.parse(
+                        (ROOT / path).read_bytes(), filename=path
+                    ))
+                    for path in files
+                }
+                _ = radon_evidence(payload, expected)
+    except (
+        TypeError, ValueError, KeyError, AttributeError, OSError, SyntaxError
+    ) as exc:
         print(f"Unrecognized analyzer output: {exc}", file=sys.stderr)
         return False
     status_ok = result.returncode == (analyzer.finding_status if raw else 0)

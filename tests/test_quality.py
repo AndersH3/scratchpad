@@ -2,6 +2,7 @@
 
 """Regression tests for the exact development-only diagnostic exception."""
 
+import ast
 import io
 import json
 import re
@@ -52,6 +53,38 @@ def pylint_callback(line: int) -> dict[str, object]:
             "naming style"
         ),
     }
+
+
+# Build a clean fixture from the project's directly declared outer blocks.
+def radon_fixture(files: list[str]) -> dict[str, object]:
+    """Use AST declarations, independently of the report validator."""
+    report: dict[str, object] = {}
+    for name in files:
+        tree = ast.parse(
+            (Path(__file__).resolve().parents[1] / name).read_bytes()
+        )
+        blocks: list[tuple[
+            str, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
+        ]] = [
+            ("function", node) for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        ]
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef):
+                blocks.append(("class", node))
+                blocks.extend(
+                    ("method", child) for child in node.body
+                    if isinstance(
+                        child, (ast.FunctionDef, ast.AsyncFunctionDef)
+                    )
+                )
+        if blocks:
+            report[name] = [
+                {"type": kind, "name": item.name, "lineno": item.lineno,
+                 "col_offset": item.col_offset, "rank": "A", "complexity": 1}
+                for kind, item in blocks
+            ]
+    return report
 
 
 # Construct the pinned tool summary shapes without relying on the production
@@ -123,7 +156,7 @@ def valid_reports(
         ),
         "[]",
         flake8,
-        json.dumps({"module.py": [{"rank": "A", "complexity": 1}]}),
+        json.dumps(radon_fixture(analysis_files())),
         "",
         json.dumps(
             {
