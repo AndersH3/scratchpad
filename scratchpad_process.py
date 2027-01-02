@@ -10,6 +10,9 @@ from typing import NamedTuple, TypedDict, cast
 
 import scratchpad_contracts as deal
 
+# Share the native timeout type without adding another subprocess import.
+ProcessTimeout = subprocess.TimeoutExpired
+
 # Only this application's configured tools and its isolated startup tests
 # need a separate interpreter. This is not a general-purpose shell runner.
 DEVELOPMENT_MODULES = frozenset({
@@ -128,6 +131,9 @@ def run_python_module(
     env: dict[str, str] | None = None, timeout: int | None = None,
 ) -> ProcessResult:
     """Launch one known module and retain its independent process results."""
+    # Enforce the trusted roster even when runtime Deal checks are disabled.
+    if module not in DEVELOPMENT_MODULES:
+        raise ValueError("Unsupported development module")
     # Do not allow a same-named module in the analyzed directory or
     # PYTHONPATH to shadow an installed analyzer. The isolated startup test
     # intentionally imports local project code, but ignores PYTHON* settings.

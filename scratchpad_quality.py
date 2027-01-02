@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import NamedTuple, TypedDict, cast
 
 import scratchpad_contracts as deal
-from scratchpad_process import run_python_module
+from scratchpad_process import ProcessTimeout, run_python_module
 from scratchpad_reports import (
     NATIVE_QT_MODULES,
     Analyzer,
@@ -45,6 +45,9 @@ __all__ = [
 ]
 
 ROOT = Path(__file__).resolve().parent
+
+# Bound direct child execution without imposing a short analyzer deadline.
+ANALYZER_TIMEOUT_SECONDS = 600
 
 ANALYZERS = (
     Analyzer(
@@ -367,7 +370,16 @@ def run_analyzer(
     try:
         result = run_python_module(
             analyzer.name, (*analyzer.args, *files), ROOT,
+            timeout=ANALYZER_TIMEOUT_SECONDS,
         )
+    except ProcessTimeout as exc:
+        # TimeoutExpired can carry bytes even for a text-mode invocation.
+        # Preserve bytes in diagnostic reprs; do not parse a partial report.
+        print(f"\n--- {analyzer.name} (execution timeout) ---")
+        print(str(exc), file=sys.stderr)
+        print(f"Partial stdout: {exc.stdout!r}")
+        print(f"Partial stderr: {exc.stderr!r}", file=sys.stderr)
+        return False
     except (OSError, UnicodeError) as exc:
         # An execution/decoding failure must not stop subsequent analyzers.
         print(f"\n--- {analyzer.name} (execution failure) ---")

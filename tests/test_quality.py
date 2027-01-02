@@ -15,8 +15,9 @@ from unittest.mock import patch
 import deal
 from deal.introspection import Ensure
 
-from scratchpad_process import ProcessResult
+from scratchpad_process import ProcessResult, ProcessTimeout
 from scratchpad_quality import (
+    ANALYZER_TIMEOUT_SECONDS,
     ANALYZERS,
     NATIVE_QT_MODULES,
     analysis_files,
@@ -419,32 +420,6 @@ class QualityTests(unittest.TestCase):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 _ = report_counts(ANALYZERS[1], output.replace(old, new), None)
 
-    # Simulate launch and decoding failures to verify subsequent subprocess
-    # calls still occur.
-    def test_execution_failure_still_runs_other_analyzers(self) -> None:
-        """A launch or decoding failure never skips subsequent tools."""
-        reports = [
-            ProcessResult((entry.name,), 0, output, "")
-            for entry, output in zip(ANALYZERS, valid_reports([]), strict=True)
-        ]
-        for failure in (
-            OSError("Cannot launch analyzer"),
-            UnicodeError("Cannot decode output"),
-        ):
-            with (
-                self.subTest(error=failure),
-                patch(
-                    "scratchpad_quality.run_python_module",
-                    side_effect=[failure, *reports[1:]],
-                ) as runner,
-                redirect_stdout(io.StringIO()) as out,
-                redirect_stderr(io.StringIO()) as err,
-            ):
-                self.assertEqual(main().exit_code, 1)
-                self.assertEqual(runner.call_count, len(ANALYZERS))
-                self.assertIn("execution failure", out.getvalue())
-                self.assertIn(str(failure), err.getvalue())
-
     # Exercise non-object diagnostics through the per-tool execution failure
     # boundary.
     def test_direct_tool_run_rejects_malformed_record(self) -> None:
@@ -586,3 +561,71 @@ class QualityTests(unittest.TestCase):
             with self.subTest(tool=analyzer.name):
                 self.assertEqual(report_counts(analyzer, output, 1), (1, 0))
                 self.assertEqual(report_counts(analyzer, "", 1), (0, 0))
+
+
+class QualityExecutionTests(unittest.TestCase):
+    """Verify bounded execution and continuation after child failures."""
+
+    # Simulate launch and decoding failures to verify subsequent subprocess
+    # calls still occur.
+    def test_execution_failure_still_runs_other_analyzers(self) -> None:
+        """A launch or decoding failure never skips subsequent tools."""
+        reports = [
+            ProcessResult((entry.name,), 0, output, "")
+            for entry, output in zip(ANALYZERS, valid_reports([]), strict=True)
+        ]
+        for failure in (
+            OSError("Cannot launch analyzer"),
+            UnicodeError("Cannot decode output"),
+        ):
+            with (
+                self.subTest(error=failure),
+                patch(
+                    "scratchpad_quality.run_python_module",
+                    side_effect=[failure, *reports[1:]],
+                ) as runner,
+                redirect_stdout(io.StringIO()) as out,
+                redirect_stderr(io.StringIO()) as err,
+            ):
+                self.assertEqual(main().exit_code, 1)
+                self.assertEqual(runner.call_count, len(ANALYZERS))
+                self.assertIn("execution failure", out.getvalue())
+                self.assertIn(str(failure), err.getvalue())
+
+    # A timeout is failed execution, never a clean report or an early exit.
+    def test_analyzer_timeout_preserves_evidence_and_continues(self) -> None:
+        """All nine tools get a deadline and the timeout fails the gate."""
+        reports = [
+            ProcessResult((entry.name,), 0, output, "")
+            for entry, output in zip(ANALYZERS, valid_reports([]), strict=True)
+        ]
+        failure = ProcessTimeout(
+            ["python", "-I", "-m", ANALYZERS[0].name],
+            ANALYZER_TIMEOUT_SECONDS,
+            output=b"partial stdout",
+            stderr=b"partial stderr",
+        )
+        with (
+            patch(
+                "scratchpad_quality.run_python_module",
+                side_effect=[failure, *reports[1:]],
+            ) as runner,
+            redirect_stdout(io.StringIO()) as out,
+            redirect_stderr(io.StringIO()) as err,
+        ):
+            result = main()
+            self.assertEqual(result.exit_code, 1)
+            self.assertEqual(
+                result.outcomes,
+                tuple((entry.name, i != 0)
+                      for i, entry in enumerate(ANALYZERS)),
+            )
+            self.assertEqual(runner.call_count, len(ANALYZERS))
+            for call in runner.call_args_list:
+                self.assertEqual(
+                    call.kwargs["timeout"], ANALYZER_TIMEOUT_SECONDS
+                )
+            self.assertIn("execution timeout", out.getvalue())
+            self.assertIn("Partial stdout: b'partial stdout'", out.getvalue())
+            self.assertIn("Partial stderr: b'partial stderr'", err.getvalue())
+            self.assertEqual(out.getvalue().count("Raw:"), len(ANALYZERS) - 1)

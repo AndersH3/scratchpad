@@ -1939,6 +1939,41 @@ passed in native Qt5 offscreen; native Qt6, Windows and a live desktop
 were not retested. The two binary screenshot rows below are carried
 forward unchanged from the parent disclosure.
 
+## Cycle 31: bounded analyzer execution (2027-01-01)
+
+Parent: `347f3ecb8b17588f32578a0079d413e7a086d390806d39fcda921d4bccff790d`.
+
+Anders Hellström supplied computer10's cycle 30 validation archive.
+All 202 tests passed and the two unapproved Bandit findings were
+independently reproduced. ChatGPT (GPT-6.2) implemented and tested
+an unconditional check of the existing trusted developer-module
+roster and chose a 600-second timeout for each configured analyzer.
+A timeout is logged as failed execution with partial stdout/stderr
+evidence retained as reprs, and the gate continues with later tools
+without interpreting incomplete reports. This timeout does not provide
+a process-tree containment guarantee. The module guard supplements
+rather than replaces the existing Deal precondition.
+
+All 1198 original direct decorator ASTs and their ordering remain
+identical, as do the 202 existing test-method ASTs. The existing
+execution-failure method was moved into a focused test class to keep
+the tests organized. Three additional tests exercise the unwrapped
+launcher, a real child timeout and failure continuation of the gate.
+All 205 tests, 28 focused quality/process tests, and Python compilation
+passed. The 70 of 72 target coverage and both eight-contract shortfalls
+remain unchanged.
+
+All nine tools run with the same versions, analyzed Python paths,
+rule selections and thresholds. Pylint and Flake8 each retain one
+owner-approved Qt callback naming finding. Bandit retains B404 and
+B603 unapproved, so the combined gate still exits 1. The aggregate
+unapproved finding count is unchanged: the requested 50% reduction
+was not achieved. The AI did not replace necessary subprocess calls
+with a scanner-invisible mechanism, suppress checks or seek a new
+approval merely to achieve the numeric target. No security vulnerability
+is claimed eliminated. Native Qt6, Windows and live desktop behavior
+were not retested; the two binary screenshot rows below are unchanged.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -2021,12 +2056,12 @@ included for context.
 | `.github/workflows/ubuntu-arm64.yml` | 2096 | `67a111f42bb0b5519c359f8c59587aff31365ab5de0b327b6332ff93f6b7dc61` | `ebc1ad5943f3310bafe6dd26ff7f272e` |
 | `.github/workflows/windows.yml` | 3046 | `1a4833b7b8cc50a03242c6ea1d384050b409f5798fc65ab009bef43178d07f2f` | `a4954d97f32b45217d180ce827981ab5` |
 | `.gitignore` | 193 | `708ba7520b3a32e3bd16196fa543be6bd610a81e7b18a615b19650c04a5f903d` | `5e7656ea36f0710a2dfa6b105beefd7e` |
-| `CONTRACTS.md` | 49498 | `ecbdd5818dd3d10168a8f011f61009a7cc26758eb2adef23272e5b6d20fde905` | `21ae0cc70f2a6059476d4b909d81a7cb` |
+| `CONTRACTS.md` | 50049 | `623e31ba3e4bdc704e812424cee27772fce923249b4bac5687a91da8454be249` | `f7bc6c0abf43d89a371f1cb701873e7f` |
 | `CREDITS.md` | 7044 | `7989f586a62e35478eb06b3bfc2d69f0a047f9f0015523401af55ac702306a0a` | `ea03a6de1f2075f666b1c71a3e56ff1b` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 56337 | `fbbe702c92733d566925952503d5f26778fe9c0d82317eced6dad9addd72864f` | `df9ada48273758ab2d3e054fb8fa0864` |
-| `README.md` | 39632 | `2d89a079f5363e90f7a91566f07473262a033306cc9d2f38086a779665524e91` | `b0da24da1248b327aba3ce0065c0d48e` |
-| `STATIC_ANALYSIS.md` | 109524 | `e79a80e76d842c1f93aa3dced01da6911ed68420f86285f43431a240318e50b7` | `d6f672775e55f3ce5b23f22bd05483e4` |
+| `NOTES.md` | 57863 | `28e0b486bb23b5686abd32950c10ef173072cfa347e67a4b874b57a0b4549c8c` | `1842a2dcb1febbccb583f476804a0d12` |
+| `README.md` | 40007 | `6df4a53a1642ced78e9ab1d73e1a2e2048f2ff79955c55a8b0354c811b6fb2cb` | `0ac80c2c9ceffdde6e2030291ece9b05` |
+| `STATIC_ANALYSIS.md` | 111999 | `1b4c057cec4651ce88d7f3df43543b4a1e9041c6a8511ef48d25a3bf7b2c105d` | `8e8561fafb78f5a6ae2d7bb9634403b6` |
 | `assets/scratchpad-zoom.png` | 35724 | `1d5b71965147f0e98c91ada42b766dd83d95b19097984968200f4a4d283573a7` | `9e7cb2145be6fd88406dd4df13b94bc4` |
 | `assets/scratchpad.png` | 96113 | `acbcc351849a0adbe834f832be446e1cad24020885645c4688c2f1e8b66ee518` | `72d47f595b3c83f2e7a87183b0b0ad9e` |
 | `build-windows.cmd` | 1209 | `087563211cf02c220d261d2fe698e9b644c18a550acf71db3cd11b62b7943a42` | `fd1f413a3714ed8ba07a0128e56f3c0d` |
@@ -2054,9 +2089,9 @@ included for context.
 | `scratchpad_key_helpers.py` | 15308 | `00e3da1fd1c572903f9db76bf4074b7a3828e9e20ba75becdd99ce3e9b432954` | `b2149ec790c95b915d964917410ca4f0` |
 | `scratchpad_keys.py` | 30908 | `f275d940c6ad4c129594ffe8edf6b7f033a3aec01d877eb571c945447c033d62` | `5d5b581b4d441753358da57d283b19dc` |
 | `scratchpad_native_contracts.py` | 10745 | `9284519f21945ccf13b0e46e5f3717004d3c4072bfc75fdf0d2f6fc6512e6667` | `0cb90c54cb94bf4d2caac0c821eeb335` |
-| `scratchpad_process.py` | 6577 | `0e67015a24589b5641687a4ffeae533231ba742b56ca8287d24c681331bf4daf` | `7078d5ecd8be66f70daf3142de809c16` |
+| `scratchpad_process.py` | 6873 | `2ef2592132e47d778aeff08ac46ba07bc69a033bc21245347032c68981010009` | `b50dcc90e8987d1eed33feae43cbb14d` |
 | `scratchpad_qt.py` | 9754 | `9159f5ecfaed3bd54d693ae5a72482cf561e75df530c69aee9e72aec8d297a39` | `4719d70cbd5c36d9859488592db33d49` |
-| `scratchpad_quality.py` | 18476 | `188e51c0c083ecc10bb9a2df9cc3c877493545f8395b5800d9e2adb7c0cc7fba` | `dbf4ea735e7989a5326356b9bccd5ce3` |
+| `scratchpad_quality.py` | 19071 | `c6f8887c061d3dccf0b458e0240fcbe7556cfe9cc3ebc77a1ee4625e08b1c790` | `b9dad910b6d2d4f61067996f94c90df0` |
 | `scratchpad_report_values.py` | 12705 | `4ebbe18703db44c13261078a7ec676b5436396818edcf3eb2fb53b835012514e` | `c3f59063180eba61a8cc3204fa8c09d2` |
 | `scratchpad_reports.py` | 26833 | `685d0a74f401b6d6191e41da34f5b63d796b48e6a0226ce9f3d70b139d81c8aa` | `af6f314fbe012c2da5ef3fc0a297b4b7` |
 | `scratchpad_route_contracts.py` | 8688 | `608ee6197dee3401dc33b94250ea569c433178802ecadee4bba15d6b5330511f` | `6c625f8e7b9b55c7c6d464b1a501b4c4` |
@@ -2082,9 +2117,9 @@ included for context.
 | `tests/test_native_reads.py` | 5451 | `651f866f451413d106397d23640db884d8a04cf506b0a641e421be37e36628ea` | `207495beca5a53f9e3c07ec326ebe4c9` |
 | `tests/test_new_contracts.py` | 25711 | `d13f150fbdf46aa813e8a9519359948ab8060a5a4edb4e591669e1249d807b50` | `7835f17c764e2e733b616315bb3bf500` |
 | `tests/test_paste_contracts.py` | 5232 | `ef18c343c0455a1e30a8abdb24b66101bd06520f1f480681501ef55af250bf51` | `83cec3899e745fcdea6eae40f96dafb0` |
-| `tests/test_process.py` | 6043 | `aa931e9dc6d4db71cc590e6147406b23f40e14d2501eced216b8cd6b9e3a7316` | `64a400c0ce39da9accdd2c80a57c5296` |
+| `tests/test_process.py` | 7887 | `d777eab5f4f1b36d230c4c0932d87fd8371352cb7f8d17e881f89929647750f7` | `26fc00dde212c468652e8c96beb5829c` |
 | `tests/test_qt_compat.py` | 12669 | `077538a564f61f3ed9831b280bf67ba907066beef8ceef2a56d69cbfd93e64aa` | `4c44efbf2cf3eb37ef52f957bc6e3a91` |
-| `tests/test_quality.py` | 23894 | `2c0af7e8b3237e55f69965956ee5fe13a052455c3ce2feed53c4333ff7bc41b6` | `c09c3ed8b434235bb8d101aa28e7bb53` |
+| `tests/test_quality.py` | 25746 | `a01f379702868c24ac439fffa205c845bb62e53c8b5ace50cfa8d0452f169872` | `b8090071396f17924845531e49a2227e` |
 | `tests/test_scratchpad.py` | 25209 | `66bfaed131e72198067e35c55f7b6e1b3fe855fde1914f88940c604d20945173` | `00fbb8b3c6ffc587f139670ba5758013` |
 | `tests/test_startup.py` | 8805 | `c37cac64275a6dcf0c8fd50fe48e24e9a17bc7e4c4f9b02651e300f28348ea9e` | `59dc036ceb3b9706dfa22148b8da5282` |
 | `tests/test_swap_contracts.py` | 11352 | `49e7fe8774e7999458979f43616fa7366f3d2ce752550f728906afb77f92e851` | `3e17c6142734b74396bade2321692c75` |

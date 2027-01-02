@@ -414,7 +414,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 202 test methods, including real Qt/Scintilla integration,
+There are 205 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The frozen interval corpus in
@@ -481,8 +481,8 @@ The standalone implementation was exercised on Debian 13, Python
 platform. All 187 tests also passed under the pinned Qt 6 wheel stack
 on Linux in cycle 25. The cycle 26 expanded gate was tested with
 190 passing tests on native Qt5 offscreen; cycle 27 increased this to
-194 passing tests; cycle 28 increased this to 197, cycle 29 to 199
-and cycle 30 to 202. Offscreen tests do not
+194 passing tests; cycle 28 increased this to 197, cycle 29 to 199,
+cycle 30 to 202, and cycle 31 to 205. Offscreen tests do not
 establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
@@ -647,6 +647,8 @@ audits **all 72 executable named production and development functions**:
 target. There are **1198 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
+Cycle 31 enforces the trusted development module roster independently
+of Deal and adds bounded analyzer execution with failure continuation.
 Cycle 30 identifies the exact first malformed report record/key and
 adds individual negative witnesses for its 13 postconditions.
 Cycle 29 isolates MIME observation and shares immutable swap-target
@@ -689,7 +691,9 @@ Cycle 28 reduces Radon C-F findings from 7 to 3 and Vulture from
 102 to zero. Cycle 29 reduces Radon C-F findings from 3 to 1. Cycle 30 removes
 the remaining Radon C-F finding and replaces runtime random generation
 with all 300 original frozen cases plus all 1089 ordered endpoint pairs.
-The two remaining low-severity Bandit warnings remain unapproved; the pinned analyzer rules remain unchanged.
+Cycle 31 hardens the existing subprocess boundary without changing
+Bandit counts. The two remaining low-severity Bandit warnings remain
+unapproved; the pinned analyzer rules remain unchanged.
 No new exemptions, suppressed checks or removed negative controls
 are used. The developer-only gate reports raw and unapproved counts. Radon
 grades C-F are review findings (complexity greater than 10), and
@@ -702,7 +706,9 @@ inspection of the explicitly named installed Qt extension modules in
 Pylint/Prospector without suppressing member checks or other rules.
 The gate also verifies JSON summary counts, available scope tallies,
 the expected Prospector tools and its effective Qt allow-list, and
-continues running later tools after a subprocess failure. The gate now
+continues running later tools after a subprocess failure or a 600-second
+per-analyzer timeout. Timeout evidence is logged without interpreting
+an incomplete report, and the gate fails closed. The gate now
 includes every root-level Python source and every Python file directly
 under tests, regardless of filename prefix.
 The owner confirmed cycle 16 on computer10 (6bdfade): all 130 tests passed

@@ -7,6 +7,7 @@ import unittest
 from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from textwrap import dedent
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import patch
@@ -17,6 +18,7 @@ from deal.introspection import Ensure
 from scratchpad_process import (
     DEVELOPMENT_MODULES,
     ProcessResult,
+    ProcessTimeout,
     run_python_module,
 )
 from scratchpad_quality import ANALYZERS
@@ -72,6 +74,45 @@ class ProcessTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("ruff ", result.stdout)
             self.assertNotIn("shadow module executed", result.stderr)
+
+    # The allowlist is executable policy, independent of optional contracts.
+    def test_unwrapped_launcher_rejects_foreign_module(self) -> None:
+        """A disabled Deal runtime cannot permit arbitrary module selection."""
+        invoke = introspection_api.unwrap(run_python_module)
+        with (
+            patch("scratchpad_process.subprocess.run") as run,
+            self.assertRaisesRegex(
+                ValueError, "Unsupported development module"
+            ),
+        ):
+            _ = invoke("foreign", (), ROOT)
+        run.assert_not_called()
+
+    # Exercise a real child with an incomplete report and a bounded lifetime.
+    def test_real_child_timeout_preserves_partial_output(self) -> None:
+        """Propagate timeout evidence instead of returning a normal receipt."""
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            package = root / "tests"
+            package.mkdir()
+            _ = (package / "__init__.py").write_text("", encoding="utf-8")
+            _ = (package / "test_startup.py").write_text(
+                dedent("""\
+                    import sys
+                    import time
+                    print('partial out', flush=True)
+                    print('partial err', file=sys.stderr, flush=True)
+                    time.sleep(60)
+                    """),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ProcessTimeout) as captured:
+                _ = run_python_module(
+                    "tests.test_startup", (), root, timeout=3
+                )
+            self.assertEqual(captured.exception.timeout, 3)
+            self.assertIn(b"partial out", captured.exception.stdout or b"")
+            self.assertIn(b"partial err", captured.exception.stderr or b"")
 
     # Each malformed argument is rejected at the Deal boundary before the
     # process implementation can be called.

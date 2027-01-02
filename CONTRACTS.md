@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 30 indexed report validation, 2027-01-01)
+## Current contract policy (cycle 31 bounded analyzer execution, 2027-01-01)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -168,6 +168,15 @@ pre/postcondition has a direct negative witness. The two eight-contract
 shortfalls remain. The 300 original seeded interval inputs and their
 original per-case assertions are preserved; a new systematic test covers
 all 1089 ordered pairs of byte endpoints.
+
+Cycle 31 adds a mandatory runtime check of the trusted module roster
+even if Deal's optional runtime checking is disabled, and a 600-second
+timeout per analyzer. The independent Deal precondition remains intact.
+The three new test methods challenge the unwrapped launcher, actual
+child timeout evidence, and gate continuation under injected timeouts.
+All 1198 direct attachments and their order remain AST-identical; the
+72 executable named production/development functions, 70 qualifying
+functions, and two eight-contract shortfalls are unchanged.
 
 ## Fifteen-contract target reached
 

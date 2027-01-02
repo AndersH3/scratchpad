@@ -1003,3 +1003,31 @@ removes dependence on the runtime PRNG sequence for reproduction; it
 is a test-coverage and repeatability improvement, not a security fix.
 Neither subprocess warning is suppressed or approved.
 
+
+
+## Cycle 31: bounded analyzer execution and unconditional module roster
+
+Computer10 independently validated 347f3ec: all 202 tests passed in
+10.435 seconds and the two unapproved Bandit findings were reproduced.
+Set a 600-second direct child timeout for each of the nine configured
+analyzers. This AI-selected deadline accommodates slow systems and
+complicated analysis without intentionally aborting normal runs.
+On timeout, preserve partial stdout and stderr as diagnostic
+representations (including bytes), report failed execution rather than
+fabricate zero findings, and run every subsequent analyzer. This is
+not a cross-platform process-tree containment mechanism.
+
+Enforce the existing module allowlist inside run_python_module itself,
+rather than relying exclusively on optional runtime contract checks.
+The original Deal precondition and all other decorators remain.
+A real child-process test produces both output streams and times out;
+an unwrapped-call test proves the roster check survives bypassing Deal;
+a synthetic gate test checks the deadline on every tool, verifies
+partial evidence and requires all later tools to run. The existing
+launch/decoding failure regression is grouped with the new gate timeout
+test. The app's normal GUI paths and compatibility APIs are unchanged.
+
+Neither B404 nor B603 is suppressed or approved. Replacing or hiding the
+necessary subprocess API purely to lower these generic security-review
+counts is not justified. The remaining two contract-count shortfalls
+are not padded.

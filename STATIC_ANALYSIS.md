@@ -2057,3 +2057,52 @@ All 202 unit tests passed (10.610 seconds) under real Qt5 offscreen.
 Compilation passed. Native Qt6, Windows and live desktop behavior
 were not retested. The Python source scope is unchanged; the new JSON
 file is inert test data, not an excluded Python source file.
+
+
+## Cycle 31: bounded analyzer execution (2027-01-01)
+
+Parent: `347f3ecb8b17588f32578a0079d413e7a086d390806d39fcda921d4bccff790d`.
+
+Computer10 independently reproduced cycle 30: all 202 tests passed
+in 10.435 seconds and all nine analyzer counts matched. Cycle 31
+retains the same analyzer versions, nine invocations, 49 Python paths,
+rule choices, Radon threshold and two exact Qt naming approvals.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Vulture | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Bandit | 2 | 2 | 0 | 2 | 1 | 0% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+The combined gate exits 1. The aggregate unapproved count remains
+two: the 50% reduction target is not met. Pylint score:
+9.997764863656682/10. Radon top-level report distribution: 401 A,
+50 B, no C-F. B404 (subprocess import, line 4) and B603 (shell-free
+subprocess.run, line 149) remain low-severity, high-confidence
+security-review findings at scratchpad_process.py. No exceptions,
+rule suppressions or exclusions were added.
+
+The launcher now checks the existing module roster unconditionally,
+including when Deal runtime checking is unavailable. Each analyzer
+has a 600-second execution timeout; an expired direct child is an
+execution failure, not a complete report. Partial output is logged
+as reprs preserving bytes and subsequent analyzers still run.
+The deadline is an AI-selected operational default, not a process-tree
+containment guarantee. The substantive changes improve robustness
+but cannot honestly remove either generic subprocess finding. No
+security vulnerability is claimed eliminated.
+
+All 1198 existing direct contract decorator ASTs and their order
+are preserved. All 202 existing test-method ASTs also match the
+parent, including the execution-failure test moved into a separate
+execution-focused class. The two eight-contract shortfalls remain
+unchanged. Three additional regression methods bring the total to
+205 passing tests (12.619 seconds, Qt5 offscreen). All 28 targeted
+quality/process tests passed and compilation passed. Native Qt6,
+Windows and live desktop behavior were not retested.
