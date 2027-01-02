@@ -87,6 +87,7 @@ FIFTEEN = frozenset(
         "scratchpad_geometry_contracts.disjoint",
         "scratchpad_geometry_contracts.middle_segments",
         "scratchpad_geometry_contracts.no_fabricated_coverage",
+        "scratchpad_json.unique_json_object",
         "scratchpad_key_helpers._shortcut",
         "scratchpad_keys.accepts_text",
         "scratchpad_keys.is_keypad_navigation",

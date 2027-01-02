@@ -2317,3 +2317,54 @@ regression tests cover both formats and the former false-pass case.
 All 239 unit tests passed in 39.629 seconds using Qt5 offscreen;
 compilation passed. Native Qt6, Windows and actual desktop behavior
 were not retested.
+
+## Cycle 36: duplicate JSON member rejection (2027-01-02)
+
+Parent: `671f9f1334f2d29b2561291ad7c0058e2c35e1fc7746ed72bddf6cc0523206c5`.
+
+Computer10 reproduced all nine cycle 35 raw counts, the gate exit
+status and all 239 unit tests in 24.171 seconds. Two Python files
+were added, bringing the analysis inventory to 59 paths. The pinned
+tool commands, source scope policy, rules, review thresholds and
+diagnostic approvals are unchanged.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Vulture | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Bandit | 2 | 2 | 0 | 2 | 1 | 0% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+The combined gate exits 1. Four raw and two unapproved findings
+remain; the 50% requested reduction was not achieved. Pylint score:
+9.998107494322483/10. The two low-severity/high-confidence Bandit
+warnings are B404 (line 4) and B603 (line 153) in scratchpad_process.py.
+Radon reports 527 outer blocks across 55 paths with declarations:
+467 A, 60 B and zero C-F. Four files contain no such blocks.
+
+The previous JSON decoder silently discarded earlier member values
+when an object repeated a key. The exact same mocked Pylint output
+with native exit 16 passed cycle 35 after an unapproved error array
+was overwritten by the approved Qt naming array. Cycle 36 rejects
+that report and accepts the unchanged valid control. The shared
+object-pairs hook operates on every object in all six structured
+formats, including objects nested in arrays and names made equivalent
+by JSON escape decoding. Repeated names in different objects remain
+valid. Valid result dictionaries keep source order and original
+decoded member values. No raw output is discarded from the logs.
+This addresses duplicate keys, not independent correctness of tool
+output or all possible JSON dialect/resource-limit concerns.
+
+The 1320 parent direct decorator ASTs and 239 parent test-method ASTs
+are unchanged. The new boundary has 15 direct attachments, adding
+to 1335 across 80 functions, 78 of which meet 15+. Ten new unit
+tests include precondition, postcondition and exception-reason witnesses,
+the explicit non-Deal rejection path, all six structured formats, and
+continuation after a malformed report. The final Qt5 offscreen run
+passed all 249 tests in 45.985 seconds; compilation passed. Native
+Qt6, Windows and live desktop behavior were not retested.

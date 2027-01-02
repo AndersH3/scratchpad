@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 35 diagnostic summary category reconciliation, 2027-01-02)
+## Current contract policy (cycle 36 duplicate JSON member rejection, 2027-01-02)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 77 | 394 | 828 | 45 | 32 | 5 | 1304 |
+| 15+ target reached | 78 | 399 | 835 | 46 | 33 | 6 | 1319 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 79 | 400 | 834 | 47 | 33 | 6 | 1320 |
+| **Total** | 80 | 405 | 841 | 48 | 34 | 7 | 1335 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -216,6 +216,18 @@ All 1304 parent decorator ASTs and 232 parent test-method ASTs remain
 unchanged. With 1320 direct attachments, 77 of 79 functions meet the
 target. The two documented shortfalls remain unresolved.
 
+Cycle 36 adds the unique_json_object decoder hook (15 direct attachments:
+five preconditions, seven postconditions, one effects declaration, one
+exception declaration and one exception reason). It preserves ordered
+decoded names and original member values, and rejects duplicate names
+before any dictionary result can be published, including nested objects
+and escaped-equivalent names. Twelve new input/output predicate witnesses
+and an exception-reason witness challenge the actual Deal boundary; the
+explicit check remains active without Deal. All 1320 parent decorator
+ASTs and all 239 parent test-method ASTs remain unchanged. With 1335
+direct attachments, 78 of 80 functions meet the 15+ target. The same
+two eight-contract shortfalls remain; no new exemption is introduced.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -266,6 +278,7 @@ target. The two documented shortfalls remain unresolved.
 | `scratchpad_geometry_contracts.disjoint` | 10 | 5 | 1 | 1 | 0 | 17 |
 | `scratchpad_geometry_contracts.middle_segments` | 8 | 5 | 1 | 1 | 0 | 15 |
 | `scratchpad_geometry_contracts.no_fabricated_coverage` | 9 | 5 | 1 | 1 | 0 | 16 |
+| `scratchpad_json.unique_json_object` | 5 | 7 | 1 | 1 | 1 | 15 |
 | `scratchpad_key_helpers._shortcut` | 2 | 12 | 1 | 0 | 0 | 15 |
 | `scratchpad_keys.accepts_text` | 3 | 14 | 1 | 1 | 0 | 19 |
 | `scratchpad_keys.is_keypad_navigation` | 5 | 8 | 1 | 1 | 0 | 15 |
@@ -320,6 +333,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
 | `scratchpad_editor` | 13 | 13 | 0 | 210 |
 | `scratchpad_geometry_contracts` | 5 | 5 | 0 | 80 |
+| `scratchpad_json` | 1 | 1 | 0 | 15 |
 | `scratchpad_key_helpers` | 2 | 1 | 1 | 23 |
 | `scratchpad_keys` | 3 | 3 | 0 | 54 |
 | `scratchpad_native_contracts` | 1 | 1 | 0 | 15 |
@@ -335,7 +349,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_transactions` | 5 | 5 | 0 | 119 |
 | `scratchpad_window` | 13 | 13 | 0 | 216 |
 | `scratchpad_zoom` | 1 | 1 | 0 | 18 |
-| **Total** | 79 | 77 | 2 | 1320 |
+| **Total** | 80 | 78 | 2 | 1335 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -370,6 +384,7 @@ are not Python/source-comment artifacts.
 | `scratchpad_editor_invariants.py` | 0 | 73 | 0 |
 | `scratchpad_geometry.py` | 0 | 0 | 0 |
 | `scratchpad_geometry_contracts.py` | 5 | 71 | 80 |
+| `scratchpad_json.py` | 1 | 13 | 15 |
 | `scratchpad_key_helpers.py` | 2 | 20 | 23 |
 | `scratchpad_keys.py` | 3 | 48 | 54 |
 | `scratchpad_native_contracts.py` | 1 | 36 | 15 |
@@ -398,6 +413,7 @@ are not Python/source-comment artifacts.
 | `tests/test_copy_contracts.py` | 6 | 0 | 0 |
 | `tests/test_deletion.py` | 18 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
+| `tests/test_json_evidence.py` | 10 | 0 | 0 |
 | `tests/test_mixed_swaps.py` | 3 | 5 | 5 |
 | `tests/test_native_reads.py` | 6 | 0 | 0 |
 | `tests/test_new_contracts.py` | 19 | 0 | 0 |
@@ -416,10 +432,10 @@ are not Python/source-comment artifacts.
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/test_zoom.py` | 10 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 391 | 981 | 1330 |
+| **Total** | 402 | 994 | 1345 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1320 direct contracts apply to production/development functions.
+1335 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 

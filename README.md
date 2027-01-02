@@ -46,8 +46,9 @@ cloning it again. If setup detects the wrong architecture or interpreter,
 remove and recreate only the generated Windows virtual environment.
 
 The launcher starts the actual Windows Qt platform and keeps contracts
-enabled. The then-current twenty-two buttons, tabs, shortcuts, Unicode and clipboard
-operations are available. The application neither opens nor saves files.
+enabled. The same twenty-four-button source, tabs, shortcuts, Unicode and clipboard
+operations are available; the two newest controls have not yet been
+retested on Windows. The application neither opens nor saves files.
 All editor contents remain volatile.
 
 ### Optional portable Windows executable
@@ -425,7 +426,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 239 test methods, including real Qt/Scintilla integration,
+There are 249 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The frozen interval corpus in
@@ -493,7 +494,7 @@ platform. All 187 tests also passed under the pinned Qt 6 wheel stack
 on Linux in cycle 25. The cycle 26 expanded gate was tested with
 190 passing tests on native Qt5 offscreen; cycle 27 increased this to
 194 passing tests; cycle 28 increased this to 197, cycle 29 to 199,
-cycle 30 to 202, cycle 31 to 205, cycle 32 to 214, cycle 33 to 223, and cycle 34 to 232, and cycle 35 to 239. Offscreen tests
+cycle 30 to 202, cycle 31 to 205, cycle 32 to 214, cycle 33 to 223, and cycle 34 to 232, cycle 35 to 239, and cycle 36 to 249. Offscreen tests
 do not
 establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
@@ -538,9 +539,12 @@ behavior.
   and grade evidence.
 - `scratchpad_summary.py`: independently reconciled Pylint and BasedPyright
   diagnostic-category vectors.
+- `scratchpad_json.py`: duplicate-member rejection at JSON decoding.
 - `scratchpad_report_values.py`: typed validation of JSON report values.
 - `scratchpad_diagnostics.py`: exact approved Qt diagnostic identity.
 - `scratchpad_route_contracts.py`: closed route vocabulary and payload checks.
+- `tests/test_json_evidence.py`: ambiguous JSON, contract witnesses and
+  fail-closed gate regressions.
 - `tests/test_new_contracts.py`: direct tests of newly covered validators.
 - `tests/test_scratchpad.py`: toolbar, keypad and shortcut-toggle tests.
 - `tests/test_tabs.py`: native tab lifecycle, focus, policy and isolation tests.
@@ -660,11 +664,13 @@ source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the original binary screenshot is supplied by the project owner, and the
 current screenshot was captured from the running app. The scope regression
-audits **all 79 executable named production and development functions**:
-77 have at least fifteen contracts; two remain below the requested
-target. There are **1320 individually commented production/development
+audits **all 80 executable named production and development functions**:
+78 have at least fifteen contracts; two remain below the requested
+target. There are **1335 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
+Cycle 36 rejects repeated decoded JSON object member names across all six
+structured analyzer formats, preserving unique members and their order.
 Cycle 35 reconciles every Pylint and BasedPyright diagnostic category
 against its independent summary tally, rejecting same-total category
 substitutions while preserving the existing raw counts and scope policy.

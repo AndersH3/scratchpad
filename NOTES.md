@@ -1120,3 +1120,20 @@ category substitutions. Preserve the original minimum-file/module
 semantics because Pylint can include imported modules. Do not suppress
 the two generic subprocess warnings or pad the two small compatibility
 functions with artificial contracts.
+
+## Cycle 36: unambiguous JSON object members
+
+Computer10 independently reproduced cycle 35 at 671f9f1: 239 tests
+passed in 24.171 seconds, and all nine raw counts and gate status
+matched. A mocked Pylint report could contain an initial unapproved
+diagnostic array followed by a repeated messages key holding only
+the approved Qt naming diagnostic. The default JSON decoder discarded
+the earlier array before the category reconciliation ever ran.
+Use a shared object-pairs hook to reject repeated decoded member names
+in every JSON object, including nested reports and equivalent Unicode
+escape spellings. Keep original member values and insertion order for
+valid reports, and maintain the untouched raw output and fail-closed
+continuation through all nine tools. No analyzer selection, threshold
+or approval changes. This does not implement a complete stricter JSON
+dialect: non-finite values in unused fields and excessively nested
+reports remain separate validation concerns.

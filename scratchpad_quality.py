@@ -21,6 +21,7 @@ from typing import NamedTuple, TypedDict, cast
 
 import scratchpad_contracts as deal
 from scratchpad_bandit import bandit_evidence
+from scratchpad_json import unique_json_object
 from scratchpad_process import ProcessTimeout, run_python_module
 from scratchpad_radon import radon_evidence, radon_source_blocks
 from scratchpad_report_values import ReportObject, report_value
@@ -403,7 +404,9 @@ def run_analyzer(
         )
         if analyzer.name in ("bandit", "radon"):
             payload = report_value(
-                cast(object, json.loads(result.stdout)), ReportObject
+                cast(object, json.loads(
+                    result.stdout, object_pairs_hook=unique_json_object
+                )), ReportObject
             )
             if analyzer.name == "bandit":
                 _ = bandit_evidence(payload, tuple(files))

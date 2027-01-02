@@ -15,6 +15,7 @@ from scratchpad_diagnostics import (
     approved_pylint,
     callback_line,
 )
+from scratchpad_json import unique_json_object
 from scratchpad_report_values import (
     ReportObject,
     ReportRecords,
@@ -682,7 +683,9 @@ def report_counts(
 
     # The development requirements pin the output schemas. Malformed JSON,
     # partial reports or missing summary fields must not look clean.
-    payload = cast(object, json.loads(output))
+    payload = cast(object, json.loads(
+        output, object_pairs_hook=unique_json_object
+    ))
     if analyzer.name == "radon":
         # Radon repeats method records inside classes; the outer lists
         # already contain those methods, so do not count the nested copies.
