@@ -1164,3 +1164,22 @@ Five Vulture declaration-only candidates remain visible; Radon ignores
 into its own script; check all five .sh paths with both ShellCheck and
 bash -n. The Linux CI now runs the shell gate and strict contract audit
 (the latter intentionally fails until all shortfalls are resolved).
+
+## Cycle 38: context-preserving swap sequence contracts
+
+Computer10 independently reproduced cycle 37 at b423c28: 251 tests
+passed in 28.196 seconds, the strict project audit and stub gate both
+exited 1, and all five shell scripts passed ShellCheck 0.10.0 and bash -n.
+Both existing swap sequence observers now have fifteen direct contracts,
+combining the five original exchange conditions with ten independent
+native context preservation conditions. Group immutable tab and policy
+state rather than using an oversized record. Consolidate shared observers
+and preservation predicates in tests/swap_context.py and the regression
+methods in tests/test_swap_contracts.py; retain all original cases and
+method names, including both previously separate mixed-swap tests.
+Capture a nonempty inactive tab and selection, different zooms and the
+topmost setting in both native integrations. Challenge each new
+preservation validator at both intermediate and final observation, and
+verify the ten shared snapshot output validators and five prerequisites.
+Three regression methods each carry fifteen direct evidence-coverage
+contracts. No production source or analyzer approval changes.

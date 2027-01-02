@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 37 expanded project scope, 2027-01-02)
+## Current contract policy (cycle 38 expanded project scope, 2027-01-02)
 
 The repository owner now requires **15 or more meaningful, individually
 commented, non-duplicate Deal contracts on every executable named
@@ -26,8 +26,8 @@ No new exception or grandfathered pass is granted to tests.
 | Scope | Named functions | 15+ | Shortfalls | Direct contracts | Gap to 15 |
 |---|---:|---:|---:|---:|---:|
 | Production/development | 81 | 79 | 2 | 1350 | 14 |
-| Tests and test helpers | 314 | 4 | 310 | 74 | 4640 |
-| **Total** | **395** | **83** | **312** | **1424** | **4654** |
+| Tests and test helpers | 316 | 10 | 306 | 154 | 4590 |
+| **Total** | **397** | **89** | **308** | **1504** | **4604** |
 
 The comparable expanded parent scope had 392 named functions, 78
 at 15+, 314 shortfalls, 1345 direct attachments and a gap of 4684.
@@ -37,6 +37,15 @@ postconditions. Cycle 37 adds 79 direct attachments, including
 and 15 on a new recursive-scope test. Two tests are added, so the
 net deficit declines by 30 (0.64%), not the requested 50%.
 The remaining scopes are not exemptions.
+
+Cycle 38 adds 80 direct attachments: 15 on a native context
+observer, ten on each existing swap-sequence observer, and 15 on each
+of two existing negative-control tests plus the new context snapshot
+test. All 1424 parent direct attachments are retained. Two more named
+functions (the observer and the test) both qualify. Six more callables
+reach 15+, leaving 308 shortfalls, down from 312, and a gap of 4604,
+down from 4654 (1.07%, not 50%). The two original production shortfalls
+remain. No test exemptions are introduced.
 
 Current production/development decorator categories:
 
@@ -260,6 +269,21 @@ ASTs are unchanged. All 249 previous test methods remain; four change
 only their Deal exception import alias. The 10 existing test sequence
 contracts remain. No test method is automatically exempt.
 
+Cycle 38 consolidates both kinds of native swap regression in one test
+module and both observers in tests/swap_context.py. Preserve the ten
+original outcome predicates and collect the live tab identities, active
+index, titles, inactive bytes and selection intervals, per-tab zoom,
+toolbar shortcut mode, editor shortcut modes, native topmost flag and
+undo policy before, between and after actual swaps. The two observers
+share the ten additional preservation predicates. A separate snapshot
+observer validates its ten output fields and five native preconditions.
+The three 15-contract regression methods record actual validator
+acceptance/rejection coverage, not asserted success flags. Each new
+preservation predicate has independent bad intermediate and bad final
+witnesses, the ten snapshot output validators accept real observations
+and reject altered ones, and the five snapshot prerequisites are
+individually challenged with valid native inputs.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -352,13 +376,20 @@ contracts remain. No test method is automatically exempt.
 | `tests.test_quality.radon_fixture` | 15 |
 | `tests.test_quality.valid_reports` | 18 |
 | `tests.test_quality.QualityTests.test_analysis_files_recursive_scope` | 15 |
+| `tests.swap_context.capture_swap_context` | 15 |
+| `tests.swap_context.observe_round_trip` | 15 |
+| `tests.swap_context.observe_mixed_swap` | 15 |
+| `tests.test_swap_contracts.SwapContractTests.test_round_trip_contract_negative_witnesses` | 15 |
+| `tests.test_swap_contracts.SwapContractTests.test_context_snapshot_negative_witnesses` | 15 |
+| `tests.test_swap_contracts.MixedSwapTests.test_mixed_swap_contract_negative_witnesses` | 15 |
+
 
 ## Remaining shortfalls (15+ target not reached)
 
 Every function below 15 is listed with its current count, remaining
 gap and reason. These are unresolved shortfalls, not permanent waivers.
 Further meaningful consolidation is preferable to invented restrictions.
-The strict project audit lists all 310 unresolved test callables individually;
+The strict project audit lists all 306 unresolved test callables individually;
 the table below records the two original production shortfalls.
 
 | Function | Current | Missing to 15 | Limitation |
@@ -461,7 +492,6 @@ are not Python/source-comment artifacts.
 | `tests/test_deletion.py` | 18 | 0 | 0 |
 | `tests/test_editor_input.py` | 12 | 0 | 0 |
 | `tests/test_json_evidence.py` | 10 | 0 | 0 |
-| `tests/test_mixed_swaps.py` | 3 | 5 | 5 |
 | `tests/test_native_reads.py` | 6 | 0 | 0 |
 | `tests/test_new_contracts.py` | 19 | 0 | 0 |
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
@@ -472,16 +502,17 @@ are not Python/source-comment artifacts.
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_startup.py` | 6 | 0 | 0 |
 | `tests/test_summary_evidence.py` | 8 | 0 | 0 |
-| `tests/test_swap_contracts.py` | 8 | 5 | 5 |
+| `tests/swap_context.py` | 3 | 40 | 45 |
+| `tests/test_swap_contracts.py` | 10 | 35 | 45 |
 | `tests/test_swap_scope.py` | 8 | 0 | 0 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
 | `tests/test_topmost.py` | 5 | 0 | 0 |
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/test_zoom.py` | 10 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 405 | 1069 | 1424 |
+| **Total** | 407 | 1134 | 1504 |
 
-The source-comment inventory includes 74 direct test-side Deal decorators;
+The source-comment inventory includes 154 direct test-side Deal decorators;
 1350 direct contracts apply to production/development functions.
 
 ## Why the predicates matter

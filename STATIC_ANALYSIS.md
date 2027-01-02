@@ -2448,3 +2448,53 @@ run are unchanged. Combined BasedPyright over all 62 paths also passes
 with zero errors, warnings or notes. The native Qt6, Windows and full actual Linux
 installer/autostart integration were not rerun here. The Ubuntu CI
 has a new shell check step and a strict project contract check.
+
+## Cycle 38: native swap context and contracted regression evidence (2027-01-02)
+
+Parent: `b423c28ad489719bbb10b50168336863e015800245df6f5e68f3ef7252315ffd`.
+
+Computer10 exactly reproduced cycle 37: 251 tests in 28.196 seconds,
+four raw Python findings, contract audit exit 1, stub gate exit 1,
+and all five scripts passed the shell gate using ShellCheck 0.10.0.
+Cycle 38 merges the two swap regression modules' test methods and
+consolidates their native observers in tests/swap_context.py. The new
+source replaces the merged mixed-swap module in the 60-file Python
+inventory; all 251 prior test methods remain and one new test is added.
+
+| Tool | Parent raw (.py) | Current raw (.py) | Approved | Unapproved | Native exit |
+|---|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 |
+| Prospector | 0 | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 | 1 |
+| Radon (CC C-F) | 0 | 0 | 0 | 0 | 0 |
+| Vulture | 0 | 0 | 0 | 0 | 0 |
+| Bandit | 2 | 2 | 0 | 2 | 1 |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 |
+
+Pylint score 9.998169838945827. Radon reports 546 outer blocks across
+56 paths: 480 A, 66 B, zero C-F. The Python quality gate still exits 1
+with four raw and two actionable findings; zero reduction from the
+parent, not 50%. The two unapproved low severity subprocess findings
+remain visible. The unchanged stubs are checked by all nine analyzers,
+including Vulture in full project context (five declaration-only
+candidates, exit 3; all others exit 0; stub gate exit 1).
+All five unchanged tracked shell scripts pass both ShellCheck 0.12.0
+and bash -n. No rule, threshold, scope exemption or approval is changed.
+
+Runtime Deal introspection confirms six newly qualifying functions
+with fifteen direct contracts each; 80 direct attachments are added,
+including five native snapshot preconditions and 75 postconditions.
+The six callables include three actual regression methods. All 1350
+parent production decorator ASTs are identical, and all 74 old test
+attachments are retained. The strict audit reports 397 named functions,
+89 at 15+, 308 shortfalls, 1504 direct attachments, 4604 missing, and
+zero repeated declarations or labels. The gap falls by 50 (1.07%),
+not 50%; the project-wide contract gate still exits 1.
+The final Qt5 offscreen suite passed 252 tests in 58.627 seconds.
+Compilation passed. An intermediate validation run overlapped edits
+and failed the dynamic Radon report fixture; it is not final evidence.
+The later fixed-tree run passed the entire suite after consolidating
+duplicated code; final source revalidation also passes. Native Qt6,
+Windows, a real compositor and the live Linux installer were not retested.

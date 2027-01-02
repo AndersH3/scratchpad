@@ -426,7 +426,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 251 test methods, including real Qt/Scintilla integration,
+There are 252 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The frozen interval corpus in
@@ -494,7 +494,7 @@ platform. All 187 tests also passed under the pinned Qt 6 wheel stack
 on Linux in cycle 25. The cycle 26 expanded gate was tested with
 190 passing tests on native Qt5 offscreen; cycle 27 increased this to
 194 passing tests; cycle 28 increased this to 197, cycle 29 to 199,
-cycle 30 to 202, cycle 31 to 205, cycle 32 to 214, cycle 33 to 223, and cycle 34 to 232, cycle 35 to 239, and cycle 36 to 249, and cycle 37 to 251. Offscreen tests
+cycle 30 to 202, cycle 31 to 205, cycle 32 to 214, cycle 33 to 223, and cycle 34 to 232, cycle 35 to 239, and cycle 36 to 249, and cycle 37 to 251, and cycle 38 to 252. Offscreen tests
 do not
 establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
@@ -554,10 +554,10 @@ behavior.
   native Qt/Scintilla feature and isolation regressions.
 - `tests/widget_fixture.py`: shared native-widget and QtTest fixture.
 - `tests/test_contracts.py`: Deal introspection and negative controls.
-- `tests/test_swap_contracts.py`: real two-swap Deal postconditions and
-  individual negative witnesses.
-- `tests/test_mixed_swaps.py`: mixed selected/whole native-toolbar swap
-  regressions and five individual negative Deal witnesses.
+- `tests/test_swap_contracts.py`: whole-tab and mixed selected/whole
+  native swap regressions, actual validator coverage and negative witnesses.
+- `tests/swap_context.py`: contracted native context snapshots and both
+  real swap sequence observers.
 - `tests/test_native_reads.py`: bounded native byte reads, their contract
   witnesses, selected-only Copy and reentrant Cut protection.
 - `tests/test_paste_contracts.py`: exact native paste evidence and
@@ -668,13 +668,17 @@ the original binary screenshot is supplied by the project owner, and the
 current screenshot was captured from the running app. The scope regression
 audits all 81 executable named production and development functions:
 79 have at least fifteen contracts; two remain below the requested
-target. Cycle 37 extends the strict project audit to all 395 named
-functions in 60 Python files, including tests and nested callables.
-83 meet 15+; 312 remain below target, with a combined gap of 4654.
-There are 1424 direct Deal attachments (1350 production/development,
-74 in tests). The new strict audit exits nonzero until every named
+target. Cycle 37 extended the strict audit to tests and nested callables.
+Cycle 38 covers 397 named functions in 60 Python files.
+89 meet 15+; 308 remain below target, with a combined gap of 4604.
+There are 1504 direct Deal attachments (1350 production/development,
+154 in tests). The strict audit exits nonzero until every named
 function reaches the minimum without repeated declarations or labels.
 The test suite remains a separate behavioral signal.
+Cycle 38 adds 80 test-side attachments. Both real swap observers
+now verify ten unchanged tab, window and editor properties alongside
+their five original outcome checks. Three regression methods independently
+verify actual validator coverage; all existing test cases are retained.
 Cycle 36 rejects repeated decoded JSON object member names across all six
 structured analyzer formats, preserving unique members and their order.
 Cycle 35 reconciles every Pylint and BasedPyright diagnostic category

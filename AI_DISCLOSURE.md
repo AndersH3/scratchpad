@@ -2187,6 +2187,47 @@ invoked by the Linux CI workflow; the strict audit is expected to
 fail while its backlog remains. Native Qt6, Windows and the live
 Linux installer/autostart integration were not rerun in this cycle.
 
+## Cycle 38: native swap context and regression contracts (2027-01-02)
+
+Parent: `b423c28ad489719bbb10b50168336863e015800245df6f5e68f3ef7252315ffd`.
+
+Computer10 independently confirmed 251 passing tests and the expanded
+quality, contract, stub and shell gate results including ShellCheck
+0.10.0. ChatGPT (GPT-6.2) added observable native context evidence to
+each swap sequence, without changing application code. Consolidated
+the two test modules' regression methods into tests/test_swap_contracts.py
+and moved the actual sequence observers and shared evidence to
+tests/swap_context.py, retaining all prior method names and cases.
+The ten original outcome postconditions are preserved. The observer
+records live tab identity, order, active index, titles, inactive text
+and selection intervals, editor zoom, shortcut policy, topmost hint
+and undo collection. It checks five native prerequisites and ten
+snapshot output conditions. Both existing sequence observers each
+add ten independent context preservation contracts. Three real
+regression methods each add fifteen explicit validators of completed
+witness checks. Fifty new negative controls challenge the new
+postconditions; five positive native prerequisite checks run as well.
+The native cases exercise a nonempty inactive page, nonzero zooms,
+selection and a pinned window in both shortcut modes.
+
+All 1350 existing production decorator ASTs and 74 preexisting test
+attachments remain, with 80 new test attachments. Runtime introspection
+confirms six newly qualifying functions, each with fifteen contracts.
+There are 397 named functions, 89 qualifying, 308 unresolved shortfalls
+and 1504 direct attachments, with a remaining gap of 4604. The gap drops
+50 (1.07%), not 50%. The strict audit exits 1; no test exemption is created.
+All 252 final Qt5 offscreen tests pass in 58.627 seconds, compilation
+passes, all nine analyzers run on the complete 60-file Python scope,
+and all five shell scripts pass ShellCheck 0.12.0 and bash -n.
+The two type-declaration files are checked separately again.
+Four raw executable-Python findings, including two unapproved subprocess
+warnings, and the five Vulture declaration candidates remain.
+The owner-approved Qt naming exceptions are unchanged. The 50% lint
+reduction is not achieved. No Qt6, Windows, real compositor or live
+installer verification was performed; the tests observe native Qt flags,
+not actual cross-window stacking. The AI retained intermediate failures
+in the compressed validation evidence and reran the final fixed tree.
+
 ## External software and research
 
 The application relies on existing Python, Qt, PyQt, QScintilla, Scintilla,
@@ -2271,12 +2312,12 @@ included for context.
 | `.github/workflows/ubuntu-arm64.yml` | 2345 | `197550e74a80873435cb3813859818dae30bde27b7935d1b097590b3082265b7` | `6723f40a0713a16cdaf57c4d9b592bcf` |
 | `.github/workflows/windows.yml` | 3046 | `1a4833b7b8cc50a03242c6ea1d384050b409f5798fc65ab009bef43178d07f2f` | `a4954d97f32b45217d180ce827981ab5` |
 | `.gitignore` | 193 | `708ba7520b3a32e3bd16196fa543be6bd610a81e7b18a615b19650c04a5f903d` | `5e7656ea36f0710a2dfa6b105beefd7e` |
-| `CONTRACTS.md` | 56929 | `41016e495e3cf916b871b9137521519c7691ac76812f329841b34f81141a6622` | `3d5f65935e827c31d596e311cbf66c1a` |
+| `CONTRACTS.md` | 58852 | `2bd2c83529f52cf2c3d3ca0010fe0907bb740c6ff1e70bd5f78b3982ca61fbd3` | `6d6a7a8c5fcf9a068367301afa121a41` |
 | `CREDITS.md` | 7044 | `7989f586a62e35478eb06b3bfc2d69f0a047f9f0015523401af55ac702306a0a` | `ea03a6de1f2075f666b1c71a3e56ff1b` |
 | `LICENSE` | 34523 | `8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef` | `4ae09d45eac4aa08d013b5f2e01c67f6` |
-| `NOTES.md` | 65395 | `1f2e3280809d7cc8abb093ee6d7984eac183e9cec728a667a0497ccd153d6688` | `8c4d732cbd44931db5c3deb2372d3fbd` |
-| `README.md` | 44199 | `2f6879f02364978a61668c96dd4c20dfeae1ae173744c00620122f13401fcd87` | `049b4af2a8179da862a25d2b067f0088` |
-| `STATIC_ANALYSIS.md` | 129996 | `b2157a5385758017cc0380fda9cf5f785398cc57a53ee35af02002826230bbcf` | `2fcb646587dfad4c4dfa31f9f195801e` |
+| `NOTES.md` | 66572 | `0b893557b04104b2f7723c82302e2db83d9082e4c5435f440e7441805163307f` | `f66c8dd51ac1b2b2e832bf4e6800e6e7` |
+| `README.md` | 44507 | `73b810b60fbe4dc0be925d5b4a10d77920040f63b66f27be8ef072c0b807c869` | `d1f6d10c3ccab085bf3328f1bdfc6d48` |
+| `STATIC_ANALYSIS.md` | 132688 | `b65c242a7d4c92edf4c4a75faf4d9c5fa6926635168c6490d754d6c4f92a5d9d` | `f64acf856f8cd4744a234c69f89d0143` |
 | `assets/scratchpad-controls.png` | 44373 | `ceb908823cb2d09e59becd2680ac797e70a25f437c47bd431c12b22b71e6fc82` | `5a8c5cad552f12ed837f11bdf63a7861` |
 | `assets/scratchpad-zoom.png` | 35724 | `1d5b71965147f0e98c91ada42b766dd83d95b19097984968200f4a4d283573a7` | `9e7cb2145be6fd88406dd4df13b94bc4` |
 | `assets/scratchpad.png` | 96113 | `acbcc351849a0adbe834f832be446e1cad24020885645c4688c2f1e8b66ee518` | `72d47f595b3c83f2e7a87183b0b0ad9e` |
@@ -2340,7 +2381,6 @@ included for context.
 | `tests/test_deletion.py` | 14422 | `176973c3c8db0af08b28c179c6c246dfdd999f45c87f7ded9d9a80fd90b3577f` | `b01aaa6665b1d4b771a5b42a05baa014` |
 | `tests/test_editor_input.py` | 10776 | `1d5a194f6a745b7c8e0d87a340f003e19d827bc267b446b2c498249654f8462e` | `1d7300fad99c5466ac2a6a970d492a6f` |
 | `tests/test_json_evidence.py` | 9076 | `866564984832e818ffa7a0d9e376dad71cf76554405095038bd516b3b5d71e90` | `7f9f4737aa33f40f9e5eb9ffa4f9cf02` |
-| `tests/test_mixed_swaps.py` | 7290 | `4d0c13cbc66c93b33a8523154d0d400488b6941642f462964b6833a15663759c` | `aedd7092e5a67e348894e9e406ce684e` |
 | `tests/test_native_reads.py` | 5451 | `651f866f451413d106397d23640db884d8a04cf506b0a641e421be37e36628ea` | `207495beca5a53f9e3c07ec326ebe4c9` |
 | `tests/test_new_contracts.py` | 25711 | `d13f150fbdf46aa813e8a9519359948ab8060a5a4edb4e591669e1249d807b50` | `7835f17c764e2e733b616315bb3bf500` |
 | `tests/test_paste_contracts.py` | 5232 | `ef18c343c0455a1e30a8abdb24b66101bd06520f1f480681501ef55af250bf51` | `83cec3899e745fcdea6eae40f96dafb0` |
@@ -2351,7 +2391,8 @@ included for context.
 | `tests/test_scratchpad.py` | 25241 | `ec6e3e06589cc62eba30156c85ce4b5fd861cb627804f98ab21ad3482654470f` | `0479d3a303b894d3c6a24905ff1e887e` |
 | `tests/test_startup.py` | 8805 | `c37cac64275a6dcf0c8fd50fe48e24e9a17bc7e4c4f9b02651e300f28348ea9e` | `59dc036ceb3b9706dfa22148b8da5282` |
 | `tests/test_summary_evidence.py` | 9583 | `eeeda2f0fcd3dc6e268942d3835a8f43c76198940d4f9c47fd00f81010daad76` | `4e43451cfcf8bdfd6e41e477aea79195` |
-| `tests/test_swap_contracts.py` | 11352 | `49e7fe8774e7999458979f43616fa7366f3d2ce752550f728906afb77f92e851` | `3e17c6142734b74396bade2321692c75` |
+| `tests/swap_context.py` | 21294 | `0dfb5e889352a94df35ab59658da679daba94fdfb033e1eb5055efe0daea8bdf` | `8d4de5660e1c1c0cab7904617757c0a0` |
+| `tests/test_swap_contracts.py` | 32478 | `50ed32bae15ee772a2eafcebc9c4732b65181b3988225d8712234d312ad8f5c8` | `cdabec695230985d542ad78514aca99a` |
 | `tests/test_swap_scope.py` | 9608 | `f6bb8803a75a749d99d7f755cf26ccea6cd4e38341b901cdf9129c64f90829f8` | `c50e719330366b2a3b8510623bcf8ee6` |
 | `tests/test_tabs.py` | 21475 | `cc8b94131022cd130ada2e06f6c013ee64b967079cf26579f5702f6b2c36af5b` | `766d9865e1653a996c939757d0861f60` |
 | `tests/test_topmost.py` | 6721 | `d70d2edc1b1e492ee3c440331d90a1fabf9f7fbf3144b39abcd67d140e7e7670` | `8c2263ea17cbc8860501baad1e18eb2a` |
