@@ -179,6 +179,7 @@ class ZoomTests(WidgetTestCase):
             for check in introspection_api.get_contracts(change_zoom)
             if isinstance(check, Ensure)
         }
+        _ = checks.pop("zoom reset returns zero")
         self.assertEqual(set(checks), {message for message, _ in witnesses})
         for message, invalid in witnesses:
             with self.subTest(message=message):
@@ -187,6 +188,69 @@ class ZoomTests(WidgetTestCase):
                     validate_result(
                         checks[message], (self.editor, True), invalid
                     )
+
+    # A reset returns just the active page to its unchanged base font.
+    def test_reset_zoom_preserves_tabs_text_and_selection(self) -> None:
+        """Reset both positive and negative offsets with the mouse."""
+        data = "åbc中".encode() + b"\x00"
+        self.document(data, [(0, 2), (3, 4)])
+        first = self.editor
+        self.assertTrue(self.action("zoom_in"))
+        self.assertTrue(self.action("create_tab"))
+        second = self.editor
+        self.document(b"second")
+        self.assertTrue(self.action("zoom_out"))
+        self.window.tabs.setCurrentIndex(0)
+        self.clipboard.data = b"untouched"
+        button = self.window.buttons["zoom_reset"]
+        self.assertEqual(button.text(), "0")
+        self.assertIn("Reset", button.accessibleName())
+        self.assertIn("Reset", button.toolTip())
+        self.assertEqual(button.focusPolicy(), NO_FOCUS)
+        self.assertTrue(button.shortcut().isEmpty())
+        for offset in (MAX_ZOOM, MIN_ZOOM):
+            with self.subTest(offset=offset):
+                _ = first.SendScintilla(S.SCI_SETZOOM, offset)
+                MOUSE_CLICK(button, Qt.MouseButton.LeftButton)
+                self.app.processEvents()
+                self.assertEqual(first.SendScintilla(S.SCI_GETZOOM), 0)
+                self.assertEqual(second.SendScintilla(S.SCI_GETZOOM), -1)
+                self.assertEqual(first.contents(), data)
+                self.assertEqual(first.raw_ranges(), [(0, 2), (3, 4)])
+                self.assertEqual(self.clipboard.data, b"untouched")
+                self.assertTrue(first.hasFocus())
+        self.assertFalse(self.action("zoom_reset"))
+
+    # The mouse button remains available even when all shortcuts are off.
+    def test_reset_is_mouse_only_in_both_shortcut_modes(self) -> None:
+        """Typing zero never resets zoom; a mouse click always can."""
+        send = self.editor.SendScintilla
+        for enabled in (True, False):
+            self.window.set_shortcuts_enabled(enabled)
+            self.assertTrue(self.action("zoom_in"))
+            self.key(Key.Key_0, Mod.ControlModifier)
+            self.key(Key.Key_0)
+            self.assertEqual(send(S.SCI_GETZOOM), 1)
+            self.window.buttons["zoom_reset"].click()
+            self.assertEqual(send(S.SCI_GETZOOM), 0)
+        self.assertEqual(self.editor.contents(), b"00")
+
+    # Independently exercise reset-mode validation and the new postcondition.
+    def test_reset_contract_negative_witnesses(self) -> None:
+        """Reject a non-Boolean mode and a nonzero reset receipt."""
+        with self.assertRaisesRegex(deal.PreContractError, "reset mode"):
+            _ = change_zoom(self.editor, False, cast(bool, cast(object, 1)))
+        _ = change_zoom(self.editor, True)
+        receipt = change_zoom(self.editor, False, True)
+        check = next(
+            item for item in introspection_api.get_contracts(change_zoom)
+            if isinstance(item, Ensure)
+            and item.message == "zoom reset returns zero"
+        )
+        args = (self.editor, False, True)
+        validate_result(check, args, receipt)
+        with self.assertRaises(deal.PostContractError):
+            validate_result(check, args, replace(receipt, after=1))
 
     # Directly challenge the newly attached constructor default invariant.
     def test_default_zoom_contract(self) -> None:

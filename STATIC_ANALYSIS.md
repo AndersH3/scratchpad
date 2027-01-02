@@ -2106,3 +2106,62 @@ unchanged. Three additional regression methods bring the total to
 205 passing tests (12.619 seconds, Qt5 offscreen). All 28 targeted
 quality/process tests passed and compilation passed. Native Qt6,
 Windows and live desktop behavior were not retested.
+
+
+## Cycle 32: zoom reset and always-on-top controls (2027-01-02)
+
+Parent: `d5a871f48b431e29d5897f0acbc40914b4625031e0c23d3c5fe782c8c851083c`.
+
+Computer10 independently verified all 205 cycle 31 tests in 13.675
+seconds and reproduced the complete nine-analyzer counts. The owner
+requested two controls, so cycle 32 adds a native zero-offset reset
+and a checkable window stacking hint. The native window is separated
+from the compatibility entry point, and a new topmost test module brings
+the analysis scope from 49 to 51 Python paths. No old files were
+excluded; the original window methods remain in the analyzed scope.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Vulture | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Bandit | 2 | 2 | 0 | 2 | 1 | 0% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+No new analyzer findings survive. The aggregate unapproved count is
+unchanged, so the requested 50% reduction was not met. The combined
+gate exits 1. Pylint score: 9.997865983781477/10. Radon top-level
+distribution: 412 A, 51 B, no C-F. Bandit retains B404 (subprocess
+import at line 4) and B603 (shell-free subprocess.run at line 149),
+both low severity/high confidence and unapproved.
+
+The Bandit output-only invocation change is from -f json to -q -f json.
+The pinned tool's progress bar begins above 50 paths and was observed
+contaminating its JSON report. Quiet mode disables informational
+progress output but not the security rules or JSON results. A live
+regression compares regular and quiet JSON on both a clean file and
+one containing a known finding, retaining complete metrics, findings,
+errors and exit statuses. Apart from generated timestamps the results
+match. The final 51-file report retains both existing findings.
+No thresholds, rule selections, source exclusions or approvals changed.
+
+All 1198 parent direct decorator ASTs retain their order, including
+those on methods moved into the new window module. The existing step
+postcondition now applies to step mode; reset has its own postcondition.
+There are 24 additional direct attachments (1222 total, 71 of 73
+functions qualifying). The two eight-contract shortfalls are unchanged.
+The exact button-inventory regression was updated from 22 to 24
+controls, and the zoom negative-witness test continues to challenge all
+12 old postconditions alongside the new reset-specific witness.
+
+All 214 unit tests passed in 13.404 seconds under real Qt5 offscreen
+(nine additional tests: eight feature regressions and a live Bandit
+output-equivalence test). Compilation passed. The topmost tests verify
+the native flag in both widget and window handles, button state,
+document preservation, local focus, visibility and maximized state;
+actual compositor policy and reactivation, native Qt6 and Windows
+were not tested. Screenshot: assets/scratchpad-controls.png.

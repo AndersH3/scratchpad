@@ -249,6 +249,7 @@ def native_enum_member(
 NO_MODIFIER = native_enum_member(Mod, "NoModifier", 0)
 NO_FOCUS = native_enum_member(Qt.FocusPolicy, "NoFocus", 0)
 STRONG_FOCUS = native_enum_member(Qt.FocusPolicy, "StrongFocus")
+STAY_ON_TOP = native_enum_member(Qt.WindowType, "WindowStaysOnTopHint")
 
 if TYPE_CHECKING:
     ModifierFlags = Mod | QtCore.Qt.KeyboardModifiers

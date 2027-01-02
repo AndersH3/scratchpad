@@ -38,18 +38,18 @@ class ScratchpadControlsTests(WidgetTestCase):
 
     # Compare the expected toolbar layout and button inventory with the actual
     # widget.
-    def test_exactly_twenty_two_buttons(self) -> None:
+    def test_exactly_twenty_four_buttons(self) -> None:
         """Verify the new commands precede the existing editing tools."""
         self.assertEqual(
             list(self.window.buttons),
             [
                 "create_tab", "delete_tab", "clear_tab", "rename_tab",
                 "clear_clipboard", *(action[0] for action in ACTIONS),
-                "zoom_in", "zoom_out",
+                "zoom_in", "zoom_out", "zoom_reset", "always_on_top",
             ]
         )
         self.assertEqual(
-            len(self.window.findChildren(QtWidgets.QPushButton)), 22
+            len(self.window.findChildren(QtWidgets.QPushButton)), 24
         )
         self.assertEqual(
             sum(key is not None for _, _, key, _, _ in ACTIONS), 9

@@ -1031,3 +1031,42 @@ Neither B404 nor B603 is suppressed or approved. Replacing or hiding the
 necessary subprocess API purely to lower these generic security-review
 counts is not justified. The remaining two contract-count shortfalls
 are not padded.
+
+
+## Cycle 32: reset zoom and always on top
+
+Computer10 reproduced cycle 31 at d5a871f: 205 tests passed in
+13.675 seconds and the analyzer finding counts matched.
+Add the mouse-only 0 button next to + and - to set the active
+Scintilla view offset to zero while retaining its document,
+base font, selections and other view evidence. It reports no
+change if already zero; each inactive page keeps its offset.
+
+Add a checkable Always on Top: On/Off control. Toggle the actual
+Qt WindowStaysOnTopHint rather than relying on the check state.
+Reapply visibility, window state and normal geometry after flags
+change, preserve the local focus widget, and request activation
+only if the window was active before. Some window managers may
+ignore requested stacking, positioning or activation; offscreen
+Qt cannot reactivate a recreated platform window. The button
+is initially off, does not persist between launches and has no
+keyboard accelerator. Offscreen tests verify the widget and
+QWindow flags, remembered focus, normal geometry, hidden-window
+visibility, maximized state, and editor preservation.
+
+The new native window module separates its toolbar/tab/input
+responsibilities from the application entry point. The public
+Scratchpad class, start_application and main imports continue to
+work from scratchpad.py. The moved methods keep their decorator
+ASTs; the module-qualified audit names reflect their new location.
+A new screenshot is captured from the real Qt5 widget with sample
+text, both controls and the topmost flag switched on.
+
+
+With the two added Python paths the analyzed scope reaches 51 files,
+crossing the installed Bandit progress-display threshold of 50.
+Bandit's stdout progress bar otherwise contaminates its JSON report.
+Use the pinned CLI's quiet JSON mode for report formatting only.
+A live clean/dirty test compares ordinary and quiet JSON reports
+apart from timestamps, including metrics, complete finding records
+and native exit statuses. No security check or finding is suppressed.

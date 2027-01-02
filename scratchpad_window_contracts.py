@@ -11,7 +11,7 @@ from scratchpad_core import Range
 from scratchpad_key_helpers import ARROW_ACTIONS, INSERTABLE_TEXT
 from scratchpad_keys import ARROWS
 from scratchpad_native_contracts import within
-from scratchpad_qt import NO_FOCUS, QtCore, QtWidgets, S, sip
+from scratchpad_qt import NO_FOCUS, STAY_ON_TOP, QtCore, QtWidgets, S, sip
 from scratchpad_window_invariants import COMMANDS, delete_tab_enabled
 
 if TYPE_CHECKING:
@@ -470,5 +470,53 @@ WINDOW_SWAP_PREDICATES: tuple[
     # The selection snapshot must be the current native selected union.
     lambda _: (
         not _["selected"] or tuple(_["ranges"]) == tuple(_["editor"].ranges())
+    ),
+)
+
+
+# Topmost control predicates inspect the actual native flags and button.
+class _TopmostArgs(TypedDict):
+    """The window whose native stacking hint is toggled."""
+
+    self: WindowState
+
+
+TOPMOST_CHECKS: tuple[Callable[[_TopmostArgs], bool], ...] = (
+    # Only a top-level window owns the window-manager stacking hint.
+    lambda _: cast(QtWidgets.QWidget, _["self"]).isWindow(),
+    # The control belongs to the window; a foreign button is not accepted.
+    lambda _: cast(QtWidgets.QWidget, _["self"]).isAncestorOf(
+        _["self"].buttons["always_on_top"]
+    ),
+    # Native check state is supported rather than inferred from the label.
+    lambda _: _["self"].buttons["always_on_top"].isCheckable(),
+    # Toggle is usable in either shortcut mode.
+    lambda _: _["self"].buttons["always_on_top"].isEnabledTo(
+        cast(QtWidgets.QWidget, _["self"])
+    ),
+    # The button cannot take focus away from a native editor.
+    lambda _: _["self"].buttons["always_on_top"].focusPolicy() == NO_FOCUS,
+    # Native stacking changes must not be triggered by typing.
+    lambda _: _["self"].buttons["always_on_top"].shortcut().isEmpty(),
+    # Read back the actual requested native flag, not the old check state.
+    lambda _: _["self"].buttons["always_on_top"].isChecked() == bool(
+        cast(QtWidgets.QWidget, _["self"]).windowFlags() & STAY_ON_TOP
+    ),
+    # Visible text agrees with the native flag even when activation fails.
+    lambda _: _["self"].buttons["always_on_top"].text() == (
+        "Always on Top: On"
+        if bool(
+            cast(QtWidgets.QWidget, _["self"]).windowFlags() & STAY_ON_TOP
+        )
+        else "Always on Top: Off"
+    ),
+    # This is a toggle, never a repeated command while the mouse is held.
+    lambda _: not _["self"].buttons["always_on_top"].autoRepeat(),
+    # Keep a stable assistive-technology name even when the label changes.
+    lambda _: _["self"].buttons["always_on_top"].accessibleName()
+    == "Toggle always on top",
+    # A fresh scratchpad explicitly starts with the native flag off.
+    lambda _: not bool(
+        cast(QtWidgets.QWidget, _["self"]).windowFlags() & STAY_ON_TOP
     ),
 )

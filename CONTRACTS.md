@@ -2,7 +2,7 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 31 bounded analyzer execution, 2027-01-01)
+## Current contract policy (cycle 32 zoom reset and topmost control, 2027-01-02)
 
 The owner requests **15 or more meaningful, non-tautological,
 non-duplicate Deal contracts per executable named production and
@@ -22,9 +22,9 @@ Distinct expressions and labels do not prove semantic independence.
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 70 | 371 | 740 | 39 | 27 | 5 | 1182 |
+| 15+ target reached | 71 | 377 | 758 | 39 | 27 | 5 | 1206 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 72 | 377 | 746 | 41 | 28 | 6 | 1198 |
+| **Total** | 73 | 383 | 764 | 41 | 28 | 6 | 1222 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -178,22 +178,32 @@ All 1198 direct attachments and their order remain AST-identical; the
 72 executable named production/development functions, 70 qualifying
 functions, and two eight-contract shortfalls are unchanged.
 
+Cycle 32 adds the native window topmost toggle with 20 direct contracts,
+two constructor invariants for initial topmost state, and two zoom-reset
+contracts. The old zoom step predicate now applies to step mode, and the
+new reset postcondition requires offset zero. All 1198 existing direct
+decorator ASTs and their relative order are unchanged; existing window
+methods move to scratchpad_window.py with the public Scratchpad alias
+retained in scratchpad.py. The new total is 1222, with 71 of 73 functions
+meeting the target and neither existing shortfall padded.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| `scratchpad.Scratchpad.__init__` | 3 | 14 | 0 | 0 | 0 | 17 |
-| `scratchpad.Scratchpad._activate_tab` | 15 | 0 | 0 | 0 | 0 | 15 |
-| `scratchpad.Scratchpad._build_toolbar` | 4 | 13 | 0 | 0 | 0 | 17 |
-| `scratchpad.Scratchpad._configure_tabs` | 3 | 12 | 0 | 0 | 0 | 15 |
-| `scratchpad.Scratchpad._create_tab` | 3 | 12 | 0 | 0 | 0 | 15 |
-| `scratchpad.Scratchpad._delete_tab` | 3 | 12 | 0 | 0 | 0 | 15 |
-| `scratchpad.Scratchpad._perform` | 5 | 12 | 0 | 0 | 0 | 17 |
-| `scratchpad.Scratchpad._rename_tab` | 6 | 11 | 0 | 0 | 0 | 17 |
-| `scratchpad.Scratchpad.editor` | 6 | 9 | 0 | 0 | 0 | 15 |
-| `scratchpad.Scratchpad.perform` | 6 | 12 | 0 | 0 | 0 | 18 |
-| `scratchpad.Scratchpad.refresh_buttons` | 3 | 14 | 0 | 0 | 0 | 17 |
-| `scratchpad.Scratchpad.set_shortcuts_enabled` | 4 | 12 | 0 | 0 | 0 | 16 |
+| `scratchpad_window.Scratchpad.__init__` | 3 | 16 | 0 | 0 | 0 | 19 |
+| `scratchpad_window.Scratchpad._activate_tab` | 15 | 0 | 0 | 0 | 0 | 15 |
+| `scratchpad_window.Scratchpad._build_toolbar` | 4 | 13 | 0 | 0 | 0 | 17 |
+| `scratchpad_window.Scratchpad._configure_tabs` | 3 | 12 | 0 | 0 | 0 | 15 |
+| `scratchpad_window.Scratchpad._create_tab` | 3 | 12 | 0 | 0 | 0 | 15 |
+| `scratchpad_window.Scratchpad._delete_tab` | 3 | 12 | 0 | 0 | 0 | 15 |
+| `scratchpad_window.Scratchpad._perform` | 5 | 12 | 0 | 0 | 0 | 17 |
+| `scratchpad_window.Scratchpad._rename_tab` | 6 | 11 | 0 | 0 | 0 | 17 |
+| `scratchpad_window.Scratchpad.editor` | 6 | 9 | 0 | 0 | 0 | 15 |
+| `scratchpad_window.Scratchpad.perform` | 6 | 12 | 0 | 0 | 0 | 18 |
+| `scratchpad_window.Scratchpad.refresh_buttons` | 3 | 14 | 0 | 0 | 0 | 17 |
+| `scratchpad_window.Scratchpad.set_shortcuts_enabled` | 4 | 12 | 0 | 0 | 0 | 16 |
+| `scratchpad_window.Scratchpad._toggle_always_on_top` | 5 | 15 | 0 | 0 | 0 | 20 |
 | `scratchpad.start_application` | 5 | 13 | 1 | 0 | 0 | 19 |
 | `scratchpad_clipboard.clipboard_transfer` | 4 | 16 | 1 | 0 | 0 | 21 |
 | `scratchpad_clipboard.observe_clipboard` | 4 | 16 | 1 | 0 | 0 | 21 |
@@ -251,7 +261,7 @@ functions, and two eight-contract shortfalls are unchanged.
 | `scratchpad_transactions.perform_selection_action` | 11 | 4 | 0 | 0 | 0 | 15 |
 | `scratchpad_transactions.observe_swap_target` | 10 | 5 | 1 | 0 | 0 | 16 |
 | `scratchpad_transactions.swap` | 19 | 17 | 0 | 0 | 0 | 36 |
-| `scratchpad_zoom.change_zoom` | 4 | 12 | 0 | 0 | 0 | 16 |
+| `scratchpad_zoom.change_zoom` | 5 | 13 | 0 | 0 | 0 | 18 |
 
 ## Remaining shortfalls (15+ target not reached)
 
@@ -268,7 +278,7 @@ Further meaningful consolidation is preferable to invented restrictions.
 
 | Module | Named functions | 15+ | Below 15 | Contracts |
 |---|---:|---:|---:|---:|
-| `scratchpad` | 14 | 13 | 1 | 221 |
+| `scratchpad` | 2 | 1 | 1 | 27 |
 | `scratchpad_clipboard` | 3 | 3 | 0 | 60 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
@@ -285,8 +295,9 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_route_contracts` | 1 | 1 | 0 | 20 |
 | `scratchpad_specifications` | 4 | 4 | 0 | 61 |
 | `scratchpad_transactions` | 5 | 5 | 0 | 119 |
-| `scratchpad_zoom` | 1 | 1 | 0 | 16 |
-| **Total** | 72 | 70 | 2 | 1198 |
+| `scratchpad_window` | 13 | 13 | 0 | 216 |
+| `scratchpad_zoom` | 1 | 1 | 0 | 18 |
+| **Total** | 73 | 71 | 2 | 1222 |
 
 The audit covers every named executable function in the root-level
 production/development Python modules. Type-only declarations are
@@ -308,7 +319,7 @@ are not Python/source-comment artifacts.
 
 | File | Named functions or declarations | Predicate lambdas | Individual Deal decorators |
 |---|---:|---:|---:|
-| `scratchpad.py` | 14 | 1 | 221 |
+| `scratchpad.py` | 2 | 1 | 27 |
 | `scratchpad_clipboard.py` | 3 | 34 | 60 |
 | `scratchpad_compat.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.py` | 0 | 0 | 0 |
@@ -334,9 +345,10 @@ are not Python/source-comment artifacts.
 | `scratchpad_transactions.py` | 5 | 13 | 119 |
 | `scratchpad_types.py` | 0 | 0 | 0 |
 | `scratchpad_types.pyi` | 7 | 0 | 0 |
-| `scratchpad_window_contracts.py` | 0 | 60 | 0 |
+| `scratchpad_window.py` | 13 | 0 | 216 |
+| `scratchpad_window_contracts.py` | 0 | 71 | 0 |
 | `scratchpad_window_invariants.py` | 0 | 76 | 0 |
-| `scratchpad_zoom.py` | 1 | 14 | 16 |
+| `scratchpad_zoom.py` | 1 | 16 | 18 |
 | `tests/__init__.py` | 0 | 0 | 0 |
 | `tests/test_clipboard.py` | 22 | 0 | 0 |
 | `tests/test_contract_scope.py` | 17 | 0 | 0 |
@@ -348,21 +360,22 @@ are not Python/source-comment artifacts.
 | `tests/test_native_reads.py` | 6 | 0 | 0 |
 | `tests/test_new_contracts.py` | 19 | 0 | 0 |
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
-| `tests/test_process.py` | 5 | 0 | 0 |
+| `tests/test_process.py` | 8 | 0 | 0 |
 | `tests/test_qt_compat.py` | 13 | 0 | 0 |
-| `tests/test_quality.py` | 22 | 0 | 0 |
+| `tests/test_quality.py` | 23 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_startup.py` | 6 | 0 | 0 |
 | `tests/test_swap_contracts.py` | 8 | 5 | 5 |
 | `tests/test_swap_scope.py` | 8 | 0 | 0 |
 | `tests/test_tabs.py` | 24 | 0 | 0 |
+| `tests/test_topmost.py` | 5 | 0 | 0 |
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
-| `tests/test_zoom.py` | 7 | 0 | 0 |
+| `tests/test_zoom.py` | 10 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 343 | 881 | 1208 |
+| **Total** | 356 | 894 | 1232 |
 
 The source-comment inventory includes ten test-only Deal decorators;
-1198 direct contracts apply to production/development functions.
+1222 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 

@@ -5,17 +5,18 @@
 A minimal, memory-only graphical clipboard scratchpad using the native Scintilla
 editing widget through QScintilla. It is not a general-purpose text editor.
 
-The window has native tabs and exactly twenty-two buttons (four tab commands,
+The window has native tabs and exactly twenty-four buttons (four tab commands,
 a clear-clipboard command, ten editing commands, four arrow buttons,
-two text-size buttons and a shortcut toggle). Each tab is
+three text-size buttons, one always-on-top toggle and a shortcut toggle). Each tab is
 an independent memory-only text area supporting true disconnected selections.
 The application does not open or save documents, restore sessions, offer menus,
 or maintain undo history. Closing the window discards all tabs without a prompt.
 
-![Scratchpad with all twenty-two buttons, two tabs and enlarged text in the active tab](assets/scratchpad-zoom.png)
+![Scratchpad with 24 buttons, zoom reset and Always on Top switched on](assets/scratchpad-controls.png)
 
 Current screenshot captured from the actual Qt5 app in offscreen mode.
-The [previous owner-supplied screenshot](assets/scratchpad.png) is retained.
+The [previous zoom screenshot](assets/scratchpad-zoom.png) and
+[owner-supplied screenshot](assets/scratchpad.png) are retained.
 
 ## Run on Windows 11 (x64)
 
@@ -45,7 +46,7 @@ cloning it again. If setup detects the wrong architecture or interpreter,
 remove and recreate only the generated Windows virtual environment.
 
 The launcher starts the actual Windows Qt platform and keeps contracts
-enabled. The same twenty-two buttons, tabs, shortcuts, Unicode and clipboard
+enabled. The then-current twenty-two buttons, tabs, shortcuts, Unicode and clipboard
 operations are available. The application neither opens nor saves files.
 All editor contents remain volatile.
 
@@ -255,6 +256,8 @@ display is not cured by reinstalling the editor.
 | → | Right | Move the caret right. |
 | + | Mouse only | Increase the active tab’s text size by one native zoom step. |
 | - | Mouse only | Decrease the active tab’s text size by one native zoom step. |
+| 0 | Mouse only | Restore the active tab to the default native text size (zoom offset 0). |
+| Always on Top: On/Off | Mouse only | Toggle the window-wide native always-on-top hint. |
 
 ### Tabs
 
@@ -326,14 +329,22 @@ remain available when shortcuts are off; turning shortcuts back on restores
 physical arrow navigation and Shift+arrow selection.
 
 **Text size:** Click **+** or **-** beside the arrows to change the active
-tab’s displayed font by one point at a time. Each tab keeps its own native
+tab’s displayed font by one point at a time, or **0** to restore its default
+size in a single click. Each tab keeps its own native
 zoom offset; a new tab starts at the default scratchpad font size (offset 0).
 Scintilla’s native offsets range from -10 to +20 points; at a limit the
 button does nothing until the opposite direction is used. Very small text
 near the lower limit can be enlarged again with **+**. Zoom is view-only,
 leaves text, clipboard and selections intact, works with shortcuts off
 and is not persisted between sessions. No new keyboard shortcuts are
-introduced: ordinary + and - still type and Ctrl+plus/minus remain blocked.
+introduced: ordinary +, - and 0 still type and Ctrl+plus/minus/0 remain blocked.
+
+**Always on Top:** Click the window-wide toggle on the navigation row.
+It requests Qt’s native always-on-top window hint; the label and checked
+state show that requested flag. Click again to return to normal stacking.
+It starts off on every launch, preserves the tabs and their zoom, and works
+with shortcuts disabled. The window manager or compositor ultimately
+determines actual stacking, placement and activation.
 
 Ordinary typing, dedicated Home, End, Page Up/Down (including Shift), Tab, Enter,
 mouse selection, scrolling and native multiple selections remain available. Ctrl+drag selects additional ranges. Other application keyboard
@@ -414,7 +425,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 205 test methods, including real Qt/Scintilla integration,
+There are 214 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The frozen interval corpus in
@@ -482,14 +493,15 @@ platform. All 187 tests also passed under the pinned Qt 6 wheel stack
 on Linux in cycle 25. The cycle 26 expanded gate was tested with
 190 passing tests on native Qt5 offscreen; cycle 27 increased this to
 194 passing tests; cycle 28 increased this to 197, cycle 29 to 199,
-cycle 30 to 202, and cycle 31 to 205. Offscreen tests do not
+cycle 30 to 202, cycle 31 to 205, and cycle 32 to 214. Offscreen tests do not
 establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
 behavior.
 
 ## Source and history
 
-- `scratchpad.py`: native Qt tabbed window and toolbar.
+- `scratchpad.py`: application entry point and compatibility exports.
+- `scratchpad_window.py`: native Qt tabbed window, toolbar and dispatch.
 - `scratchpad_zoom.py`: contracted native zoom operation and transient view evidence.
 - `scratchpad_transactions.py`: tab-local clipboard and selection transactions
   with transient clipboard and native edit evidence.
@@ -642,11 +654,14 @@ source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the original binary screenshot is supplied by the project owner, and the
 current screenshot was captured from the running app. The scope regression
-audits **all 72 executable named production and development functions**:
-70 have at least fifteen contracts; two remain below the requested
-target. There are **1198 individually commented production/development
+audits **all 73 executable named production and development functions**:
+71 have at least fifteen contracts; two remain below the requested
+target. There are **1222 individually commented production/development
 Deal contracts**, plus ten explicit test-only postconditions (five for
 two whole swaps and five for the mixed selected/whole sequence).
+Cycle 32 adds the zoom reset and always-on-top controls, preserves all
+1198 prior direct decorator ASTs, and places the native window in its
+own module while retaining the historical Scratchpad import.
 Cycle 31 enforces the trusted development module roster independently
 of Deal and adds bounded analyzer execution with failure continuation.
 Cycle 30 identifies the exact first malformed report record/key and
@@ -691,6 +706,10 @@ Cycle 28 reduces Radon C-F findings from 7 to 3 and Vulture from
 102 to zero. Cycle 29 reduces Radon C-F findings from 3 to 1. Cycle 30 removes
 the remaining Radon C-F finding and replaces runtime random generation
 with all 300 original frozen cases plus all 1089 ordered endpoint pairs.
+Cycle 32 adds both requested controls with eight new feature regression
+tests and a Bandit output check.
+Bandit runs in JSON quiet mode to prevent its progress bar contaminating
+the structured report above 50 paths; the tests and findings are unchanged.
 Cycle 31 hardens the existing subprocess boundary without changing
 Bandit counts. The two remaining low-severity Bandit warnings remain
 unapproved; the pinned analyzer rules remain unchanged.

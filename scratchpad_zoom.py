@@ -1,5 +1,5 @@
 # Native zoom evidence and view-only transaction contracts.
-"""Specify one native Scintilla zoom step without copying document text."""
+"""Specify native Scintilla zoom changes without copying document text."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -57,6 +57,7 @@ class _ZoomInput(TypedDict):
 
     editor: S
     increase: bool
+    reset: bool
 
 
 class _ZoomArgs(_ZoomInput):
@@ -76,11 +77,21 @@ zoom_pre: Callable[[_ZoomInput], bool] = (
     lambda _: isinstance(cast(object, _["increase"]), bool)
 )
 
+zoom_reset_pre: Callable[[_ZoomInput], bool] = (
+    # Reset mode is an explicit Boolean, independent of direction.
+    lambda _: isinstance(cast(object, _["reset"]), bool)
+)
+
+zoom_reset_post: Callable[[_ZoomArgs], bool] = (
+    # A reset must return the actual default offset.
+    lambda _: not _["reset"] or _["result"].after == 0
+)
+
 ZOOM_POST: tuple[Callable[[_ZoomArgs], bool], ...] = (
     # Read back the offset rather than reporting an intended size.
     lambda _: _["result"].after == _["editor"].SendScintilla(S.SCI_GETZOOM),
     # One native step in the requested direction; no step at its bound.
-    lambda _: _["result"].after == (
+    lambda _: _["reset"] or _["result"].after == (
         _["result"].before
         + int(_["result"].before < MAX_ZOOM)
         if _["increase"] else _["result"].before
@@ -166,6 +177,10 @@ ZOOM_POST: tuple[Callable[[_ZoomArgs], bool], ...] = (
 @deal.ensure(ZOOM_POST[10], message="zoom preserves selection mode")
 # Native zoom is relative to the unchanged base font.
 @deal.ensure(ZOOM_POST[11], message="zoom preserves base font size")
+# Reset must return the default native offset.
+@deal.ensure(zoom_reset_post, message="zoom reset returns zero")
+# Reset mode is explicitly Boolean.
+@deal.pre(zoom_reset_pre, message="zoom reset mode is Boolean")
 # A Boolean specifies the direction explicitly.
 @deal.pre(zoom_pre, message="zoom direction is Boolean")
 # Prevent accesses from the wrong Qt thread.
@@ -177,8 +192,10 @@ ZOOM_POST: tuple[Callable[[_ZoomArgs], bool], ...] = (
 # Native widget calls require a GUI application.
 @deal.pre(native.APP_PRE[0], message='Qt application exists')
 # Delegate visual resizing entirely to Scintilla's view commands.
-def change_zoom(editor: S, increase: bool) -> ZoomReceipt:
-    """Move one native zoom step; collect transient view-only evidence."""
+def change_zoom(
+    editor: S, increase: bool, reset: bool = False,
+) -> ZoomReceipt:
+    """Move one native zoom step or reset; retain view-only evidence."""
     send = editor.SendScintilla
     previous = send(S.SCI_GETZOOM)
     document = ZoomDocumentState(
@@ -201,5 +218,8 @@ def change_zoom(editor: S, increase: bool) -> ZoomReceipt:
         send(S.SCI_GETSELECTIONMODE),
         send(S.SCI_STYLEGETSIZE, S.STYLE_DEFAULT),
     )
-    _ = send(S.SCI_ZOOMIN if increase else S.SCI_ZOOMOUT)
+    if reset:
+        _ = send(S.SCI_SETZOOM, 0)
+    else:
+        _ = send(S.SCI_ZOOMIN if increase else S.SCI_ZOOMOUT)
     return ZoomReceipt(previous, send(S.SCI_GETZOOM), document, view)

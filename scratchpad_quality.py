@@ -90,7 +90,9 @@ ANALYZERS = (
     ),
     Analyzer("radon", ("cc", "-s", "-j"), None, 0),
     Analyzer("vulture", (), None, 3),
-    Analyzer("bandit", ("-f", "json"), "results"),
+    # Bandit displays a progress bar on stdout above 50 paths. Its quiet
+    # option disables informational output, not the JSON results or rules.
+    Analyzer("bandit", ("-q", "-f", "json"), "results"),
     Analyzer("pyflakes", (), None),
 )
 

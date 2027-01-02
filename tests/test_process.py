@@ -1,6 +1,7 @@
 # Verify the shared shell-free Python process boundary and its Deal contracts.
 """Exercise the process receipt and challenge each input/output predicate."""
 
+import json
 import os
 import sys
 import unittest
@@ -21,7 +22,7 @@ from scratchpad_process import (
     ProcessTimeout,
     run_python_module,
 )
-from scratchpad_quality import ANALYZERS
+from scratchpad_quality import ANALYZERS, report_counts
 from tests.test_contracts import introspection_api, validate_result
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,6 +114,36 @@ class ProcessTests(unittest.TestCase):
             self.assertEqual(captured.exception.timeout, 3)
             self.assertIn(b"partial out", captured.exception.stdout or b"")
             self.assertIn(b"partial err", captured.exception.stderr or b"")
+
+    # Bandit's quiet mode must retain complete clean and nonempty JSON.
+    def test_bandit_quiet_keeps_reports_and_exit_status(self) -> None:
+        """The progress-output option must not suppress security findings."""
+        analyzer = next(tool for tool in ANALYZERS if tool.name == "bandit")
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "sample.py"
+            for code, expected in (("pass\n", 0), ("import subprocess\n", 1)):
+                _ = source.write_text(code, encoding="utf-8")
+                original = run_python_module(
+                    "bandit", ("-f", "json", source.name), root, timeout=30
+                )
+                quiet = run_python_module(
+                    "bandit", (*analyzer.args, source.name), root, timeout=30
+                )
+                self.assertEqual(quiet.returncode, original.returncode)
+                self.assertEqual(quiet.returncode, expected)
+                self.assertEqual(
+                    report_counts(analyzer, quiet.stdout, None), (expected, 0)
+                )
+                original_report = cast(dict[str, object], json.loads(
+                    original.stdout
+                ))
+                quiet_report = cast(
+                    dict[str, object], json.loads(quiet.stdout)
+                )
+                _ = original_report.pop("generated_at")
+                _ = quiet_report.pop("generated_at")
+                self.assertEqual(original_report, quiet_report)
 
     # Each malformed argument is rejected at the Deal boundary before the
     # process implementation can be called.

@@ -92,6 +92,8 @@ TOOLBAR_ACTIONS = (
     # View-only controls deliberately have no keyboard accelerators.
     ("zoom_in", "+", "Increase text size in current tab"),
     ("zoom_out", "-", "Decrease text size in current tab"),
+    ("zoom_reset", "0", "Reset text size in current tab"),
+    ("always_on_top", "Always on Top: Off", "Toggle always on top"),
 )
 
 
