@@ -2368,3 +2368,83 @@ the explicit non-Deal rejection path, all six structured formats, and
 continuation after a malformed report. The final Qt5 offscreen run
 passed all 249 tests in 45.985 seconds; compilation passed. Native
 Qt6, Windows and live desktop behavior were not retested.
+
+## Cycle 37: expanded source, test contracts and shell checks (2027-01-02)
+
+Parent: `47d08bb2b9ac59b11daab7e9e7c8679b22c3043bd669c0530d6ec545dd3a95d1`.
+
+Computer10 reproduced the parent: 249 tests passed in 27.009 seconds,
+the same nine counts and combined exit 1. Cycle 37 analyzes 60 recursively
+discovered project-authored .py files (one more than the parent);
+the complete file roster matched the checked-out Git index.
+
+| Tool | Parent raw (.py) | Current raw (.py) | Approved | Unapproved | Native exit |
+|---|---:|---:|---:|---:|---:|
+| Pylint | 1 | 1 | 1 | 0 | 16 |
+| Prospector | 0 | 0 | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 |
+| Ruff | 0 | 0 | 0 | 0 | 0 |
+| Flake8 | 1 | 1 | 1 | 0 | 1 |
+| Radon (CC C-F) | 0 | 0 | 0 | 0 | 0 |
+| Vulture | 0 | 0 | 0 | 0 | 0 |
+| Bandit | 2 | 2 | 0 | 2 | 1 |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 |
+
+The executable Python gate remains at exit 1. Four raw and two
+unapproved findings are unchanged; the requested 50% reduction was
+not achieved for this scope. Pylint score 9.998139188686267/10.
+The two generic subprocess warnings B404 and B603 remain unapproved.
+Radon reports 536 outer blocks across 56 paths: 475 A, 61 B, zero C-F.
+
+The owner expanded lint checks to all Python files. The two declaration
+stubs are passed to all nine analyzers in check-python-stubs.sh; Vulture
+receives all 62 Python/stub paths to avoid treating imported declarations
+as unused solely because their consumers are missing. Radon natively
+returns an empty object for .pyi input, so its exit 0 does not establish
+stub complexity coverage. Counts below are a same-scope baseline,
+not compared to the old executable-only gate:
+
+| Stub check | Parent raw | Current raw | Native exit |
+|---|---:|---:|---:|
+| Pylint | 0 | 0 | 0 |
+| Prospector | 0 | 0 | 0 |
+| BasedPyright | 0 | 0 | 0 |
+| Ruff | 3 | 0 | 0 |
+| Flake8 | 1 | 0 | 0 |
+| Radon | 0 | 0 | 0 |
+| Vulture (full project context) | 5 | 5 | 3 |
+| Bandit | 0 | 0 | 0 |
+| Pyflakes | 0 | 0 | 0 |
+
+The stub gate exits 1. Ruff and Flake8 findings fall to zero through
+type alias annotation, variance naming and line wrapping. Vulture
+still lists five unused declaration parameters (three predicate
+parameters and two property descriptor owner parameters), which
+are necessary signatures, not executable function bodies. No
+suppression or artificial use is introduced. The two .pyi files
+contain ten declaration-only signatures. The existing runtime
+source audit ensures their bodies remain ellipses.
+
+ShellCheck 0.12.0 found one SC2016 informational finding in the two
+parent shell files. Extract the deliberately separately expanded
+Bash program from the installation test so its contents are directly
+analyzed. All five current .sh paths pass ShellCheck and bash -n,
+100% reduction from one to zero ShellCheck findings. The checked
+scripts include both new development check scripts and the extracted
+autostart test helper.
+
+The strict all-function Deal gate exits 1: 395 named functions,
+83 at 15+, 312 shortfalls, 1424 direct attachments, and 4654 missing
+to the minimum. The comparable parent gap was 4684, so reduction
+is 0.64%, not 50%. Four test callables now qualify, including one
+actual test method; the new audit function also qualifies. All 249
+parent tests and 1335 parent production attachments remain (one
+scope predicate updated; 1334 decorator ASTs identical). Four old
+test methods change only the Deal exception import alias. All 251
+unit tests passed in 56.688 seconds, Qt5 offscreen. Compilation
+passed. The final stub verification was repeated after stub-only
+formatting edits; all .py files in the final behavioral and nine-tool
+run are unchanged. Combined BasedPyright over all 62 paths also passes
+with zero errors, warnings or notes. The native Qt6, Windows and full actual Linux
+installer/autostart integration were not rerun here. The Ubuntu CI
+has a new shell check step and a strict project contract check.

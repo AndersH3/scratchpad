@@ -1,6 +1,6 @@
 # Declare structural native interfaces for static type checking only.
 from collections.abc import Callable
-from typing import Protocol, TypeVar, overload
+from typing import Protocol, TypeAlias, TypeVar, overload
 
 from scratchpad_clipboard import ClipboardRequest, ClipboardResult
 from scratchpad_core import Range
@@ -13,7 +13,7 @@ __all__ = [
 
 
 # A clipboard backend distinguishes read, text write, and explicit clear.
-ClipboardAccess = Callable[[ClipboardRequest], ClipboardResult]
+ClipboardAccess: TypeAlias = Callable[[ClipboardRequest], ClipboardResult]
 
 
 class EditorState(Protocol):
@@ -54,21 +54,23 @@ class WindowState(TransactionWindow, Protocol):
 
 
 # Type the existing built-in property descriptor with its owner and read value.
-_Owner = TypeVar("_Owner", contravariant=True)
-_Value = TypeVar("_Value", covariant=True)
+_Owner_contra = TypeVar("_Owner_contra", contravariant=True)
+_Value_co = TypeVar("_Value_co", covariant=True)
 
 
-class ReadOnlyAccessor(Protocol[_Owner, _Value]):
-    """Read a library descriptor through an instance, not a new Python getter."""
+class ReadOnlyAccessor(Protocol[_Owner_contra, _Value_co]):
+    """Read a library descriptor rather than defining a new Python getter."""
 
     # Accessing a property through the class returns the descriptor itself.
     @overload
     # Class access preserves the actual property object.
-    def __get__(self, instance: None, owner: type[_Owner]) -> property: ...
+    def __get__(
+        self, instance: None, owner: type[_Owner_contra]
+    ) -> property: ...
 
     # Instance access returns the exact value produced by the library getter.
     @overload
     # Typed instance access preserves the stored value.
     def __get__(
-        self, instance: _Owner, owner: type[_Owner] | None = None
-    ) -> _Value: ...
+        self, instance: _Owner_contra, owner: type[_Owner_contra] | None = None
+    ) -> _Value_co: ...

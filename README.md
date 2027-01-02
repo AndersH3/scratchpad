@@ -426,7 +426,7 @@ separately without retaining cross-click document or clipboard history.
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 ```
 
-There are 249 test methods, including real Qt/Scintilla integration,
+There are 251 test methods, including real Qt/Scintilla integration,
 the original 118 negative predicate controls, the complete
 runtime/source inventory, direct validator and development-report checks,
 and a stub declaration audit. The frozen interval corpus in
@@ -494,7 +494,7 @@ platform. All 187 tests also passed under the pinned Qt 6 wheel stack
 on Linux in cycle 25. The cycle 26 expanded gate was tested with
 190 passing tests on native Qt5 offscreen; cycle 27 increased this to
 194 passing tests; cycle 28 increased this to 197, cycle 29 to 199,
-cycle 30 to 202, cycle 31 to 205, cycle 32 to 214, cycle 33 to 223, and cycle 34 to 232, cycle 35 to 239, and cycle 36 to 249. Offscreen tests
+cycle 30 to 202, cycle 31 to 205, cycle 32 to 214, cycle 33 to 223, and cycle 34 to 232, cycle 35 to 239, and cycle 36 to 249, and cycle 37 to 251. Offscreen tests
 do not
 establish native Windows or
 X11/Wayland clipboard persistence after exit or real desktop input-method
@@ -539,6 +539,8 @@ behavior.
   and grade evidence.
 - `scratchpad_summary.py`: independently reconciled Pylint and BasedPyright
   diagnostic-category vectors.
+- `scratchpad_contract_audit.py`: strict all-function Deal inventory,
+  including unit tests, duplicate checks and per-function deficits.
 - `scratchpad_json.py`: duplicate-member rejection at JSON decoding.
 - `scratchpad_report_values.py`: typed validation of JSON report values.
 - `scratchpad_diagnostics.py`: exact approved Qt diagnostic identity.
@@ -664,11 +666,15 @@ source, stubs, tests, configuration and documentation begin with a
 purpose comment. The standard AGPL-3.0 license remains unchanged;
 the original binary screenshot is supplied by the project owner, and the
 current screenshot was captured from the running app. The scope regression
-audits **all 80 executable named production and development functions**:
-78 have at least fifteen contracts; two remain below the requested
-target. There are **1335 individually commented production/development
-Deal contracts**, plus ten explicit test-only postconditions (five for
-two whole swaps and five for the mixed selected/whole sequence).
+audits all 81 executable named production and development functions:
+79 have at least fifteen contracts; two remain below the requested
+target. Cycle 37 extends the strict project audit to all 395 named
+functions in 60 Python files, including tests and nested callables.
+83 meet 15+; 312 remain below target, with a combined gap of 4654.
+There are 1424 direct Deal attachments (1350 production/development,
+74 in tests). The new strict audit exits nonzero until every named
+function reaches the minimum without repeated declarations or labels.
+The test suite remains a separate behavioral signal.
 Cycle 36 rejects repeated decoded JSON object member names across all six
 structured analyzer formats, preserving unique members and their order.
 Cycle 35 reconciles every Pylint and BasedPyright diagnostic category
@@ -704,13 +710,14 @@ standard-library descriptor, strengthens enum exception reasons and
 adds exact Cut/Copy evidence. Cycle 22 isolated native startup with
 19 direct contracts and added exact native Paste evidence.
 The legacy main() retains its integer exit-code API. All previously
-qualifying functions still meet the fifteen-contract target. The shortfalls are individually enumerated with
-their count and reason; no artificial padding is used to claim
-complete compliance.
-Type-only interface signatures live in stubs; tests and anonymous
-predicate specifications remain outside the executable audit under the
-owner's clarified policy. See [CONTRACTS.md](CONTRACTS.md) for the
-complete inventory and the limits of runtime checking.
+qualifying functions still meet the fifteen-contract target. The
+strict audit individually enumerates every remaining shortfall by
+source location and count; no artificial padding is used to claim
+complete compliance. Under the cycle 37 policy, test functions and
+helpers are inside the executable audit. Type-only signatures and
+anonymous predicate specifications remain declaration/specification
+source rather than executable named functions. See [CONTRACTS.md](CONTRACTS.md)
+for the inventory and limits of runtime checking.
 
 ## Static analysis
 
@@ -751,8 +758,30 @@ the expected Prospector tools and its effective Qt allow-list, and
 continues running later tools after a subprocess failure or a 600-second
 per-analyzer timeout. Timeout evidence is logged without interpreting
 an incomplete report, and the gate fails closed. The gate now
-includes every root-level Python source and every Python file directly
-under tests, regardless of filename prefix.
+recursively includes every authored .py file, including nested tests,
+except generated local environments, caches and build output. The two
+type-only .pyi files are checked separately with all nine tools; Vulture
+uses the full source context and Radon natively emits no blocks for
+.pyi declarations. Neither declaration-only signatures nor anonymous
+predicates are executable named functions.
+
+Cycle 37 also checks all repository .sh files with ShellCheck and
+`bash -n`. Install ShellCheck with the operating system package manager
+(for Debian/Ubuntu: `sudo apt-get install shellcheck`).
+
+Run all verification stages separately so a failing contract or lint
+gate cannot hide the remaining logs:
+
+```bash
+.venv/bin/python scratchpad_quality.py
+.venv/bin/python scratchpad_contract_audit.py
+bash check-python-stubs.sh .venv/bin/python
+bash check-shell.sh
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
+```
+
+A nonzero contract audit or stub gate is expected until the recorded
+shortfalls are resolved; it does not mean those checks were skipped.
 The owner confirmed cycle 16 on computer10 (6bdfade): all 130 tests passed
 in 7.631 seconds with raw counts 1/0/0/0/1 and zero actionable findings.
 The owner confirmed cycle 15 on computer10 (385d145): all 126 tests passed

@@ -31,16 +31,8 @@ cmp "$menu" "$login"
 
 # In a fresh virtual X server, discover only this user's login entry and
 # wait for the real installed Scratchpad window to become visible.
-view=$(xvfb-run -a bash -euo pipefail -c '
-    config_dir=$1; expected=$2; shift 2
-    "$@" dex --autostart --environment MATE --search-paths "$config_dir/autostart" >&2
-    window=$(timeout 25 xdotool search --sync --onlyvisible --name "^Scratchpad$")
-    pid=$(xdotool getwindowpid "$window")
-    # Match the complete archive argument before touching the launched process.
-    grep -Fxzq -- "$expected" "/proc/$pid/cmdline"
-    xdotool getwindowname "$window"
-    kill -TERM "$pid"
-' bash "$config" "$program" "${test_env[@]}")
+view=$(xvfb-run -a bash "$root/tests/check-linux-autostart.sh" \
+    "$config" "$program" "${test_env[@]}")
 test "$view" = Scratchpad
 
 # Removing the per-user files is repeatable and leaves a neighboring file.

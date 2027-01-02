@@ -14,7 +14,6 @@ import json
 import re
 import sys
 from collections.abc import Callable
-from itertools import chain
 from operator import is_
 from pathlib import Path
 from typing import NamedTuple, TypedDict, cast
@@ -51,6 +50,13 @@ __all__ = [
 ]
 
 ROOT = Path(__file__).resolve().parent
+
+# Generated environments and caches are not project-authored Python source.
+# Keep the list aligned with the repository's generated-artifact policy.
+GENERATED_DIRECTORIES = frozenset({
+    ".git", ".venv", ".venv-windows", "__pycache__", ".pytest_cache",
+    ".ruff_cache", "build-windows", "dist-windows",
+})
 
 # Bound direct child execution without imposing a short analyzer deadline.
 ANALYZER_TIMEOUT_SECONDS = 600
@@ -123,9 +129,10 @@ _ANALYSIS_FILES_CHECKS: tuple[Callable[[_AnalysisFilesSpec], bool], ...] = (
     lambda _: _["result"] == sorted(_["result"]),
     # Every source is listed only once.
     lambda _: len(_["result"]) == len(set(_["result"])),
-    # All returned paths belong to the root or tests directory.
+    # No returned file belongs to generated environments or caches.
     lambda _: all(
-        Path(p).parent in (Path("."), Path("tests")) for p in _["result"]
+        not GENERATED_DIRECTORIES.intersection(Path(p).parts)
+        for p in _["result"]
     ),
     # Returned entries identify regular files.
     lambda _: all((ROOT / path).is_file() for path in _["result"]),
@@ -190,10 +197,9 @@ _ANALYSIS_FILES_CHECKS: tuple[Callable[[_AnalysisFilesSpec], bool], ...] = (
 )
 # Read filesystem names only; do not write files or launch tools.
 @deal.has("read", "global")
-# All returned paths belong to the root or tests directory.
+# Do not inspect generated dependency trees or build output as project code.
 @deal.ensure(
-    _ANALYSIS_FILES_CHECKS[5],
-    message="all returned paths belong to the root or tests directory",
+    _ANALYSIS_FILES_CHECKS[5], message="no generated source directories"
 )
 # Every source is listed only once.
 @deal.ensure(
@@ -227,11 +233,14 @@ _ANALYSIS_FILES_CHECKS: tuple[Callable[[_AnalysisFilesSpec], bool], ...] = (
 # Derive the deterministic source and test analysis scope from the repository.
 def analysis_files() -> list[str]:
     """List the complete, deterministic source and test scope."""
-    files = sorted(
-        str(p.relative_to(ROOT))
-        for p in chain(ROOT.glob("*.py"), ROOT.glob("tests/*.py"))
-        if p.is_file()
-    )
+    files: list[str] = []
+    for directory, subdirs, names in ROOT.walk():
+        subdirs[:] = sorted(set(subdirs) - GENERATED_DIRECTORIES)
+        files.extend(
+            str((directory / name).relative_to(ROOT))
+            for name in names if name.endswith(".py")
+        )
+    files.sort()
     resolved = [(ROOT / path).resolve() for path in files]
     # Do not silently drop aliases or external targets: fail closed instead.
     root = ROOT.resolve()

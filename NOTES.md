@@ -1137,3 +1137,30 @@ continuation through all nine tools. No analyzer selection, threshold
 or approval changes. This does not implement a complete stricter JSON
 dialect: non-finite values in unused fields and excessively nested
 reports remain separate validation concerns.
+
+## Cycle 37: project-wide test contracts and shell verification
+
+Computer10 reproduced cycle 36 at 47d08bb: all 249 tests passed in
+27.009 seconds with the same nine raw counts and gate exit 1.
+The owner expanded the fifteen-contract requirement explicitly to the
+test suite and requested ShellCheck plus Bash syntax checks of every
+shell script. Do not grandfather the prior test-side exemption.
+The same-scope parent inventory had 392 named functions, 78 qualified,
+314 shortfalls and 4684 missing direct attachments. Cycle 37 observes
+395 functions, 83 qualifying and 4654 missing, including 310 test-side
+and two original production shortfalls. Keep the strict audit red until
+these are resolved; do not invent predicates merely to raise counts.
+A source inventory is evidence of direct declarations, not mathematical
+proof of independence. The runtime audit confirms the five newly
+qualified functions (one audit function, three fixtures and one test).
+
+Recursively discover project-authored .py files, pruning generated
+environment/cache/build directories. The two .pyi files contain ten
+type-only signatures, not executable named functions. Check both with
+all nine tools separately; run Vulture with actual consumers present.
+Correct three Ruff stub findings and one Flake8 line-length finding.
+Five Vulture declaration-only candidates remain visible; Radon ignores
+.pyi files natively. Extract the installation test's inner Bash program
+into its own script; check all five .sh paths with both ShellCheck and
+bash -n. The Linux CI now runs the shell gate and strict contract audit
+(the latter intentionally fails until all shortfalls are resolved).

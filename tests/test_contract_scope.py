@@ -20,6 +20,7 @@ import deal
 from deal.introspection import Ensure
 
 from scratchpad import Editor, Key, QtWidgets
+from scratchpad_contract_audit import contract_rows
 from scratchpad_core import merge_ranges
 from scratchpad_keys import enum_value
 from scratchpad_quality import analysis_files
@@ -60,6 +61,7 @@ FIFTEEN = frozenset(
         "scratchpad_clipboard.observe_clipboard",
         "scratchpad_clipboard.clipboard_transfer",
         "scratchpad_clipboard.verified_text_write",
+        "scratchpad_contract_audit.contract_rows",
         "scratchpad_core.complement",
         "scratchpad_core.merge_ranges",
         "scratchpad_core.normalize",
@@ -241,6 +243,31 @@ class ContractScopeTests(unittest.TestCase):
                 with self.subTest(file=path.name, function=node.name):
                     self.assertEqual(len(expressions), len(set(expressions)))
                     self.assertEqual(len(messages), len(set(messages)))
+
+    # Include test methods, nested callables and duplicate attachments.
+    def test_project_contract_inventory(self) -> None:
+        """A repeated decorator cannot satisfy the expanded minimum."""
+        tree = ast.parse(dedent("""
+            class Test:
+                @deal.pre(condition)
+                @deal.pre(condition)
+                @deal.ensure(other, message="same")
+                @deal.ensure(third, message="same")
+                def test_one(self):
+                    async def nested():
+                        pass
+            def helper():
+                pass
+        """))
+        first, nested, helper = contract_rows(tree)
+        self.assertEqual(
+            [(row.name, row.missing) for row in (first, nested, helper)],
+            [("test_one", 12), ("nested", 15), ("helper", 15)],
+        )
+        self.assertEqual(len(first.expressions), 4)
+        self.assertEqual(len(set(first.expressions)), 3)
+        self.assertEqual(len(set(first.labels)), 1)
+        self.assertEqual(contract_rows(ast.parse("")), ())
 
     # Challenge actual new union-snapshot contract with a fabricated gap.
     def test_merge_rejects_fabricated_source_coverage(self) -> None:

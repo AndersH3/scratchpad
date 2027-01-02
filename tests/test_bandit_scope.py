@@ -4,13 +4,16 @@
 import io
 import json
 import unittest
+from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from typing import TypedDict, cast
 from unittest.mock import patch
 
-import deal
+import deal as runtime_deal
 from deal.introspection import Ensure
 
+import scratchpad_contracts as deal
 from scratchpad_bandit import bandit_evidence, bandit_metrics
 from scratchpad_process import ProcessResult
 from scratchpad_quality import ANALYZERS, run_analyzer
@@ -20,6 +23,108 @@ from tests.test_contracts import introspection_api, validate_result
 FILES = ("scratchpad.py", str(Path("tests") / "test_quality.py"))
 
 
+class _BanditFixtureSpec(TypedDict):
+    """Requested clean/dirty fixture and the independent emitted report."""
+
+    dirty: bool
+    result: dict[str, object]
+
+
+_BANDIT_FIXTURE: tuple[Callable[[_BanditFixtureSpec], bool], ...] = (
+    # Select the clean or dirty fixture with an actual Boolean.
+    lambda _: isinstance(cast(object, _["dirty"]), bool),
+    # A complete fixture has the exact three top-level sections.
+    lambda _: set(_["result"]) == {"errors", "results", "metrics"},
+    # Neither fixture models analyzer execution errors.
+    lambda _: _["result"]["errors"] == [],
+    # The dirty case has two findings; the clean case has none.
+    lambda _: len(cast(list[object], _["result"]["results"]))
+    == (2 if _["dirty"] else 0),
+    # Findings carry the exact source identities and classifications.
+    lambda _: _["result"]["results"] == ([
+        {"filename": str(Path(FILES[0])), "test_id": "B404",
+         "issue_severity": "LOW", "issue_confidence": "HIGH"},
+        {"filename": str(Path(FILES[1])), "test_id": "B603",
+         "issue_severity": "HIGH", "issue_confidence": "MEDIUM"},
+    ] if _["dirty"] else []),
+    # Include precisely both source paths and the aggregate row.
+    lambda _: set(cast(dict[str, object], _["result"]["metrics"]))
+    == {str(Path(path)) for path in FILES} | {"_totals"},
+    # Independent per-file rows must not alias each other.
+    lambda _: cast(dict[str, object], _["result"]["metrics"])[str(
+        Path(FILES[0])
+    )] is not cast(dict[str, object], _["result"]["metrics"])[str(
+        Path(FILES[1])
+    )],
+    # Both files have an independently specified five-line fixture.
+    lambda _: all(cast(dict[str, dict[str, int]], _["result"]["metrics"])[
+        str(Path(path))
+    ]["loc"] == 5 for path in FILES),
+    # The first file contains the low-severity finding only when dirty.
+    lambda _: cast(dict[str, dict[str, int]], _["result"]["metrics"])[
+        str(Path(FILES[0]))
+    ]["SEVERITY.LOW"] == int(_["dirty"]),
+    # The second file contains the high-severity finding only when dirty.
+    lambda _: cast(dict[str, dict[str, int]], _["result"]["metrics"])[
+        str(Path(FILES[1]))
+    ]["SEVERITY.HIGH"] == int(_["dirty"]),
+    # The first finding carries high confidence.
+    lambda _: cast(dict[str, dict[str, int]], _["result"]["metrics"])[
+        str(Path(FILES[0]))
+    ]["CONFIDENCE.HIGH"] == int(_["dirty"]),
+    # The second finding carries medium confidence.
+    lambda _: cast(dict[str, dict[str, int]], _["result"]["metrics"])[
+        str(Path(FILES[1]))
+    ]["CONFIDENCE.MEDIUM"] == int(_["dirty"]),
+    # No fixture row claims that a check was suppressed.
+    lambda _: all(row["nosec"] == 0 for row in cast(
+        dict[str, dict[str, int]], _["result"]["metrics"]
+    ).values()),
+    # No fixture row claims that a test was skipped.
+    lambda _: all(row["skipped_tests"] == 0 for row in cast(
+        dict[str, dict[str, int]], _["result"]["metrics"]
+    ).values()),
+    # Reconcile every aggregate metric with both independent source rows.
+    lambda _: all(value == sum(cast(
+        dict[str, dict[str, int]], _["result"]["metrics"]
+    )[str(Path(path))][key] for path in FILES)
+        for key, value in cast(dict[str, dict[str, int]],
+                               _["result"]["metrics"])["_totals"].items()),
+)
+
+
+# Construct deterministic independent fixture data.
+@deal.has()
+# Every aggregate counter must agree with the individual source rows.
+@deal.ensure(_BANDIT_FIXTURE[14], message="fixture aggregate metrics")
+# Do not manufacture skipped tests.
+@deal.ensure(_BANDIT_FIXTURE[13], message="fixture no skipped tests")
+# Do not manufacture suppressed checks.
+@deal.ensure(_BANDIT_FIXTURE[12], message="fixture no suppressed checks")
+# The second file's confidence count is independently specified.
+@deal.ensure(_BANDIT_FIXTURE[11], message="fixture second confidence")
+# The first file's confidence count is independently specified.
+@deal.ensure(_BANDIT_FIXTURE[10], message="fixture first confidence")
+# The second file's severity count is independently specified.
+@deal.ensure(_BANDIT_FIXTURE[9], message="fixture second severity")
+# The first file's severity count is independently specified.
+@deal.ensure(_BANDIT_FIXTURE[8], message="fixture first severity")
+# Both source lengths are fixed by the fixture.
+@deal.ensure(_BANDIT_FIXTURE[7], message="fixture per-file line counts")
+# Source metrics must be independently mutable.
+@deal.ensure(_BANDIT_FIXTURE[6], message="fixture independent metrics")
+# Report exact source coverage.
+@deal.ensure(_BANDIT_FIXTURE[5], message="fixture exact file scope")
+# Preserve the two independent diagnostic identities.
+@deal.ensure(_BANDIT_FIXTURE[4], message="fixture diagnostic identities")
+# The input selects the diagnostic count.
+@deal.ensure(_BANDIT_FIXTURE[3], message="fixture finding count")
+# Return a complete execution with no errors.
+@deal.ensure(_BANDIT_FIXTURE[2], message="fixture no execution errors")
+# Retain the complete report sections.
+@deal.ensure(_BANDIT_FIXTURE[1], message="fixture report sections")
+# The clean/dirty selector is Boolean.
+@deal.pre(_BANDIT_FIXTURE[0], message="fixture Boolean selector")
 # Build a separate fixture from the pinned report schema, not the predicates.
 def sample_report(dirty: bool = True) -> dict[str, object]:
     """Two distinct Python files, optional findings and truthful metrics."""
@@ -216,7 +321,7 @@ class BanditScopeTests(unittest.TestCase):
         for name, bad in cases:
             with self.subTest(name=name):
                 validate_result(checks[name], (metrics, FILES), receipt)
-                with self.assertRaises(deal.PostContractError):
+                with self.assertRaises(runtime_deal.PostContractError):
                     validate_result(checks[name], (metrics, FILES), bad)
 
     # Diagnosis counts and report errors must be independent evidence.
@@ -269,10 +374,10 @@ class BanditScopeTests(unittest.TestCase):
         for name, bad in cases:
             with self.subTest(name=name):
                 validate_result(checks[name], (report, FILES), receipt)
-                with self.assertRaises(deal.PostContractError):
+                with self.assertRaises(runtime_deal.PostContractError):
                     validate_result(checks[name], (report, FILES), bad)
         check = checks["Bandit evidence has no errors"]
         validate_result(check, (report, FILES), receipt)
         changed = {**report, "errors": [{"reason": "parse error"}]}
-        with self.assertRaises(deal.PostContractError):
+        with self.assertRaises(runtime_deal.PostContractError):
             validate_result(check, (changed, FILES), receipt)

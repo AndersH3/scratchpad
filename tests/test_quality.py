@@ -7,15 +7,18 @@ import io
 import json
 import re
 import unittest
+from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
+from operator import is_
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import cast
+from typing import TypedDict, cast
 from unittest.mock import patch
 
-import deal
+import deal as runtime_deal
 from deal.introspection import Ensure
 
+import scratchpad_contracts as deal
 from scratchpad_process import ProcessResult, ProcessTimeout
 from scratchpad_quality import (
     ANALYZER_TIMEOUT_SECONDS,
@@ -55,6 +58,99 @@ def pylint_callback(line: int) -> dict[str, object]:
     }
 
 
+class _RadonFixtureSpec(TypedDict):
+    """The independently generated Radon fixture and requested source list."""
+
+    files: list[str]
+    result: dict[str, object]
+
+
+_RADON_FIXTURE: tuple[Callable[[_RadonFixtureSpec], bool], ...] = (
+    # Source paths come in a reusable list.
+    lambda _: isinstance(cast(object, _["files"]), list),
+    # Each requested source is an ordinary textual Python argument.
+    lambda _: all(isinstance(cast(object, path), str)
+                  and Path(path).suffix == ".py" for path in _["files"]),
+    # Fixtures must not read outside the project.
+    lambda _: all(not Path(path).is_absolute() and ".." not in Path(path).parts
+                  for path in _["files"]),
+    # Repeated arguments cannot manufacture additional scope.
+    lambda _: len(_["files"]) == len(set(_["files"])),
+    # No unrelated file may appear in the fixture.
+    lambda _: set(_["result"]) <= set(_["files"]),
+    # Native Radon omits paths with no outer blocks.
+    lambda _: all(isinstance(group, list) and bool(cast(list[object], group))
+                  for group in _["result"].values()),
+    # Each source block is an object with the actual report fields.
+    lambda _: all(set(block) == {
+        "type", "name", "lineno", "col_offset", "rank", "complexity"
+    } for group in _["result"].values()
+        for block in cast(list[dict[str, object]], group)),
+    # All fixture block identities have supported categories.
+    lambda _: all(block["type"] in ("function", "class", "method")
+                  for group in _["result"].values()
+                  for block in cast(list[dict[str, object]], group)),
+    # The test fixture always represents low-complexity A blocks.
+    lambda _: all(block["rank"] == "A" for group in _["result"].values()
+                  for block in cast(list[dict[str, object]], group)),
+    # The independent clean numerical complexity is exactly one.
+    lambda _: all(is_(type(block["complexity"]), int)
+                  and block["complexity"] == 1
+                  for group in _["result"].values()
+                  for block in cast(list[dict[str, object]], group)),
+    # Block names are actual Python identifiers.
+    lambda _: all(isinstance(block["name"], str)
+                  and block["name"].isidentifier()
+                  for group in _["result"].values()
+                  for block in cast(list[dict[str, object]], group)),
+    # Source locations use positive one-based line numbers.
+    lambda _: all(isinstance(block["lineno"], int) and block["lineno"] > 0
+                  for group in _["result"].values()
+                  for block in cast(list[dict[str, object]], group)),
+    # Source columns use nonnegative zero-based offsets.
+    lambda _: all(isinstance(block["col_offset"], int)
+                  and block["col_offset"] >= 0
+                  for group in _["result"].values()
+                  for block in cast(list[dict[str, object]], group)),
+    # Every outer block occurs once rather than being copied under its class.
+    lambda _: all(len({
+        (block["name"], block["lineno"], block["col_offset"], block["type"])
+        for block in cast(list[dict[str, object]], group)
+    }) == len(cast(list[object], group))
+        for group in _["result"].values()),
+)
+
+
+# The fixture independently reads and parses actual source files.
+@deal.has("read", "import")
+# No class-method duplicate may inflate the fixture's scope.
+@deal.ensure(_RADON_FIXTURE[13], message="fixture unique outer identities")
+# Columns are zero-based and nonnegative.
+@deal.ensure(_RADON_FIXTURE[12], message="fixture source columns")
+# Lines are one-based and positive.
+@deal.ensure(_RADON_FIXTURE[11], message="fixture source lines")
+# Actual block names are Python identifiers.
+@deal.ensure(_RADON_FIXTURE[10], message="fixture block names")
+# The clean fixture uses exact unit complexity.
+@deal.ensure(_RADON_FIXTURE[9], message="fixture clean numerical complexity")
+# The clean fixture uses grade A.
+@deal.ensure(_RADON_FIXTURE[8], message="fixture clean rank")
+# Outer block kind is one of the supported categories.
+@deal.ensure(_RADON_FIXTURE[7], message="fixture supported block kinds")
+# Report every required field for each source block.
+@deal.ensure(_RADON_FIXTURE[6], message="fixture block field schema")
+# No empty source block groups are emitted.
+@deal.ensure(_RADON_FIXTURE[5], message="fixture nonempty block groups")
+# Do not invent unrelated source paths.
+@deal.ensure(_RADON_FIXTURE[4], message="fixture requested source paths")
+# Reject repeated source arguments.
+@deal.pre(_RADON_FIXTURE[3], message="fixture unique source arguments")
+# Only project-local paths are allowed.
+@deal.pre(_RADON_FIXTURE[2], message="fixture project relative sources")
+# Require textual Python source arguments.
+@deal.pre(_RADON_FIXTURE[1], message="fixture Python source arguments")
+# The source sequence is reusable.
+@deal.pre(_RADON_FIXTURE[0], message="fixture ordered source list")
 # Build a clean fixture from the project's directly declared outer blocks.
 def radon_fixture(files: list[str]) -> dict[str, object]:
     """Use AST declarations, independently of the report validator."""
@@ -87,6 +183,112 @@ def radon_fixture(files: list[str]) -> dict[str, object]:
     return report
 
 
+class _ReportFixtureSpec(TypedDict):
+    """Inputs and the independent fixture's nine native output streams."""
+
+    pylint_records: list[dict[str, object]]
+    flake8: str
+    result: tuple[str, ...]
+
+
+_REPORT_FIXTURE: tuple[Callable[[_ReportFixtureSpec], bool], ...] = (
+    # Diagnostic fixtures must retain their original ordered records.
+    lambda _: isinstance(cast(object, _["pylint_records"]), list),
+    # Every Pylint record is an object, not an arbitrary scalar.
+    lambda _: all(isinstance(cast(object, item), dict)
+                  for item in _["pylint_records"]),
+    # Flake8 is supplied as native diagnostic text.
+    lambda _: isinstance(cast(object, _["flake8"]), str),
+    # All nine analyzers have one distinct output slot.
+    lambda _: len(_["result"]) == 9,
+    # Preserve the actual raw Pylint diagnostic objects.
+    lambda _: cast(dict[str, object], json.loads(
+        _["result"][0]
+    ))["messages"] == _["pylint_records"],
+    # Pylint's fixture describes the original convention count.
+    lambda _: cast(dict[str, dict[str, dict[str, int]]], json.loads(
+        _["result"][0]
+    ))["statistics"]["messageTypeCount"]["convention"]
+    == len(_["pylint_records"]),
+    # Preserve the deliberately larger Pylint module tally.
+    lambda _: cast(dict[str, dict[str, int]], json.loads(
+        _["result"][0]
+    ))["statistics"]["modulesLinted"] == len(analysis_files()) + 2,
+    # Prospector's diagnostic array is empty.
+    lambda _: cast(dict[str, object], json.loads(
+        _["result"][1]
+    ))["messages"] == [],
+    # Prospector reports every configured component in its fixture.
+    lambda _: cast(dict[str, dict[str, object]], json.loads(
+        _["result"][1]
+    ))["summary"]["tools"] == [
+        "dodgy", "mccabe", "profile-validator",
+        "pycodestyle", "pyflakes", "pylint",
+    ],
+    # BasedPyright includes zero diagnostics and the actual source tally.
+    lambda _: cast(dict[str, object], json.loads(_["result"][2])) == {
+        "generalDiagnostics": [],
+        "summary": {"filesAnalyzed": len(analysis_files()), "errorCount": 0,
+                    "warningCount": 0, "informationCount": 0},
+    },
+    # Ruff has its native empty list.
+    lambda _: _["result"][3] == "[]",
+    # Flake8 must preserve the exact supplied text.
+    lambda _: _["result"][4] == _["flake8"],
+    # Preserve the independent Radon fixture for the full source scope.
+    lambda _: cast(object, json.loads(_["result"][5]))
+    == radon_fixture(analysis_files()),
+    # Vulture emits no text for a clean report.
+    lambda _: _["result"][6] == "",
+    # Bandit includes exactly one metrics object for every source and total.
+    lambda _: set(cast(dict[str, dict[str, object]], json.loads(
+        _["result"][7]
+    ))["metrics"]) == set(analysis_files()) | {"_totals"},
+    # Bandit has no errors or findings in the clean fixture.
+    lambda _: cast(dict[str, object], json.loads(_["result"][7]))["errors"]
+    == [] and cast(dict[str, object], json.loads(_["result"][7]))["results"]
+    == [],
+    # Pyflakes emits no text for a clean report.
+    lambda _: _["result"][8] == "",
+)
+
+
+# The Radon fixture and scope inventory read project sources.
+@deal.has("global", "read", "import")
+# Preserve the native clean Pyflakes output.
+@deal.ensure(_REPORT_FIXTURE[16], message="clean Pyflakes fixture")
+# Preserve Bandit's clean findings and error lists.
+@deal.ensure(_REPORT_FIXTURE[15], message="clean Bandit results and errors")
+# Require exact Bandit file scope.
+@deal.ensure(_REPORT_FIXTURE[14], message="complete Bandit metrics scope")
+# Preserve clean Vulture output.
+@deal.ensure(_REPORT_FIXTURE[13], message="clean Vulture fixture")
+# Radon reflects actual source outer declarations.
+@deal.ensure(_REPORT_FIXTURE[12], message="complete Radon fixture")
+# Preserve Flake8 diagnostic text.
+@deal.ensure(_REPORT_FIXTURE[11], message="observed Flake8 text")
+# Ruff uses an empty array.
+@deal.ensure(_REPORT_FIXTURE[10], message="clean Ruff fixture")
+# BasedPyright includes its independent clean summary.
+@deal.ensure(_REPORT_FIXTURE[9], message="complete BasedPyright fixture")
+# Every Prospector component is represented.
+@deal.ensure(_REPORT_FIXTURE[8], message="Prospector component roster")
+# Prospector reports a clean diagnostic array.
+@deal.ensure(_REPORT_FIXTURE[7], message="clean Prospector fixture")
+# Pylint reports its larger module tally.
+@deal.ensure(_REPORT_FIXTURE[6], message="Pylint fixture module scope")
+# Pylint convention count matches the fixture inputs.
+@deal.ensure(_REPORT_FIXTURE[5], message="Pylint fixture convention count")
+# Retain every supplied record.
+@deal.ensure(_REPORT_FIXTURE[4], message="Pylint original fixture records")
+# Return all nine fixture streams.
+@deal.ensure(_REPORT_FIXTURE[3], message="nine fixture streams")
+# Text diagnostics must be textual.
+@deal.pre(_REPORT_FIXTURE[2], message="Flake8 fixture text")
+# Every Pylint diagnostic is a mapping.
+@deal.pre(_REPORT_FIXTURE[1], message="Pylint fixture record domain")
+# Preserve a reusable ordered diagnostic list.
+@deal.pre(_REPORT_FIXTURE[0], message="ordered Pylint fixture input")
 # Construct the pinned tool summary shapes without relying on the production
 # parser.
 def valid_reports(
@@ -172,8 +374,62 @@ def valid_reports(
     )
 
 
+class _ScopeTestSpec(TypedDict):
+    """Actual observed inventory from the recursive-scope regression."""
+
+    self: "QualityTests"
+    result: None
+
+
+_SCOPE_TEST: tuple[Callable[[_ScopeTestSpec], bool], ...] = (
+    # An ordinary top-level application module must appear.
+    lambda _: "module.py" in _["self"].scope_observed,
+    # Authored package modules must not disappear below one directory.
+    lambda _: str(Path("pkg/deeper/module.py")) in _["self"].scope_observed,
+    # Nested tests are subject to the same analysis as root tests.
+    lambda _: str(Path("tests/nested/test_module.py"))
+    in _["self"].scope_observed,
+    # Hidden project automation is authored code, not a generated cache.
+    lambda _: str(Path(".github/tools/check.py"))
+    in _["self"].scope_observed,
+    # A local Linux Python environment contains third-party dependencies.
+    lambda _: str(Path(".venv/lib/dependency.py"))
+    not in _["self"].scope_observed,
+    # A local Windows Python environment contains third-party dependencies.
+    lambda _: str(Path(".venv-windows/lib/dependency.py"))
+    not in _["self"].scope_observed,
+    # An executable build directory may contain generated Python.
+    lambda _: str(Path("build-windows/build.py"))
+    not in _["self"].scope_observed,
+    # A distribution directory may contain copied dependency code.
+    lambda _: str(Path("dist-windows/package.py"))
+    not in _["self"].scope_observed,
+    # Nested bytecode caches are not authored source.
+    lambda _: str(Path("pkg/__pycache__/generated.py"))
+    not in _["self"].scope_observed,
+    # Pytest-generated cache files are not project code.
+    lambda _: str(Path(".pytest_cache/generated.py"))
+    not in _["self"].scope_observed,
+    # Ruff-generated cache files are not project code.
+    lambda _: str(Path(".ruff_cache/generated.py"))
+    not in _["self"].scope_observed,
+    # Plain non-Python input data is outside the Python analyzer roster.
+    lambda _: "notes.txt" not in _["self"].scope_observed,
+    # Repeated source arguments are not allowed.
+    lambda _: len(_["self"].scope_observed)
+    == len(set(_["self"].scope_observed)),
+    # Deterministic traversal order is part of the observable audit.
+    lambda _: list(_["self"].scope_observed)
+    == sorted(_["self"].scope_observed),
+    # No fabricated path may appear in the isolated fixture.
+    lambda _: len(_["self"].scope_observed) == 4,
+)
+
+
 class QualityTests(unittest.TestCase):
     """Check that unrelated diagnostics can never count as accepted."""
+
+    scope_observed: tuple[str, ...] = ()
 
     # Exercise actual root inventory rather than an artificial result.
     def test_analysis_files_rejects_resolved_aliases(self) -> None:
@@ -203,6 +459,61 @@ class QualityTests(unittest.TestCase):
                 alias.symlink_to(outside)
                 with self.assertRaises(ValueError):
                     _ = analysis_files()
+
+    # The measured inventory has exactly four files.
+    @deal.ensure(_SCOPE_TEST[14], message="exact observed scope count")
+    # The measured inventory is sorted.
+    @deal.ensure(_SCOPE_TEST[13], message="deterministic source ordering")
+    # The measured inventory has no duplicates.
+    @deal.ensure(_SCOPE_TEST[12], message="no repeated paths")
+    # Non-Python input is not Python source.
+    @deal.ensure(_SCOPE_TEST[11], message="non-Python file excluded")
+    # Ruff cache artifacts are excluded.
+    @deal.ensure(_SCOPE_TEST[10], message="Ruff cache excluded")
+    # Pytest cache artifacts are excluded.
+    @deal.ensure(_SCOPE_TEST[9], message="pytest cache excluded")
+    # Nested cache artifacts are excluded.
+    @deal.ensure(_SCOPE_TEST[8], message="nested bytecode cache excluded")
+    # Generated distribution output is excluded.
+    @deal.ensure(_SCOPE_TEST[7], message="distribution output excluded")
+    # Generated build output is excluded.
+    @deal.ensure(_SCOPE_TEST[6], message="build output excluded")
+    # Generated Windows dependencies are excluded.
+    @deal.ensure(_SCOPE_TEST[5], message="Windows dependencies excluded")
+    # Generated Linux dependencies are excluded.
+    @deal.ensure(_SCOPE_TEST[4], message="Linux dependencies excluded")
+    # Hidden authored automation must participate.
+    @deal.ensure(_SCOPE_TEST[3], message="hidden automation included")
+    # Nested test functions must participate.
+    @deal.ensure(_SCOPE_TEST[2], message="nested tests included")
+    # Nested application modules must participate.
+    @deal.ensure(_SCOPE_TEST[1], message="nested package included")
+    # Root source must participate in the analysis.
+    @deal.ensure(_SCOPE_TEST[0], message="root source included")
+    # Include future nested source and tests, excluding generated artifacts.
+    def test_analysis_files_recursive_scope(self) -> None:
+        """Discover authored Python files at arbitrary project depth."""
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            for name in (
+                "pkg/deeper/module.py", "tests/nested/test_module.py",
+                ".github/tools/check.py", "module.py",
+                ".venv/lib/dependency.py", ".venv-windows/lib/dependency.py",
+                "build-windows/build.py", "dist-windows/package.py",
+                "pkg/__pycache__/generated.py", ".pytest_cache/generated.py",
+                ".ruff_cache/generated.py", "notes.txt",
+            ):
+                file = root / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.touch()
+            with patch("scratchpad_quality.ROOT", root):
+                self.scope_observed = tuple(analysis_files())
+                self.assertEqual(list(self.scope_observed), sorted(
+                    str(Path(name)) for name in (
+                        "pkg/deeper/module.py", "tests/nested/test_module.py",
+                        ".github/tools/check.py", "module.py",
+                    )
+                ))
 
     # Command-option names and line separators cannot become tool arguments.
     def test_analysis_files_rejects_unsafe_names(self) -> None:
@@ -530,7 +841,7 @@ class QualityTests(unittest.TestCase):
         for name in ("rank review count", "complexity complement count"):
             with (
                 self.subTest(contract=name),
-                self.assertRaises(deal.PostContractError),
+                self.assertRaises(runtime_deal.PostContractError),
             ):
                 validate_result(checks[name], (valid,), 1)
 
@@ -556,7 +867,7 @@ class QualityTests(unittest.TestCase):
         ):
             with (
                 self.subTest(contract=name),
-                self.assertRaises(deal.PostContractError),
+                self.assertRaises(runtime_deal.PostContractError),
             ):
                 validate_result(checks[name], (payload,), bad)
 

@@ -2,29 +2,49 @@
 
 # Design-by-contract inventory
 
-## Current contract policy (cycle 36 duplicate JSON member rejection, 2027-01-02)
+## Current contract policy (cycle 37 expanded project scope, 2027-01-02)
 
-The owner requests **15 or more meaningful, non-tautological,
-non-duplicate Deal contracts per executable named production and
-development function**. In response to a specific question about very
-small functions, the owner authorized eliminating redundant helpers
-using library code, applying 15+ wherever meaningful, and explicitly
-identifying remaining blockers rather than padding counts.
+The repository owner now requires **15 or more meaningful, individually
+commented, non-duplicate Deal contracts on every executable named
+Python function**, including unit tests, test fixtures, nested functions
+and development helpers. The previous blanket exclusion of test
+functions is superseded. Type-only .pyi signatures and anonymous
+predicate expressions are not executable named function definitions;
+they are still audited and linted as source. Library-generated methods
+are not authored definitions.
 
-This cycle continues the **incomplete** migration to that target.
-Every executable named function remains covered by direct, individually
-commented Deal decorators; no function is exempt from all contracts.
-The residual shortfalls below are not a permanent five-contract tier.
-Tests compare source declarations to runtime Deal introspection and
-reject unclassified functions, decreases below recorded floors, exact
-duplicate decorator expressions and duplicate diagnostic labels.
-Distinct expressions and labels do not prove semantic independence.
+The migration is incomplete. The strict project audit
+`python scratchpad_contract_audit.py` lists each named declaration by
+path and source line, counts distinct direct Deal attachments and fails
+if any function lacks fifteen or has duplicate expressions or labels.
+The existing production source/runtime audit remains in the behavioral
+suite, with its two documented unresolved floors; it is no longer the
+complete project compliance check. The audit is syntactic evidence,
+not proof that distinct predicates are semantically independent.
+No new exception or grandfathered pass is granted to tests.
+
+| Scope | Named functions | 15+ | Shortfalls | Direct contracts | Gap to 15 |
+|---|---:|---:|---:|---:|---:|
+| Production/development | 81 | 79 | 2 | 1350 | 14 |
+| Tests and test helpers | 314 | 4 | 310 | 74 | 4640 |
+| **Total** | **395** | **83** | **312** | **1424** | **4654** |
+
+The comparable expanded parent scope had 392 named functions, 78
+at 15+, 314 shortfalls, 1345 direct attachments and a gap of 4684.
+The new test inventory includes the ten previously declared sequence
+postconditions. Cycle 37 adds 79 direct attachments, including
+15 on the new audit, 49 on three previously uncontracted fixtures
+and 15 on a new recursive-scope test. Two tests are added, so the
+net deficit declines by 30 (0.64%), not the requested 50%.
+The remaining scopes are not exemptions.
+
+Current production/development decorator categories:
 
 | Status | Functions | Pre | Ensure | Has | Raises | Reason | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 15+ target reached | 78 | 399 | 835 | 46 | 33 | 6 | 1319 |
+| 15+ target reached | 79 | 400 | 848 | 47 | 33 | 6 | 1334 |
 | Unresolved shortfalls | 2 | 6 | 6 | 2 | 1 | 1 | 16 |
-| **Total** | 80 | 405 | 841 | 48 | 34 | 7 | 1335 |
+| **Total** | 81 | 406 | 854 | 49 | 34 | 7 | 1350 |
 
 Cycle 17 added three owner-requested toolbar controls: Clear
 Clipboard, Clear Tab and Rename Tab. Relative to cycle 16 (63 functions,
@@ -228,6 +248,18 @@ ASTs and all 239 parent test-method ASTs remain unchanged. With 1335
 direct attachments, 78 of 80 functions meet the 15+ target. The same
 two eight-contract shortfalls remain; no new exemption is introduced.
 
+Cycle 37 extends the audit to the complete recursive authored Python
+scope. The new inventory function has 15 direct contracts. The Pylint/
+Prospector multi-tool fixture builder has 18, Bandit fixture builder
+has 16, Radon fixture builder has 15, and the recursive source-discovery
+regression itself has 15 distinct observed-scope checks. Runtime Deal
+introspection confirmed those counts. The source-scope contract now
+rejects generated components rather than requiring the former root/
+direct-tests-only layout. All other 1334 parent production decorator
+ASTs are unchanged. All 249 previous test methods remain; four change
+only their Deal exception import alias. The 10 existing test sequence
+contracts remain. No test method is automatically exempt.
+
 ## Fifteen-contract target reached
 
 | Function | Pre | Ensure | Has | Raises | Reason | Total |
@@ -251,6 +283,7 @@ two eight-contract shortfalls remain; no new exemption is introduced.
 | `scratchpad_clipboard.clipboard_transfer` | 4 | 16 | 1 | 0 | 0 | 21 |
 | `scratchpad_clipboard.observe_clipboard` | 4 | 16 | 1 | 0 | 0 | 21 |
 | `scratchpad_clipboard.verified_text_write` | 3 | 13 | 1 | 1 | 0 | 18 |
+| `scratchpad_contract_audit.contract_rows` | 1 | 13 | 1 | 0 | 0 | 15 |
 | `scratchpad_core.complement` | 7 | 6 | 1 | 1 | 0 | 15 |
 | `scratchpad_core.merge_ranges` | 4 | 11 | 0 | 0 | 0 | 15 |
 | `scratchpad_core.normalize` | 1 | 12 | 1 | 1 | 0 | 15 |
@@ -311,24 +344,36 @@ two eight-contract shortfalls remain; no new exemption is introduced.
 | `scratchpad_transactions.swap` | 19 | 17 | 0 | 0 | 0 | 36 |
 | `scratchpad_zoom.change_zoom` | 5 | 13 | 0 | 0 | 0 | 18 |
 
+### Test functions and fixtures currently reaching 15+
+
+| Function | Direct contracts |
+|---|---:|
+| `tests.test_bandit_scope.sample_report` | 16 |
+| `tests.test_quality.radon_fixture` | 15 |
+| `tests.test_quality.valid_reports` | 18 |
+| `tests.test_quality.QualityTests.test_analysis_files_recursive_scope` | 15 |
+
 ## Remaining shortfalls (15+ target not reached)
 
 Every function below 15 is listed with its current count, remaining
 gap and reason. These are unresolved shortfalls, not permanent waivers.
 Further meaningful consolidation is preferable to invented restrictions.
+The strict project audit lists all 310 unresolved test callables individually;
+the table below records the two original production shortfalls.
 
 | Function | Current | Missing to 15 | Limitation |
 |---|---:|---:|---:|
 | `scratchpad.main` | 8 | 7 | Compatibility entry point verifies process argument shape, main thread and native C-integer status, but arbitrary session state and exit codes cannot be predicted. |
 | `scratchpad_key_helpers.enum_value` | 8 | 7 | Exact integer protocol, native flag bits, underlying integer identity and wrong-payload exception reason; padding would obscure the library conversion. |
 
-## Complete executable inventory
+## Production/development executable inventory
 
 | Module | Named functions | 15+ | Below 15 | Contracts |
 |---|---:|---:|---:|---:|
 | `scratchpad` | 2 | 1 | 1 | 27 |
 | `scratchpad_bandit` | 2 | 2 | 0 | 33 |
 | `scratchpad_clipboard` | 3 | 3 | 0 | 60 |
+| `scratchpad_contract_audit` | 1 | 1 | 0 | 15 |
 | `scratchpad_core` | 6 | 6 | 0 | 95 |
 | `scratchpad_diagnostics` | 3 | 3 | 0 | 46 |
 | `scratchpad_editor` | 13 | 13 | 0 | 210 |
@@ -349,16 +394,17 @@ Further meaningful consolidation is preferable to invented restrictions.
 | `scratchpad_transactions` | 5 | 5 | 0 | 119 |
 | `scratchpad_window` | 13 | 13 | 0 | 216 |
 | `scratchpad_zoom` | 1 | 1 | 0 | 18 |
-| **Total** | 80 | 78 | 2 | 1335 |
+| **Total** | 81 | 79 | 2 | 1350 |
 
-The audit covers every named executable function in the root-level
-production/development Python modules. Type-only declarations are
-in .pyi stubs. Tests and anonymous predicate specifications remain
-outside the executable function count as explicitly specified by the
-owner, but retain source explanations. All named production and
-development functions are checked directly through Deal runtime
-introspection. Library-generated NamedTuple and dataclass methods are not
-application-authored function definitions.
+The original source/runtime audit covers all root-level production and
+development functions. Cycle 37 additionally runs the strict source
+audit on all 60 recursively discovered .py files, including tests,
+nested functions and future nested directories. Its individual
+shortfall log is included in the validation archive. Ten type-only
+.pyi signatures (in two .pyi files) are declaration-only, checked for
+ellipsis bodies and linted separately. Anonymous predicate expressions
+retain source explanations; they are not named definitions.
+Library-generated NamedTuple and dataclass methods are not authored.
 
 ## Source explanation coverage
 
@@ -377,6 +423,7 @@ are not Python/source-comment artifacts.
 | `scratchpad_compat.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.py` | 0 | 0 | 0 |
 | `scratchpad_contracts.pyi` | 3 | 0 | 0 |
+| `scratchpad_contract_audit.py` | 1 | 14 | 15 |
 | `scratchpad_core.py` | 6 | 85 | 95 |
 | `scratchpad_diagnostics.py` | 3 | 40 | 46 |
 | `scratchpad_editor.py` | 13 | 0 | 210 |
@@ -406,9 +453,9 @@ are not Python/source-comment artifacts.
 | `scratchpad_window_invariants.py` | 0 | 76 | 0 |
 | `scratchpad_zoom.py` | 1 | 16 | 18 |
 | `tests/__init__.py` | 0 | 0 | 0 |
-| `tests/test_bandit_scope.py` | 9 | 0 | 0 |
+| `tests/test_bandit_scope.py` | 9 | 15 | 16 |
 | `tests/test_clipboard.py` | 22 | 0 | 0 |
-| `tests/test_contract_scope.py` | 17 | 0 | 0 |
+| `tests/test_contract_scope.py` | 18 | 0 | 0 |
 | `tests/test_contracts.py` | 24 | 0 | 0 |
 | `tests/test_copy_contracts.py` | 6 | 0 | 0 |
 | `tests/test_deletion.py` | 18 | 0 | 0 |
@@ -420,7 +467,7 @@ are not Python/source-comment artifacts.
 | `tests/test_paste_contracts.py` | 6 | 0 | 0 |
 | `tests/test_process.py` | 9 | 0 | 0 |
 | `tests/test_qt_compat.py` | 13 | 0 | 0 |
-| `tests/test_quality.py` | 24 | 0 | 0 |
+| `tests/test_quality.py` | 25 | 46 | 48 |
 | `tests/test_radon_scope.py` | 10 | 0 | 0 |
 | `tests/test_scratchpad.py` | 17 | 0 | 0 |
 | `tests/test_startup.py` | 6 | 0 | 0 |
@@ -432,10 +479,10 @@ are not Python/source-comment artifacts.
 | `tests/test_verified_write.py` | 3 | 0 | 0 |
 | `tests/test_zoom.py` | 10 | 0 | 0 |
 | `tests/widget_fixture.py` | 15 | 0 | 0 |
-| **Total** | 402 | 994 | 1345 |
+| **Total** | 405 | 1069 | 1424 |
 
-The source-comment inventory includes ten test-only Deal decorators;
-1335 direct contracts apply to production/development functions.
+The source-comment inventory includes 74 direct test-side Deal decorators;
+1350 direct contracts apply to production/development functions.
 
 ## Why the predicates matter
 
