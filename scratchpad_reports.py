@@ -20,6 +20,11 @@ from scratchpad_report_values import (
     ReportRecords,
     report_value,
 )
+from scratchpad_summary import (
+    PYLINT_MESSAGE_TYPES,
+    PYRIGHT_MESSAGE_TYPES,
+    diagnostic_summary,
+)
 
 # Retain the existing report module API while locating policy separately.
 __all__ = [
@@ -58,15 +63,6 @@ PROSPECTOR_TOOLS = frozenset(
         "pylint",
     }
 )
-PYLINT_MESSAGE_TYPES = (
-    "fatal",
-    "error",
-    "warning",
-    "refactor",
-    "convention",
-    "info",
-)
-PYRIGHT_MESSAGE_TYPES = ("errorCount", "warningCount", "informationCount")
 TEXT_ANALYZERS = frozenset(("flake8", "vulture", "pyflakes"))
 BANDIT_SEVERITIES = ("HIGH", "MEDIUM", "LOW", "UNDEFINED")
 # Radon has no finding exit code. Treat grade C or worse as review findings.
@@ -382,24 +378,9 @@ def validate_summary(
     of every line: Pylint may count imported modules in addition to files.
     """
     if name in ("pylint", "basedpyright"):
-        # Both tools provide a complete vector of diagnostic categories.
-        # Pylint nests its vector, whereas BasedPyright uses its summary.
-        section, nested, categories, scope_key = {
-            "pylint": (
-                "statistics", "messageTypeCount", PYLINT_MESSAGE_TYPES,
-                "modulesLinted",
-            ),
-            "basedpyright": (
-                "summary", None, PYRIGHT_MESSAGE_TYPES, "filesAnalyzed",
-            ),
-        }[name]
-        summary = report_value(payload[section], ReportObject)
-        counts = (
-            summary if nested is None
-            else report_value(summary[nested], ReportObject)
-        )
-        total = sum(report_value(counts[k], int) for k in categories)
-        files = report_value(summary[scope_key], int)
+        evidence = diagnostic_summary(name, payload)
+        total = sum(evidence.reported)
+        files = evidence.files
     elif name == "prospector":
         total = prospector_evidence(payload).message_count
         # The pinned Prospector summary reports tools, not file count.

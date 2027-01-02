@@ -2267,3 +2267,53 @@ boundaries and direct source/record/evidence predicate challenges.
 All 232 tests passed in the final Qt5 offscreen run (38.558 seconds);
 compilation passed. Native Qt6, Windows and live desktop behavior were
 not retested. The two eight-contract shortfalls remain unresolved.
+
+## Cycle 35: diagnostic category reconciliation (2027-01-02)
+
+Parent: `46d71de15c3bd9325f7535094ba3b716c274e108aadb972ca2e39dff6843b7db`.
+
+Computer10 reproduced the nine cycle 34 analyzer counts and all
+232 tests in 24.342 seconds. This cycle adds two Python paths, bringing
+the total to 57. All tool commands, source scope policies, rule
+selections, complexity thresholds and exception approvals are unchanged.
+
+| Tool | Parent raw | Current raw | Approved | Unapproved | Native exit | Raw reduction |
+|---|---:|---:|---:|---:|---:|---|
+| Pylint | 1 | 1 | 1 | 0 | 16 | unchanged |
+| Prospector | 0 | 0 | 0 | 0 | 0 | zero retained |
+| BasedPyright | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Ruff | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Flake8 | 1 | 1 | 1 | 0 | 1 | unchanged |
+| Radon (CC C-F) | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Vulture | 0 | 0 | 0 | 0 | 0 | zero retained |
+| Bandit | 2 | 2 | 0 | 2 | 1 | 0% |
+| Pyflakes | 0 | 0 | 0 | 0 | 0 | zero retained |
+
+The combined gate exits 1. The four raw and two unapproved findings
+are unchanged, so the 50% reduction target was not achieved.
+Pylint score: 9.998069870681336/10. Both Bandit generic subprocess
+warnings remain: B404 line 4 and B603 line 153 of scratchpad_process.py,
+both low severity/high confidence. Radon outer block distribution:
+454 A, 60 B and zero C-F, across 53 paths with outer declarations.
+
+The previous summary validator compared the aggregate number of
+diagnostics with the aggregate summary count. For the same raw
+one-convention Pylint diagnostic (the approved Qt callback naming
+exception) and native exit 16, a summary claiming one error and zero
+conventions passed cycle 34. The identical mocked report fails
+cycle 35, as demonstrated by the separate negative-control log.
+The diagnostic summary verifier independently counts each supported
+Pylint type and BasedPyright severity, checks exact vectors and
+preserves the actual sequence and scope tally. Unknown or missing
+categories and invalid counts fail closed. The existing lower bound
+on reported modules/files is retained; category consistency does not
+prove complete per-file coverage or analyzer correctness.
+
+All 1304 previous direct decorator ASTs and 232 test-method ASTs
+are unchanged. One new function adds 16 direct attachments (1320
+total). Of 79 named production/development functions, 77 meet 15+;
+both eight-contract shortfalls remain unresolved. Seven new
+regression tests cover both formats and the former false-pass case.
+All 239 unit tests passed in 39.629 seconds using Qt5 offscreen;
+compilation passed. Native Qt6, Windows and actual desktop behavior
+were not retested.

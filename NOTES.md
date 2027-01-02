@@ -1105,3 +1105,18 @@ the legacy report-count API for its existing direct callers. The
 stronger gate checks scope and internal consistency, not independent
 complexity computations. The two generic subprocess warnings remain unapproved; the two small
 compatibility-function contract shortfalls remain unresolved.
+
+## Cycle 35: per-category diagnostic evidence
+
+Computer10 independently reproduced cycle 34 at 46d71de: all 232
+tests passed in 24.342 seconds, and the nine analyzer counts matched.
+A Pylint or BasedPyright summary could redistribute findings between
+categories while retaining the same aggregate count. An otherwise
+approved Pylint naming diagnostic could then pass despite the summary
+claiming it was an error. Reconcile the complete ordered vector of
+reported categories with independent counts from the actual diagnostic
+records. Reject unknown/missing categories, invalid counts and
+category substitutions. Preserve the original minimum-file/module
+semantics because Pylint can include imported modules. Do not suppress
+the two generic subprocess warnings or pad the two small compatibility
+functions with artificial contracts.
